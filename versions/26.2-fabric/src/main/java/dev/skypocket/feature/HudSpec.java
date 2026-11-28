@@ -28,8 +28,17 @@ import java.util.function.ToIntFunction;
  *
  * <h2>Status</h2>
  *
- * <p>Phase 0: defined but not yet consumed. {@code HudPositionEditorScreen} still owns its own
- * tables; features migrate onto this in Phase 2.
+ * <p>{@code HudPositionEditorScreen} reads a migrated target's position, scale, lines, label,
+ * owning feature and editor visibility from its spec. Only <b>two of the 22 targets</b> have one so
+ * far - {@code clock} and {@code day_count} - so the other twenty still fall back to the editor's
+ * hand-written {@code SPECS} table and switch arms. The migration stopped there rather than
+ * finishing; both halves of the editor's tables are live at once.
+ *
+ * <p>{@link #defaultX()} and {@link #defaultY()} are <b>not</b> part of that live path:
+ * {@code HudPositionSync} keeps its own copy of every element's fallback position (it deliberately
+ * does not depend on this package), so the values passed to {@link Builder#defaults(int, int)} are
+ * written down twice and only the sync table is read. That duplication is the reason a new element
+ * can look correct and still lose its position after a window resize - see the note on that class.
  */
 public final class HudSpec {
 

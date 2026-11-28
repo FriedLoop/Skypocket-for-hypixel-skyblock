@@ -25,9 +25,13 @@ import java.util.Map;
  *
  * <h2>Status</h2>
  *
- * <p>Phase 0: this class exists and is correct, but nothing is registered in it yet and nothing in
- * the running game reads it. {@code ModuleDefinitions} still owns registration, so introducing this
- * package changes no behaviour. Features move across in Phase 1.
+ * <p>All 35 features register through {@code ModuleAdapter}, which registers them here as well, so
+ * this map is the complete set. <b>{@link #all()} and {@link #byId(String)} have no callers yet</b>:
+ * the panel still reads {@code ModuleRegistry} (which holds the adapted {@code Module} objects, not
+ * the {@code FeatureModule}s) and the HUD editor only asks {@link #registeredCount()}, to tell "no
+ * feature declares a HUD element" apart from "features have not registered yet". They are kept
+ * because the feature SPI is the intended home for both once the panel stops needing {@code Module}
+ * for its own drawing state.
  */
 public final class FeatureRegistry {
     private static final SkyPocketLog LOGGER = SkyPocketLog.of("feature");
@@ -91,16 +95,5 @@ public final class FeatureRegistry {
         }
         module.setEnabled(value);
         ConfigManager.touch();
-    }
-
-    /**
-     * Whether this build runs features through the registry.
-     *
-     * <p>False during Phase 0-1, while {@code ModuleDefinitions} is still the source of truth and
-     * the registry holds only the migrated subset. Callers that need "the set of all features" -
-     * today only the panel - must keep using {@code ModuleRegistry} until this flips.
-     */
-    public static boolean isAuthoritative() {
-        return false;
     }
 }

@@ -20,10 +20,19 @@ import java.util.List;
  *
  * <h2>Status</h2>
  *
- * <p>Phase 0: the interface is defined and {@link FeatureRegistry} exists, but the registry starts
- * empty and {@code ModuleDefinitions} still owns registration. Nothing in the running game reads
- * this package yet, so introducing it changes no behaviour. Features move onto it one at a time,
- * starting with the three simplest.
+ * <p>All 35 features implement this and register through {@link ModuleAdapter}, so
+ * {@code ModuleDefinitions} no longer builds a {@code Module} by hand. Two parts of the interface are
+ * still unwired, and both are <b>unused rather than merely new</b>:
+ *
+ * <ul>
+ *   <li>{@link #init()} and {@link #tick()} - no feature overrides either, and nothing drives them.
+ *       Every feature's startup and per-tick work is still registered by hand in
+ *       {@code SkyPocketMod}, exactly as before the SPI.</li>
+ *   <li>{@link #hud()} - only {@code clock} and {@code day_count} return a {@link HudSpec}. The other
+ *       twenty {@code HudPositionEditorScreen} targets still read the editor's hand-written
+ *       {@code SPECS} table, and {@code HudPositionSync} keeps its own copy of the position defaults
+ *       (so {@link HudSpec#defaultX()} has no reader).</li>
+ * </ul>
  */
 public interface FeatureModule {
 
