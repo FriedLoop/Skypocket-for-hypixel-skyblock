@@ -49,8 +49,6 @@ public final class ItemPickupLogFeature implements FeatureModule {
         var cfg = ConfigManager.get();
         return List.of(
                 new Setting.Header("显示", "显示最近拾取或失去的物品及数量"),
-                new Setting.ColorSetting("文字颜色",
-                        () -> cfg.itemPickupLogBlock.pickupLogTextColor, v -> cfg.itemPickupLogBlock.pickupLogTextColor = v),
                 new Setting.SliderSetting("显示时长", 1, 15,
                         () -> cfg.itemPickupLogBlock.pickupLogDurationMs / 1000.0,
                         v -> cfg.itemPickupLogBlock.pickupLogDurationMs = (int) Math.round(v * 1000),

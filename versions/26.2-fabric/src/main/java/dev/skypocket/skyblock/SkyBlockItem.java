@@ -31,7 +31,12 @@ public final class SkyBlockItem {
         if (data == null || data.isEmpty()) {
             return null;
         }
-        CompoundTag tag = data.copyTag();
+        // Read the backing tag, not copyTag(): this is called per inventory slot per tick and every
+        // caller only reads. CustomDataAccessor explains the allocation that was here before.
+        CompoundTag tag = ((dev.skypocket.mixin.CustomDataAccessor) (Object) data).sky$tag();
+        if (tag == null) {
+            return null;
+        }
         // On current SkyBlock, custom_data itself contains id/drill_fuel/thunder_charge.
         // Some serialized/legacy forms nest the same payload under ExtraAttributes.
         if (tag.contains("ExtraAttributes")) {

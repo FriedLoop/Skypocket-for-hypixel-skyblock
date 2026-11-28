@@ -19,10 +19,6 @@ public final class SkillXpTable {
     private SkillXpTable() {
     }
 
-    public static int maxLevel(SkillDisplayTracker.Skill skill) {
-        return table(skill).length - 1;
-    }
-
     /** XP required to go from {@code level} to the next level; 0 at max/unknown. */
     public static int xpForNextLevel(SkillDisplayTracker.Skill skill, int level) {
         int[] table = table(skill);

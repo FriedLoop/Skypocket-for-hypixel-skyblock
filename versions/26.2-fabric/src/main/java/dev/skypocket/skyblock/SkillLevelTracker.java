@@ -2,7 +2,9 @@ package dev.skypocket.skyblock;
 
 import net.minecraft.client.Minecraft;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,7 +16,26 @@ import java.util.regex.Pattern;
  * normal XP path never scans the tab list.
  */
 public final class SkillLevelTracker {
+    /**
+     * One pattern per skill, compiled once.
+     *
+     * <p>It used to be built inside {@link #level}, which compiled a fresh {@link Pattern} on every
+     * ActionBar line with a percentage - the one path that also scans and sorts the whole tab list,
+     * so the cheapest saving was worth taking.
+     */
+    private static final Map<SkillDisplayTracker.Skill, Pattern> PATTERNS = patterns();
+
     private SkillLevelTracker() {
+    }
+
+    private static Map<SkillDisplayTracker.Skill, Pattern> patterns() {
+        Map<SkillDisplayTracker.Skill, Pattern> out =
+                new EnumMap<>(SkillDisplayTracker.Skill.class);
+        for (SkillDisplayTracker.Skill skill : SkillDisplayTracker.Skill.values()) {
+            out.put(skill, Pattern.compile("(?i)\\b" + Pattern.quote(skill.displayName())
+                    + "\\s+(\\d+)\\s*:\\s*(?:MAX|[\\d.,]+%?)"));
+        }
+        return out;
     }
 
     public static int level(SkillDisplayTracker.Skill skill) {
@@ -25,8 +46,10 @@ public final class SkillLevelTracker {
         if (mc.player == null) {
             return -1;
         }
-        Pattern pattern = Pattern.compile("(?i)\\b" + Pattern.quote(skill.displayName())
-                + "\\s+(\\d+)\\s*:\\s*(?:MAX|[\\d.,]+%?)");
+        Pattern pattern = PATTERNS.get(skill);
+        if (pattern == null) {
+            return -1;
+        }
         List<String> lines = TabListText.allLines(mc);
         for (String line : lines) {
             Matcher matcher = pattern.matcher(line);

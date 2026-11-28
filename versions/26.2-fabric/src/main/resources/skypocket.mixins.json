@@ -32,7 +32,8 @@
     "GlyphRenderStateMixin",
     "MouseHandlerMixin",
     "ChatComponentMixin",
-    "ChatComponentAccessor"
+    "ChatComponentAccessor",
+    "CustomDataAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

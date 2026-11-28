@@ -13,7 +13,6 @@ public final class ItemPickupLogConfig {
     public int pickupLogDurationMs = 5000;
     public boolean pickupLogEnabled = false;
     public float pickupLogScale = 1.0f;
-    public int pickupLogTextColor = 0xFFFFFFFF;
     public int pickupLogX = 10;
     public int pickupLogY = 220;
     /**
@@ -25,9 +24,9 @@ public final class ItemPickupLogConfig {
      * ModConfig.sanitize(), which stays the single entry point.
      */
     public void sanitize() {
-        pickupLogX = ColorUtil.clamp(pickupLogX, -100000, 100000);
-        pickupLogY = ColorUtil.clamp(pickupLogY, -100000, 100000);
-        pickupLogScale = ColorUtil.clamp(pickupLogScale, 0.25f, 6f);
+        pickupLogX = ColorUtil.clamp(pickupLogX, -100000, 100000);
+        pickupLogY = ColorUtil.clamp(pickupLogY, -100000, 100000);
+        pickupLogScale = ColorUtil.clamp(pickupLogScale, 0.25f, 6f);
         pickupLogDurationMs = ColorUtil.clamp(pickupLogDurationMs, 1000, 15_000);
     }
 }
