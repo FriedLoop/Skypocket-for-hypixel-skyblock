@@ -66,6 +66,8 @@ public final class AtlasText {
     private static final Map<String, FT_Face> FACES = new HashMap<>();
     private static final Map<String, Integer> FACE_PX = new HashMap<>();
     private static final Map<GlyphKey, Glyph> GLYPHS = new HashMap<>();
+    /** Tabular digit slots, keyed per face/size/hinting; see {@link #digitSlot}. */
+    private static final Map<SlotKey, Float> DIGIT_SLOTS = new HashMap<>();
     private static final List<AtlasPage> PAGES = new ArrayList<>();
     private static final Map<RunKey, Run> RUNS = new LinkedHashMap<>(MAX_RUNS, 0.75f, true) {
         @Override
@@ -123,6 +125,7 @@ public final class AtlasText {
         }
         PAGES.clear();
         GLYPHS.clear();
+        DIGIT_SLOTS.clear();
         RUNS.clear();
         for (PendingUpload upload : UPLOADS) {
             upload.image.close();
@@ -264,6 +267,11 @@ public final class AtlasText {
         // baseline to 7 design units (which made larger text grow upwards out of its row).
         int baseline = Math.round(pixelSize * (7.0f / 9.0f));
         float pen = 0.0f;
+        // Digits get one shared slot so counters, clocks and fps readouts keep a fixed width: a
+        // proportional face gives '1' an advance three pixels short of '0' at 36 px, which makes a
+        // ticking clock resample its own right edge every second. The slot is looked up lazily so
+        // text without digits never pays for the extra metric reads.
+        float digitSlot = 0.0f;
         List<PlacedGlyph> placed = new ArrayList<>();
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
@@ -277,11 +285,27 @@ public final class AtlasText {
             if (glyph == null) {
                 continue;
             }
+            float advance = glyph.advance;
+            float shift = 0.0f;
+            if (cp >= '0' && cp <= '9') {
+                if (digitSlot <= 0.0f) {
+                    digitSlot = digitSlot(pixelSize, oversample, weight);
+                }
+                if (digitSlot > 0.0f) {
+                    // Keep the glyph on the raster pixel grid when advances are integers - that is
+                    // what keeps it sharp and its 1px shadow even. The smooth preset deliberately
+                    // runs on fractional pen positions, so there the shift stays fractional too
+                    // instead of pulling the glyph back off the sub-pixel phase it was given.
+                    float centred = (digitSlot - advance) * 0.5f;
+                    shift = FontLab.integerAdvance() ? Math.round(centred) : centred;
+                    advance = digitSlot;
+                }
+            }
             if (glyph.page != null) {
-                placed.add(new PlacedGlyph(glyph, pen + glyph.bearingX - glyph.pad,
+                placed.add(new PlacedGlyph(glyph, pen + shift + glyph.bearingX - glyph.pad,
                         baseline - glyph.bearingY - glyph.pad));
             }
-            pen += glyph.advance;
+            pen += advance;
         }
         Run run = new Run(List.copyOf(placed), pen);
         RUNS.put(key, run);
@@ -289,6 +313,39 @@ public final class AtlasText {
         // uninitialised page.
         uploadAll();
         return run;
+    }
+
+    /**
+     * The shared advance every ASCII digit is placed on, for one face/size/hinting combination.
+     *
+     * <p>It is the widest of the ten advances: a narrower slot would make the widest digit overlap
+     * its neighbour, and letting each digit keep its own advance is the bug being fixed. Every
+     * digit is then shifted by half the difference, so '1' sits in the middle of the shared cell
+     * instead of hugging its left edge. Returns 0 when the digits cannot be measured, which makes
+     * the caller fall back to proportional advances.
+     */
+    private static float digitSlot(int pixelSize, int oversample, FontLab.Weight weight) {
+        SlotKey key = new SlotKey(weight.asset, pixelSize, FontLab.hinting());
+        synchronized (DIGIT_SLOTS) {
+            Float cached = DIGIT_SLOTS.get(key);
+            if (cached != null) {
+                return cached;
+            }
+            float widest = 0.0f;
+            for (int digit = '0'; digit <= '9' && widest >= 0.0f; digit++) {
+                Glyph glyph = glyph(digit, pixelSize, oversample, weight);
+                if (glyph == null || glyph.advance <= 0.0f) {
+                    // A face that cannot supply all ten digits must not be forced onto a shared
+                    // slot: the missing one would silently collapse the neighbouring glyph.
+                    widest = -1.0f;
+                } else {
+                    widest = Math.max(widest, glyph.advance);
+                }
+            }
+            float slot = widest > 0.0f ? widest : 0.0f;
+            DIGIT_SLOTS.put(key, slot);
+            return slot;
+        }
     }
 
     private static Glyph glyph(int codepoint, int pixelSize, int oversample,
@@ -483,6 +540,10 @@ public final class AtlasText {
     }
 
     private record GlyphKey(String asset, int pixelSize, int codepoint, FontLab.Hinting hinting) {
+    }
+
+    /** Identifies one face's digit metrics, so the slot survives font-lab rebuilds of other sizes. */
+    private record SlotKey(String asset, int pixelSize, FontLab.Hinting hinting) {
     }
 
     private record RunKey(String text, int pixelSize, int scaleBits, int deviceBits, int oversample,
