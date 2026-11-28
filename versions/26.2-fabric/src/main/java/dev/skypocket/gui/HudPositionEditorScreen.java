@@ -567,6 +567,29 @@ public class HudPositionEditorScreen extends Screen {
             out[3] = Math.round(ThunderBottleHudElement.ICON_SIZE * s);
             return;
         }
+        if (t == Target.ITEM_PICKUP_LOG) {
+            // Three columns per row: a measured sign column, a count, a fixed 16px icon and the name.
+            // The sign is measured as its own column because the two signs are not the same width in
+            // the atlas font; row pitch is the taller of the text line and the icon.
+            List<ItemPickupLogHudElement.PreviewRow> rows = ItemPickupLogHudElement.previewRows();
+            float s = scale(t, cfg);
+            int signWidth = Math.round(ItemPickupLogHudElement.signColumnWidth(cfg, s) * s);
+            int w = 0;
+            for (ItemPickupLogHudElement.PreviewRow row : rows) {
+                int rowWidth = signWidth
+                        + (int) Math.ceil(HudText.width(cfg, row.magnitude(), s) * s)
+                        + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
+                        + Math.round(ItemPickupLogHudElement.ICON_SIZE * s)
+                        + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
+                        + (int) Math.ceil(HudText.width(cfg, row.name(), s) * s);
+                w = Math.max(w, rowWidth);
+            }
+            out[0] = x(t, cfg);
+            out[1] = y(t, cfg);
+            out[2] = w;
+            out[3] = Math.round(ItemPickupLogHudElement.height(cfg, rows.size()) * s);
+            return;
+        }
         if (t == Target.HELD_ITEM_NAME) {
             // The one target whose box is not a stored position: see heldItemNameBox.
             System.arraycopy(heldItemNameBox(cfg), 0, out, 0, 4);
@@ -687,6 +710,8 @@ public class HudPositionEditorScreen extends Screen {
                 StatsBarHudElement.preview(graphics, cfg, bar);
             } else if (t == Target.SKILL_DISPLAY) {
                 SkillDisplayHudElement.preview(graphics, cfg);
+            } else if (t == Target.ITEM_PICKUP_LOG) {
+                ItemPickupLogHudElement.preview(graphics, cfg);
             } else if (t == Target.DRILL_FUEL_BAR) {
                 DrillFuelBarHudElement.preview(graphics, cfg);
             } else if (t == Target.THUNDER_BOTTLE) {
