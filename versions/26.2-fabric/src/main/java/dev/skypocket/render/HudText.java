@@ -14,6 +14,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  */
 public final class HudText {
 
+    /**
+     * How far below the draw origin a full-height glyph's ink starts, in GUI units.
+     *
+     * <p>Both HUD font paths put the baseline 7 units below the origin: vanilla's bitmap glyphs carry
+     * a hardcoded ascent of {@code 7} ({@code GlyphBitmap.getTop()}), and the atlas path derives its
+     * baseline as {@code pixelSize * 7/9} - which is 7 GUI units at any scale, because the raster size
+     * itself is {@code 9 * scale * guiScale}. So a capital or a digit paints exactly units
+     * {@code y .. y + 7}.
+     *
+     * <p>This is the number to centre text against a fixed box; {@link #lineHeight} is the row pitch
+     * and is 9, two units of which are descender space no HUD glyph occupies.
+     */
+    public static final int ASCENT = 7;
+
     private HudText() {
     }
 
@@ -36,6 +50,18 @@ public final class HudText {
             return ClickGuiFonts.hudLineHeight();
         }
         return Minecraft.getInstance().font.lineHeight;
+    }
+
+    /**
+     * The {@code y} that centres a text line vertically on a square icon of {@code iconSize}.
+     *
+     * <p>Centring the <em>line box</em> - {@code (iconSize - lineHeight) / 2}, which is what the icon
+     * rows used to do - puts the ink two units high, because the box includes descender space that no
+     * capital or digit reaches. Centring the ink ({@link #ASCENT} tall) is what actually lines the two
+     * halves up; at the stock 16 px icon that moves the text down by 1-2 units.
+     */
+    public static int iconTextY(int iconSize) {
+        return Math.round((iconSize - ASCENT) / 2.0f);
     }
 
     /**

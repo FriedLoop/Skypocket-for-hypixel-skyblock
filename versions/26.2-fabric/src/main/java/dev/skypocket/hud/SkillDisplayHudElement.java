@@ -58,8 +58,9 @@ public final class SkillDisplayHudElement {
     public static void drawContents(GuiGraphicsExtractor graphics, ModConfig cfg, float scale,
                                     String line, SkillDisplayTracker.Skill skill) {
         graphics.item(skill.icon(), 0, 0);
-        int y = (ICON_SIZE - HudText.lineHeight(cfg)) / 2;
-        HudText.draw(graphics, cfg, line, TEXT_GAP, y, cfg.skillDisplayBlock.skillDisplayColor, true, scale);
+        // Centre the text's ink on the icon, not its line box: see HudText.iconTextY.
+        HudText.draw(graphics, cfg, line, TEXT_GAP, HudText.iconTextY(ICON_SIZE),
+                cfg.skillDisplayBlock.skillDisplayColor, true, scale);
     }
 
     /** Editor preview uses the same icon/text layout as the live HUD. */

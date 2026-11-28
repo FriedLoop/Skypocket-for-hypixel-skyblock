@@ -63,8 +63,9 @@ public final class ThunderBottleHudElement {
     private static void drawContents(GuiGraphicsExtractor graphics, ModConfig cfg, float scale,
                                     String line, ItemStack icon) {
         graphics.item(icon, 0, 0);
-        int y = (ICON_SIZE - HudText.lineHeight(cfg)) / 2;
-        HudText.draw(graphics, cfg, line, TEXT_GAP, y, cfg.thunderBottleBlock.thunderBottleColor, true, scale);
+        // Same centring as every other icon+text row: see HudText.iconTextY.
+        HudText.draw(graphics, cfg, line, TEXT_GAP, HudText.iconTextY(ICON_SIZE),
+                cfg.thunderBottleBlock.thunderBottleColor, true, scale);
     }
 
     public static List<String> previewLines() {
