@@ -2,8 +2,11 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.ItemPickupLogConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.HudSpec;
+import dev.skypocket.hud.ItemPickupLogHudElement;
 
 import java.util.List;
 
@@ -53,5 +56,29 @@ public final class ItemPickupLogFeature implements FeatureModule {
                         () -> cfg.itemPickupLogBlock.pickupLogDurationMs / 1000.0,
                         v -> cfg.itemPickupLogBlock.pickupLogDurationMs = (int) Math.round(v * 1000),
                         "%.0fs", 1));
+    }
+
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
+                .label("物品拾取记录")
+                .moduleId(id())
+                .target("ITEM_PICKUP_LOG")
+                .lines(ItemPickupLogHudElement::previewLines)
+                .x(c -> cfg(c).pickupLogX, (c, v) -> cfg(c).pickupLogX = v)
+                .y(c -> cfg(c).pickupLogY, (c, v) -> cfg(c).pickupLogY = v)
+                .scale(c -> cfg(c).pickupLogScale, (c, v) -> cfg(c).pickupLogScale = (float) v)
+                .defaults(10, 220)
+                .visibleWhen(c -> cfg(c).pickupLogEnabled)
+                // Neither dimension is derivable from the text: three columns per row (count, icon,
+                // name) and a row pitch that has to fit a 16-unit icon.
+                .bounds((c, ox, oy, lines, scale, out) ->
+                        ItemPickupLogHudElement.measure(ConfigManager.get(), ox, oy, scale, out))
+                .build());
+    }
+
+    /** The config object the spec accessors receive. */
+    private static ItemPickupLogConfig cfg(Object ignored) {
+        return ConfigManager.get().itemPickupLogBlock;
     }
 }

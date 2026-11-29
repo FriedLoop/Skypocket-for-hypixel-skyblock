@@ -2,8 +2,12 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.SkillDisplayConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.HudSpec;
+import dev.skypocket.hud.IconRowBounds;
+import dev.skypocket.hud.SkillDisplayHudElement;
 
 import java.util.List;
 
@@ -59,5 +63,30 @@ public final class SkillDisplayFeature implements FeatureModule {
                         () -> cfg.skillDisplayBlock.skillDisplayDurationMs / 1000.0,
                         v -> cfg.skillDisplayBlock.skillDisplayDurationMs = (int) Math.round(v * 1000),
                         "%.0fs", 1));
+    }
+
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
+                .label("技能进度显示")
+                .moduleId(id())
+                .target("SKILL_DISPLAY")
+                .lines(SkillDisplayHudElement::previewLines)
+                .x(c -> cfg(c).skillDisplayX, (c, v) -> cfg(c).skillDisplayX = v)
+                .y(c -> cfg(c).skillDisplayY, (c, v) -> cfg(c).skillDisplayY = v)
+                .scale(c -> cfg(c).skillDisplayScale, (c, v) -> cfg(c).skillDisplayScale = (float) v)
+                .defaults(10, 130)
+                .visibleWhen(c -> cfg(c).skillDisplayEnabled)
+                // The box is wider than the text by the icon and its gap; only the element knows
+                // that, so it measures itself instead of letting the editor guess from the line.
+                .bounds((c, ox, oy, lines, scale, out) -> IconRowBounds.measure(
+                        ConfigManager.get(), ox, oy, lines, scale, out,
+                        SkillDisplayHudElement.ICON_SIZE, SkillDisplayHudElement.TEXT_GAP))
+                .build());
+    }
+
+    /** The config object the spec accessors receive. */
+    private static SkillDisplayConfig cfg(Object ignored) {
+        return ConfigManager.get().skillDisplayBlock;
     }
 }

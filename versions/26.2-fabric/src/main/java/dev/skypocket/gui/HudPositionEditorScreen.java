@@ -138,18 +138,11 @@ public class HudPositionEditorScreen extends Screen {
         putStat(Target.STAT_VITALITY, StatTextHudElement.Kind.VITALITY);
         putStat(Target.STAT_HEALTH, StatTextHudElement.Kind.HEALTH);
         putStat(Target.STAT_MANA, StatTextHudElement.Kind.MANA);
-        put(Target.SKILL_DISPLAY, c -> c.skillDisplayBlock.skillDisplayX, (c, v) -> c.skillDisplayBlock.skillDisplayX = v,
-                c -> c.skillDisplayBlock.skillDisplayY, (c, v) -> c.skillDisplayBlock.skillDisplayY = v,
-                c -> c.skillDisplayBlock.skillDisplayScale, (c, v) -> c.skillDisplayBlock.skillDisplayScale = (float) v);
+        // SKILL_DISPLAY, THUNDER_BOTTLE and ITEM_PICKUP_LOG are omitted: their features declare a
+        // HudSpec, which replaces both this entry and the bounds branches these three used to need.
         put(Target.DRILL_FUEL_BAR, c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
                 c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v,
                 c -> c.drillFuelBarBlock.drillFuelBarScale, (c, v) -> c.drillFuelBarBlock.drillFuelBarScale = (float) v);
-        put(Target.THUNDER_BOTTLE, c -> c.thunderBottleBlock.thunderBottleX, (c, v) -> c.thunderBottleBlock.thunderBottleX = v,
-                c -> c.thunderBottleBlock.thunderBottleY, (c, v) -> c.thunderBottleBlock.thunderBottleY = v,
-                c -> c.thunderBottleBlock.thunderBottleScale, (c, v) -> c.thunderBottleBlock.thunderBottleScale = (float) v);
-        put(Target.ITEM_PICKUP_LOG, c -> c.itemPickupLogBlock.pickupLogX, (c, v) -> c.itemPickupLogBlock.pickupLogX = v,
-                c -> c.itemPickupLogBlock.pickupLogY, (c, v) -> c.itemPickupLogBlock.pickupLogY = v,
-                c -> c.itemPickupLogBlock.pickupLogScale, (c, v) -> c.itemPickupLogBlock.pickupLogScale = (float) v);
         // Stored as an offset from the hotbar anchor: shift it by however far the requested position is
         // from where it currently lands, so the writer stays right no matter how the box is computed.
         put(Target.HELD_ITEM_NAME, c -> heldItemNameBox(c)[0],
@@ -536,6 +529,15 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private void computeBounds(Target t, Minecraft mc, ModConfig cfg, int[] out) {
+        // A migrated element may declare its own measurement. That is how the icon rows keep their
+        // boxes without a branch here: an icon makes the box wider than the text by a gap and an
+        // icon width, which no text measurement can express. Checked before the switch below so a
+        // spec can only ever replace a hand-written branch, never add a fifth kind of special case.
+        dev.skypocket.hud.HudSpec spec = derived(t);
+        if (spec != null && spec.bounds() != null) {
+            spec.bounds().measure(cfg, x(t, cfg), y(t, cfg), lines(t, mc, cfg), scale(t, cfg), out);
+            return;
+        }
         StatsBarHudElement.Kind bar = StatsBarHudElement.kindOf(t.name());
         if (bar != null) {
             // A bar is a rectangle rather than a run of text: its box is the bar's own size, scaled.
@@ -549,53 +551,12 @@ public class HudPositionEditorScreen extends Screen {
             out[3] = Math.round(StatsBarHudElement.height(cfg, bar) * s);
             return;
         }
-        if (t == Target.SKILL_DISPLAY) {
-            String line = lines(t, mc, cfg).get(0);
-            float s = scale(t, cfg);
-            int text = (int) Math.ceil(HudText.width(cfg, line, s) * s);
-            out[0] = x(t, cfg);
-            out[1] = y(t, cfg);
-            out[2] = Math.round(SkillDisplayHudElement.TEXT_GAP * s) + text;
-            out[3] = Math.round(SkillDisplayHudElement.ICON_SIZE * s);
-            return;
-        }
         if (t == Target.DRILL_FUEL_BAR) {
             float s = scale(t, cfg);
             out[0] = x(t, cfg);
             out[1] = y(t, cfg);
             out[2] = DrillFuelBarHudElement.width(cfg, s);
             out[3] = DrillFuelBarHudElement.height(cfg, s);
-            return;
-        }
-        if (t == Target.THUNDER_BOTTLE) {
-            String line = lines(t, mc, cfg).get(0);
-            float s = scale(t, cfg);
-            int text = (int) Math.ceil(HudText.width(cfg, line, s) * s);
-            out[0] = x(t, cfg);
-            out[1] = y(t, cfg);
-            out[2] = Math.round(ThunderBottleHudElement.TEXT_GAP * s) + text;
-            out[3] = Math.round(ThunderBottleHudElement.ICON_SIZE * s);
-            return;
-        }
-        if (t == Target.ITEM_PICKUP_LOG) {
-            // Three columns per row: the count, a fixed 16px icon and the name. The count is one
-            // string again now that the atlas font pins `+`/`-` to the digit advance, so a gain row
-            // and a loss row measure the same. Row pitch is the taller of the text line and icon.
-            List<ItemPickupLogHudElement.PreviewRow> rows = ItemPickupLogHudElement.previewRows();
-            float s = scale(t, cfg);
-            int w = 0;
-            for (ItemPickupLogHudElement.PreviewRow row : rows) {
-                int rowWidth = (int) Math.ceil(HudText.width(cfg, row.count(), s) * s)
-                        + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
-                        + Math.round(ItemPickupLogHudElement.ICON_SIZE * s)
-                        + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
-                        + (int) Math.ceil(HudText.width(cfg, row.name(), s) * s);
-                w = Math.max(w, rowWidth);
-            }
-            out[0] = x(t, cfg);
-            out[1] = y(t, cfg);
-            out[2] = w;
-            out[3] = Math.round(ItemPickupLogHudElement.height(cfg, rows.size()) * s);
             return;
         }
         if (t == Target.HELD_ITEM_NAME) {

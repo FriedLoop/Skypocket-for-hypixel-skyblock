@@ -99,6 +99,33 @@ public final class ItemPickupLogHudElement {
     }
 
     /**
+     * Measures a row of the log for the position editor's selection frame.
+     *
+     * <p>Uses the stand-in {@link #PREVIEW_ROWS}, not the live entries: the frame has to stay the
+     * same size while entries come and go, or it would resize under the cursor during a drag. The
+     * preview rows are the widest shape the log takes, which is what the frame should enclose.
+     *
+     * <p>Width is measured column by column - count, gap, icon, gap, name - because that is how the
+     * live row is laid out. Summing the parts and then scaling would round differently from the draw
+     * path at some scales.
+     */
+    public static void measure(ModConfig cfg, int originX, int originY, float scale, int[] out) {
+        int width = 0;
+        for (PreviewRow row : PREVIEW_ROWS) {
+            int rowWidth = (int) Math.ceil(HudText.width(cfg, row.count(), scale) * scale)
+                    + Math.round(TEXT_GAP * scale)
+                    + Math.round(ICON_SIZE * scale)
+                    + Math.round(TEXT_GAP * scale)
+                    + (int) Math.ceil(HudText.width(cfg, row.name(), scale) * scale);
+            width = Math.max(width, rowWidth);
+        }
+        out[0] = originX;
+        out[1] = originY;
+        out[2] = width;
+        out[3] = Math.round(height(cfg, PREVIEW_ROWS.size()) * scale);
+    }
+
+    /**
      * The entry's icon.
      *
      * <p>The row still counts when its stack is gone - {@code clear()} empties the log on a world

@@ -66,6 +66,7 @@ public final class HudSpec {
     private final Visibility visibility;
     private final String moduleId;
     private final String targetName;
+    private final Bounds bounds;
 
     private HudSpec(Builder builder) {
         this.label = builder.label;
@@ -81,6 +82,7 @@ public final class HudSpec {
         this.visibility = builder.visibility;
         this.moduleId = builder.moduleId;
         this.targetName = builder.targetName;
+        this.bounds = builder.bounds;
     }
 
     /**
@@ -92,6 +94,35 @@ public final class HudSpec {
     @FunctionalInterface
     public interface Visibility {
         boolean isVisible(Object config);
+    }
+
+    /**
+     * How big an element is, for the editor's selection frame.
+     *
+     * <p>Most elements are a block of text, whose box the editor can derive from the lines and the
+     * font. Two kinds cannot be derived that way: a row that puts an item icon beside its text (the
+     * icon is 16 units wide and the text starts after it), and a log of several rows each containing
+     * an icon (the row pitch is not the text line height). For those, the element supplies its own
+     * measurement here and the editor stops guessing.
+     *
+     * <p>Only the <em>size</em> is declared, never the position: the origin stays the stored
+     * {@code x}/{@code y}, so the editor's drag maths is unchanged. And only measurement is declared,
+     * never drawing - a preview stays the element's own {@code preview()} method, because how an
+     * element paints is not metadata.
+     */
+    @FunctionalInterface
+    public interface Bounds {
+        /**
+         * Fills {@code out} with {@code {x, y, width, height}} of the element's box.
+         *
+         * <p>The returned origin is the stored position; the caller supplies it so this method does
+         * not have to know how positions are stored. Width and height must already include the
+         * element's {@code scale}, which is why the scale is passed in rather than applied by the
+         * caller: the icon gap and the text width are rounded separately in the live draw path, and
+         * applying the scale afterwards would move the edge a pixel.
+         */
+        void measure(Object config, int originX, int originY, List<String> lines, float scale,
+                     int[] out);
     }
 
     /** The name shown in the editor's selected-target readout and settings card title. */
@@ -163,6 +194,16 @@ public final class HudSpec {
         return visibility == null || visibility.isVisible(config);
     }
 
+    /**
+     * The element's box, or {@code null} when it is plain text the editor can measure itself.
+     *
+     * <p>Normally called through {@link #measureInto}, which falls back to the editor's text
+     * measurement.
+     */
+    public Bounds bounds() {
+        return bounds;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -187,6 +228,7 @@ public final class HudSpec {
         private Visibility visibility;
         private String moduleId;
         private String targetName;
+        private Bounds bounds;
 
         private Builder() {
         }
@@ -267,6 +309,18 @@ public final class HudSpec {
         /** Editor visibility; omit to always show a handle. */
         public Builder visibleWhen(Visibility value) {
             this.visibility = value;
+            return this;
+        }
+
+        /**
+         * Supplies the element's own measurement, for elements that are not plain text.
+         *
+         * <p>Omit it and the editor measures the {@link #lines()} with the HUD font. That is correct
+         * for every element whose box is its text block; an element that draws an item icon beside
+         * the text, or several rows of them, has a box the text measurement cannot express.
+         */
+        public Builder bounds(Bounds value) {
+            this.bounds = value;
             return this;
         }
 
