@@ -269,9 +269,14 @@ public final class AtlasText {
         float pen = 0.0f;
         // Digits get one shared slot so counters, clocks and fps readouts keep a fixed width: a
         // proportional face gives '1' an advance three pixels short of '0' at 36 px, which makes a
-        // ticking clock resample its own right edge every second. The slot is looked up lazily so
-        // text without digits never pays for the extra metric reads.
+        // ticking clock resample its own right edge every second.
+        //
+        // A run that contains a sign extends the slot to cover it too, so "+ 3" and "- 3" occupy the
+        // same width and a column of signed numbers does not shuffle. The slot is looked up lazily
+        // and the "is there a sign" half is scanned first, so text without digits never pays for
+        // either the metric reads or the scan.
         float digitSlot = 0.0f;
+        boolean signed = containsSign(text);
         List<PlacedGlyph> placed = new ArrayList<>();
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
@@ -287,9 +292,9 @@ public final class AtlasText {
             }
             float advance = glyph.advance;
             float shift = 0.0f;
-            if (cp >= '0' && cp <= '9') {
+            if (sharesDigitSlot(cp, signed)) {
                 if (digitSlot <= 0.0f) {
-                    digitSlot = digitSlot(pixelSize, oversample, weight);
+                    digitSlot = digitSlot(pixelSize, oversample, weight, signed);
                 }
                 if (digitSlot > 0.0f) {
                     // Keep the glyph on the raster pixel grid when advances are integers - that is
@@ -316,16 +321,23 @@ public final class AtlasText {
     }
 
     /**
-     * The shared advance every ASCII digit is placed on, for one face/size/hinting combination.
+     * The shared advance digits (and, for signed text, the two signs) are placed on.
      *
-     * <p>It is the widest of the ten advances: a narrower slot would make the widest digit overlap
-     * its neighbour, and letting each digit keep its own advance is the bug being fixed. Every
-     * digit is then shifted by half the difference, so '1' sits in the middle of the shared cell
-     * instead of hugging its left edge. Returns 0 when the digits cannot be measured, which makes
-     * the caller fall back to proportional advances.
+     * <p>It is the widest of the participating advances: a narrower slot would make the widest
+     * glyph overlap its neighbour, and letting each keep its own advance is the bug being fixed.
+     * Every glyph is then shifted by half the difference, so '1' sits in the middle of the shared
+     * cell instead of hugging its left edge. Returns 0 when the face cannot measure every
+     * participant, which makes the caller fall back to proportional advances.
+     *
+     * <p>The signs are opt-in per run ({@code signed}), because joining the slot has a cost: it
+     * changes how {@code +} and {@code -} are laid out, and text that never shows a sign should not
+     * pay for two extra metric reads. Their reason to join is different from the digits':
+     * proportional {@code +} and {@code -} differ by a third of an em (12 vs 8 px at 18 px), so any
+     * column holding a signed number jumps sideways when the value crosses zero.
      */
-    private static float digitSlot(int pixelSize, int oversample, FontLab.Weight weight) {
-        SlotKey key = new SlotKey(weight.asset, pixelSize, FontLab.hinting());
+    private static float digitSlot(int pixelSize, int oversample, FontLab.Weight weight,
+                                   boolean signed) {
+        SlotKey key = new SlotKey(weight.asset, pixelSize, FontLab.hinting(), signed);
         synchronized (DIGIT_SLOTS) {
             Float cached = DIGIT_SLOTS.get(key);
             if (cached != null) {
@@ -342,10 +354,53 @@ public final class AtlasText {
                     widest = Math.max(widest, glyph.advance);
                 }
             }
+            if (widest > 0.0f && signed) {
+                for (int cp : SIGN_CODEPOINTS) {
+                    Glyph glyph = glyph(cp, pixelSize, oversample, weight);
+                    if (glyph == null || glyph.advance <= 0.0f) {
+                        // Same rule as the digits: every participant must be measurable.
+                        widest = -1.0f;
+                        break;
+                    }
+                    widest = Math.max(widest, glyph.advance);
+                }
+            }
             float slot = widest > 0.0f ? widest : 0.0f;
             DIGIT_SLOTS.put(key, slot);
             return slot;
         }
+    }
+
+    /** {@code +} and {@code -}: the signs that share the digit slot when a run contains one. */
+    private static final int[] SIGN_CODEPOINTS = {'+', '-'};
+
+    /** Whether the codepoint is one the digit slot pins. */
+    private static boolean sharesDigitSlot(int cp, boolean signed) {
+        if (cp >= '0' && cp <= '9') {
+            return true;
+        }
+        return signed && (cp == '+' || cp == '-');
+    }
+
+    /**
+     * Whether the text contains a {@code +} or {@code -}, ignoring legacy colour codes.
+     *
+     * <p>Colour codes are {@code §} plus one character, and that character is consumed by the
+     * renderer rather than drawn - so a {@code §} immediately followed by {@code -} must not count
+     * as a sign. The scan skips the pair for exactly that reason.
+     */
+    private static boolean containsSign(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\u00a7') {
+                i++;
+                continue;
+            }
+            if (c == '+' || c == '-') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Glyph glyph(int codepoint, int pixelSize, int oversample,
@@ -542,8 +597,13 @@ public final class AtlasText {
     private record GlyphKey(String asset, int pixelSize, int codepoint, FontLab.Hinting hinting) {
     }
 
-    /** Identifies one face's digit metrics, so the slot survives font-lab rebuilds of other sizes. */
-    private record SlotKey(String asset, int pixelSize, FontLab.Hinting hinting) {
+    /**
+     * Identifies one face's digit metrics, so the slot survives font-lab rebuilds of other sizes.
+     *
+     * <p>{@code signed} is part of the key because the slot's value depends on whether the signs
+     * joined it: the same face and size has two different shared advances.
+     */
+    private record SlotKey(String asset, int pixelSize, FontLab.Hinting hinting, boolean signed) {
     }
 
     private record RunKey(String text, int pixelSize, int scaleBits, int deviceBits, int oversample,

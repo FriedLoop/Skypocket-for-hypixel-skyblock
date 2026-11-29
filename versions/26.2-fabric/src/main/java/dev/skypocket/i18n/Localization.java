@@ -569,7 +569,10 @@ public final class Localization {
         EN.put("调整画面亮度、对比度、饱和度与色调", "Adjust brightness, contrast, saturation and tint");
         EN.put("让高亮区域产生柔和光晕", "Add a soft glow around bright areas");
         EN.put("调试信息与高级显示选项", "Debug information and advanced display options");
-        EN.put("字体与渲染调试选项", "Font and rendering debug options");
+        EN.put("字体与渲染调试选项", "Font and rendering experiments");
+        EN.put("HUD 字体", "HUD Font");
+        EN.put("选择 HUD 文本使用的字体；切换后立即重新测量",
+                "Choose the font HUD text is drawn in; switching re-measures immediately");
         EN.put("字体栅格、字重与渲染实验", "Font raster, weight and rendering experiments");
         EN.put("控制伤害飘字的显示时长、淡出与排版", "Control damage popup lifetime, fade and layout");
 

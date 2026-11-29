@@ -568,16 +568,14 @@ public class HudPositionEditorScreen extends Screen {
             return;
         }
         if (t == Target.ITEM_PICKUP_LOG) {
-            // Three columns per row: a measured sign column, a count, a fixed 16px icon and the name.
-            // The sign is measured as its own column because the two signs are not the same width in
-            // the atlas font; row pitch is the taller of the text line and the icon.
+            // Three columns per row: the count, a fixed 16px icon and the name. The count is one
+            // string again now that the atlas font pins `+`/`-` to the digit advance, so a gain row
+            // and a loss row measure the same. Row pitch is the taller of the text line and icon.
             List<ItemPickupLogHudElement.PreviewRow> rows = ItemPickupLogHudElement.previewRows();
             float s = scale(t, cfg);
-            int signWidth = Math.round(ItemPickupLogHudElement.signColumnWidth(cfg, s) * s);
             int w = 0;
             for (ItemPickupLogHudElement.PreviewRow row : rows) {
-                int rowWidth = signWidth
-                        + (int) Math.ceil(HudText.width(cfg, row.magnitude(), s) * s)
+                int rowWidth = (int) Math.ceil(HudText.width(cfg, row.count(), s) * s)
                         + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
                         + Math.round(ItemPickupLogHudElement.ICON_SIZE * s)
                         + Math.round(ItemPickupLogHudElement.TEXT_GAP * s)
