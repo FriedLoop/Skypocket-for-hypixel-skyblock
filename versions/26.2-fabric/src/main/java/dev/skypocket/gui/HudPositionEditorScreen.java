@@ -10,6 +10,7 @@ import dev.skypocket.hud.FpsTpsPingHudElement;
 import dev.skypocket.hud.HeldItemNameHudElement;
 import dev.skypocket.hud.MiningAbilityHudElement;
 import dev.skypocket.hud.DrillFuelBarHudElement;
+import dev.skypocket.hud.HudPositionSync;
 import dev.skypocket.hud.ItemPickupLogHudElement;
 import dev.skypocket.hud.SkillDisplayHudElement;
 import dev.skypocket.hud.ThunderBottleHudElement;
@@ -125,25 +126,11 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     static {
-        put(Target.CLOCK, c -> c.clockBlock.clockX, (c, v) -> c.clockBlock.clockX = v,
-                c -> c.clockBlock.clockY, (c, v) -> c.clockBlock.clockY = v,
-                c -> c.clockBlock.clockScale, (c, v) -> c.clockBlock.clockScale = (float) v);
-        put(Target.DAY_COUNT, c -> c.dayCountBlock.dayCountX, (c, v) -> c.dayCountBlock.dayCountX = v,
-                c -> c.dayCountBlock.dayCountY, (c, v) -> c.dayCountBlock.dayCountY = v,
-                c -> c.dayCountBlock.dayCountScale, (c, v) -> c.dayCountBlock.dayCountScale = (float) v);
-        put(Target.FPS_TPS_PING, c -> c.fpsTpsPingBlock.fpsTpsPingX, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingX = v,
-                c -> c.fpsTpsPingBlock.fpsTpsPingY, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingY = v,
-                c -> c.fpsTpsPingBlock.fpsTpsPingScale, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingScale = (float) v);
-        put(Target.MINING_ABILITY, c -> c.miningAbilityReminderBlock.miningAbilityX, (c, v) -> c.miningAbilityReminderBlock.miningAbilityX = v,
-                c -> c.miningAbilityReminderBlock.miningAbilityY, (c, v) -> c.miningAbilityReminderBlock.miningAbilityY = v,
-                c -> c.miningAbilityReminderBlock.miningAbilityScale, (c, v) -> c.miningAbilityReminderBlock.miningAbilityScale = (float) v);
-        put(Target.MINING_ABILITY_SUBTITLE, c -> c.miningAbilityReminderBlock.miningAbilitySubtitleX,
-                (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleX = v,
-                c -> c.miningAbilityReminderBlock.miningAbilitySubtitleY, (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleY = v,
-                c -> c.miningAbilityReminderBlock.miningAbilitySubtitleScale, (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleScale = (float) v);
-        put(Target.COMMISSION, c -> c.commissionsBlock.commissionsX, (c, v) -> c.commissionsBlock.commissionsX = v,
-                c -> c.commissionsBlock.commissionsY, (c, v) -> c.commissionsBlock.commissionsY = v,
-                c -> c.commissionsBlock.commissionsScale, (c, v) -> c.commissionsBlock.commissionsScale = (float) v);
+        // The following targets are omitted because their features declare a HudSpec, and
+        // `derived(t)` answers for them before this table is read - clock, day_count, fps_tps_ping,
+        // mining_ability, mining_ability_subtitle and commission so far. Leaving an entry here would
+        // be dead code that still compiles, which is how a future reader ends up editing the wrong
+        // one. As each feature migrates, its line disappears from this table.
         // Stat rows delegate to the shared stat store, exactly like the bars: the field names live in
         // one table (StatTextHudElement), not repeated here.
         putStat(Target.STAT_DEFENSE, StatTextHudElement.Kind.DEFENSE);
@@ -303,18 +290,30 @@ public class HudPositionEditorScreen extends Screen {
         minecraft.onTextInputFocusChange(this, true);
         StatsBarHudElement.setEditorPreview(true);
         clampPanel();
-        // A target without a spec would be a NullPointerException on the first click; say so instead.
-        if (SPECS.size() != Target.values().length) {
-            LOGGER.warn("HUD position editor: {} of {} targets have a spec - the missing one cannot be "
-                    + "moved or resized", SPECS.size(), Target.values().length);
+        // Every target must be answerable by one of the two tables: a hand-written SPECS entry or a
+        // HudSpec from its feature. Counting only SPECS would warn once per migrated element - which
+        // is most of them now - so the check sums the two and names what is actually missing.
+        int covered = 0;
+        List<String> uncovered = new ArrayList<>();
+        for (Target t : Target.values()) {
+            if (SPECS.containsKey(t) || DERIVED_BY_NAME.containsKey(t.name())) {
+                covered++;
+            } else {
+                uncovered.add(t.name());
+            }
+        }
+        if (!uncovered.isEmpty()) {
+            LOGGER.warn("HUD position editor: {} of {} targets cannot be moved or resized - {} has "
+                            + "neither a SPECS entry nor a HudSpec",
+                    Target.values().length - covered, Target.values().length, uncovered);
         }
         // Migrated elements used to arrive late, because features registered when the Click GUI was
-        // first constructed - so this screen warned when it found the derived map still empty. That
-        // order is gone: registration now happens during client init (see SkyPocketMod), before any
-        // screen can exist. A missing spec at this point is a real bug, not a timing artefact.
+        // first constructed. That order is gone: registration happens during client init (see
+        // SkyPocketMod), before any screen can exist, so an empty derived map would now mean the SPI
+        // stopped working - not that this screen opened early.
         if (derivedCount() == 0) {
-            LOGGER.warn("HUD position editor: no target has a HudSpec - every element is on the "
-                    + "hand-written table");
+            LOGGER.warn("HUD position editor: no target has a HudSpec - the feature SPI registered "
+                    + "nothing, so every element is on the hand-written table");
         }
     }
 
@@ -341,14 +340,27 @@ public class HudPositionEditorScreen extends Screen {
         return spec != null ? spec.x(cfg) : SPECS.get(t).x().applyAsInt(cfg);
     }
 
+    /**
+     * Writes an element's X, clamped to the screen.
+     *
+     * <p>The clamp lives here rather than at each call site so every path that moves an element -
+     * a drag, the arrow keys, a value typed into a field - shares it. The drag path needs it most:
+     * the OS keeps the cursor inside the window, so dragging towards the right edge tops out just
+     * short of it and the element could not previously be pushed fully out, which is what made the
+     * "off-screen" repair look one-sided.
+     *
+     * <p>Only the origin is constrained for now. Keeping the whole box on screen needs the element's
+     * width, which arrives with the HudSpec layout work.
+     */
     private void setX(Target t, ModConfig cfg, int v) {
+        int clamped = HudPositionSync.clampOrigin(v, width);
         dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
-            spec.setX(cfg, v);
+            spec.setX(cfg, clamped);
         } else {
-            SPECS.get(t).setX().accept(cfg, v);
+            SPECS.get(t).setX().accept(cfg, clamped);
         }
-        verify(t, x(t, cfg) == v, "X");
+        verify(t, x(t, cfg) == clamped, "X");
     }
 
     private int y(Target t, ModConfig cfg) {
@@ -356,14 +368,16 @@ public class HudPositionEditorScreen extends Screen {
         return spec != null ? spec.y(cfg) : SPECS.get(t).y().applyAsInt(cfg);
     }
 
+    /** Writes an element's Y, clamped to the screen; see {@link #setX} for why it lives here. */
     private void setY(Target t, ModConfig cfg, int v) {
+        int clamped = HudPositionSync.clampOrigin(v, height);
         dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
-            spec.setY(cfg, v);
+            spec.setY(cfg, clamped);
         } else {
-            SPECS.get(t).setY().accept(cfg, v);
+            SPECS.get(t).setY().accept(cfg, clamped);
         }
-        verify(t, y(t, cfg) == v, "Y");
+        verify(t, y(t, cfg) == clamped, "Y");
     }
 
     private float scale(Target t, ModConfig cfg) {
@@ -413,12 +427,10 @@ public class HudPositionEditorScreen extends Screen {
             return cfg.statsDisplayBlock.statsModernStyle && StatsBarHudElement.enabled(cfg, bar);
         }
         return switch (t) {
-            case CLOCK -> cfg.clockBlock.clockEnabled;
-            case DAY_COUNT -> cfg.dayCountBlock.dayCountEnabled;
-            case FPS_TPS_PING -> cfg.fpsTpsPingBlock.fpsTpsPingEnabled;
-            // The subtitle shares the reminder's switch: it is that element's second line.
-            case MINING_ABILITY, MINING_ABILITY_SUBTITLE -> cfg.miningAbilityReminderBlock.miningAbilityReminderEnabled;
-            case COMMISSION -> cfg.commissionsBlock.commissionsEnabled;
+            // CLOCK, DAY_COUNT, FPS_TPS_PING, MINING_ABILITY, MINING_ABILITY_SUBTITLE and
+            // COMMISSION answer from their spec above and never reach this switch. Their arms are
+            // deleted rather than left unreachable: a reader who finds an arm here has no way to
+            // tell whether it is the live one.
             case STAT_DEFENSE -> cfg.statsDisplayBlock.statsDefenseEnabled;
             case STAT_SPEED -> cfg.statsDisplayBlock.statsSpeedEnabled;
             case STAT_VITALITY -> cfg.statsDisplayBlock.statsVitalityEnabled;
@@ -473,12 +485,11 @@ public class HudPositionEditorScreen extends Screen {
             return spec.lines();
         }
         return switch (t) {
-            case CLOCK -> List.of(ClockHudElement.formatTime(cfg));
-            case DAY_COUNT -> List.of(DayCountHudElement.format(cfg));
-            case FPS_TPS_PING -> List.of(FpsTpsPingHudElement.layoutLines(mc, cfg));
-            case MINING_ABILITY -> MiningAbilityHudElement.previewLines();
-            case MINING_ABILITY_SUBTITLE -> MiningAbilityHudElement.subtitlePreviewLines();
-            case COMMISSION -> CommissionHudElement.previewLines();
+            // These six answer from their spec above. The switch still has to name them because it
+            // is exhaustive, so they share one unreachable arm instead of six copies of dead
+            // preview logic.
+            case CLOCK, DAY_COUNT, FPS_TPS_PING, MINING_ABILITY, MINING_ABILITY_SUBTITLE, COMMISSION ->
+                    List.of();
             case STAT_DEFENSE -> List.of(statLine(StatTextHudElement.Kind.DEFENSE, cfg));
             case STAT_SPEED -> List.of(statLine(StatTextHudElement.Kind.SPEED, cfg));
             case STAT_VITALITY -> List.of(statLine(StatTextHudElement.Kind.VITALITY, cfg));
@@ -632,6 +643,9 @@ public class HudPositionEditorScreen extends Screen {
             return Localization.tr(spec.label());
         }
         return switch (t) {
+            // Spec-backed targets answer above. These arms are unreachable fallbacks kept only to
+            // keep the switch exhaustive - they still name the element, so a label never goes blank
+            // if the spec lookup ever regresses.
             case CLOCK -> Localization.tr("时钟");
             case DAY_COUNT -> Localization.tr("世界天数");
             case FPS_TPS_PING -> Localization.tr("FPS/TPS/Ping");
@@ -1205,6 +1219,7 @@ public class HudPositionEditorScreen extends Screen {
                         Math.max(ModConfig.BAR_MIN_W, Math.min(ModConfig.BAR_MAX_W, w)), "width");
                 return true;
             }
+            // setX/setY clamp to the screen themselves, so a drag cannot push the element out.
             setX(dragTarget, cfg, (int) Math.round(event.x() - dragOffsetX));
             setY(dragTarget, cfg, (int) Math.round(event.y() - dragOffsetY));
             return true;

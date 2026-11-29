@@ -93,13 +93,25 @@ public interface FeatureModule {
     }
 
     /**
-     * The HUD element this feature owns, or {@code null} when it has none.
+     * The HUD elements this feature owns, empty when it has none.
      *
      * <p>When present, the framework derives the position-editor target, the position-sync mapping
-     * and the HUD registration from it, so none of those tables need a hand-written entry.
+     * and the HUD registration from them, so none of those tables need a hand-written entry.
+     *
+     * <h2>Why a list</h2>
+     *
+     * <p>Most features own exactly one element, which is why this was a single {@code HudSpec} at
+     * first. Two already own more: {@code stats_display} has eleven (five classic value rows plus
+     * six modern bars) and {@code mining_ability_reminder} has two (the cooldown readout and the
+     * subtitle under it). A single-valued accessor would have forced those two back onto the
+     * hand-written tables, which is the arrangement this interface exists to remove.
+     *
+     * <p>Each spec names its own {@code target}, so the elements of one feature are independent as
+     * far as the editor is concerned: they can be enabled, positioned and sized separately. What
+     * they share is the owning feature, and that is already carried by {@link HudSpec#moduleId()}.
      */
-    default HudSpec hud() {
-        return null;
+    default List<HudSpec> hud() {
+        return List.of();
     }
 
     /**

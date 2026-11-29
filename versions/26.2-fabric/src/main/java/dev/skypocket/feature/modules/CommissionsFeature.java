@@ -3,8 +3,11 @@ package dev.skypocket.feature.modules;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.CommissionsConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.CommissionHudElement;
+import dev.skypocket.hud.HudSpec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,5 +68,25 @@ public final class CommissionsFeature implements FeatureModule {
         settings.add(new Setting.ColorSetting("完成颜色",
                 () -> cfg.commissionsBlock.commissionsDoneColor, v -> cfg.commissionsBlock.commissionsDoneColor = v));
         return settings;
+    }
+
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
+                .label("挖矿委托")
+                .moduleId(id())
+                .target("COMMISSION")
+                .lines(CommissionHudElement::previewLines)
+                .x(c -> cfg(c).commissionsX, (c, v) -> cfg(c).commissionsX = v)
+                .y(c -> cfg(c).commissionsY, (c, v) -> cfg(c).commissionsY = v)
+                .scale(c -> cfg(c).commissionsScale, (c, v) -> cfg(c).commissionsScale = (float) v)
+                .defaults(10, 120)
+                .visibleWhen(c -> cfg(c).commissionsEnabled)
+                .build());
+    }
+
+    /** The config object the spec accessors receive. */
+    private static CommissionsConfig cfg(Object ignored) {
+        return ConfigManager.get().commissionsBlock;
     }
 }

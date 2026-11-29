@@ -66,8 +66,8 @@ public final class ClockFeature implements FeatureModule {
     }
 
     @Override
-    public HudSpec hud() {
-        return HudSpec.builder()
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
                 // The same label the editor's switch used to return; Localization.tr is applied by
                 // the editor, so an untranslated spec label would still show Chinese in English.
                 .label("时钟")
@@ -80,7 +80,7 @@ public final class ClockFeature implements FeatureModule {
                 // Same fallbacks HudPositionSync uses for this element today.
                 .defaults(10, 10)
                 .visibleWhen(c -> cfg(c).clockEnabled)
-                .build();
+                .build());
     }
 
     /** The config object the spec accessors receive. */

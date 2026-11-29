@@ -45,15 +45,11 @@ public final class HudPositionSync {
             // Migrated: position, scale and fallback position all live on the feature's HudSpec.
             spec("CLOCK"),
             spec("DAY_COUNT"),
-            // Not migrated yet: these nineteen still carry their own literals.
-            entry(c -> c.fpsTpsPingBlock.fpsTpsPingX, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingX = v,
-                    c -> c.fpsTpsPingBlock.fpsTpsPingY, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingY = v, 4, 4),
-            entry(c -> c.miningAbilityReminderBlock.miningAbilityX, (c, v) -> c.miningAbilityReminderBlock.miningAbilityX = v,
-                    c -> c.miningAbilityReminderBlock.miningAbilityY, (c, v) -> c.miningAbilityReminderBlock.miningAbilityY = v, 10, 70),
-            entry(c -> c.miningAbilityReminderBlock.miningAbilitySubtitleX, (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleX = v,
-                    c -> c.miningAbilityReminderBlock.miningAbilitySubtitleY, (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleY = v, 120, 90),
-            entry(c -> c.commissionsBlock.commissionsX, (c, v) -> c.commissionsBlock.commissionsX = v,
-                    c -> c.commissionsBlock.commissionsY, (c, v) -> c.commissionsBlock.commissionsY = v, 10, 120),
+            spec("MINING_ABILITY"),
+            spec("MINING_ABILITY_SUBTITLE"),
+            spec("FPS_TPS_PING"),
+            spec("COMMISSION"),
+            // Not migrated yet: these eleven still carry their own literals.
             entry(c -> c.skillDisplayBlock.skillDisplayX, (c, v) -> c.skillDisplayBlock.skillDisplayX = v,
                     c -> c.skillDisplayBlock.skillDisplayY, (c, v) -> c.skillDisplayBlock.skillDisplayY = v, 10, 130),
             entry(c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
@@ -147,34 +143,87 @@ public final class HudPositionSync {
                 e.setX().accept(cfg, Math.round(e.x().applyAsInt(cfg) * sx));
                 e.setY().accept(cfg, Math.round(e.y().applyAsInt(cfg) * sy));
             }
+            // Rescaling can land an element outside the new bounds even though it was inside the old
+            // ones (a narrow window shrinks the far edge faster than the near one). Clamp once, here,
+            // rather than letting the per-frame repair below decide: that one resets the whole
+            // position to its default, which throws away a placement the player chose.
+            clampIntoView(cfg, w, h);
         }
         lastGuiWidth = w;
         lastGuiHeight = h;
+        // Kept as a last resort: clampIntoView handles the ordinary cases (a drag, a resize), and
+        // this only fires for a position the clamp never saw - a hand-edited config, say.
         repairOffScreen(cfg, w, h);
     }
 
     /**
-     * Resets an element whose stored position is entirely off-screen back to its visible default, so a
-     * HUD element can never be lost off-screen.
+     * Pulls every element's origin back inside the screen, keeping its position otherwise.
+     *
+     * <p>Replaces the old "reset it to the default" repair. That rule was too destructive for the
+     * case it actually fires in: a player who dragged an element to a corner and then shrank the
+     * window lost the placement entirely, when moving it a few pixels inward would have done.
+     *
+     * <p>Only the <em>origin</em> is constrained, so an element can still hang off the right and
+     * bottom edges - the same way a HUD element at the very corner is expected to. Constraining the
+     * whole box needs each element's width and height, which only the element itself knows; that
+     * arrives with the layout work, and this is the hook it will extend.
+     */
+    public static void clampIntoView(ModConfig cfg, int w, int h) {
+        for (Entry e : scaled()) {
+            int x = e.x().applyAsInt(cfg);
+            int y = e.y().applyAsInt(cfg);
+            int cx = clampOrigin(x, w);
+            int cy = clampOrigin(y, h);
+            if (cx != x) {
+                e.setX().accept(cfg, cx);
+            }
+            if (cy != y) {
+                e.setY().accept(cfg, cy);
+            }
+        }
+    }
+
+    /**
+     * Clamps one origin coordinate into the screen.
+     *
+     * <p>The upper bound is {@code extent - 1}, not {@code extent}: vanilla draws at
+     * {@code x == guiScaledWidth} entirely off the right edge, and the old {@code x > w} test let
+     * exactly that value through. Restricting to {@code extent - 1} guarantees at least one pixel
+     * column is on screen, which is what makes the element findable and draggable again.
+     */
+    public static int clampOrigin(int value, int extent) {
+        int max = Math.max(0, extent - 1);
+        return Math.max(0, Math.min(max, value));
+    }
+
+    /** Whether the stored origin is outside the screen even after a clamp would have been due. */
+    private static boolean offScreen(int x, int y, int w, int h) {
+        return x < 0 || y < 0 || x >= w || y >= h;
+    }
+
+    /**
+     * Last-resort recovery for a position that is still off-screen.
+     *
+     * <p>This used to run every frame and reset the element to its default. With
+     * {@link #clampIntoView} doing the work, the only way to arrive here is a value that the clamp
+     * did not see - an element whose stored position is read through a path the clamp does not
+     * cover, or a config edited by hand. Resetting is the correct answer for those; it should never
+     * fire for an ordinary drag or resize.
      */
     private static void repairOffScreen(ModConfig cfg, int w, int h) {
+        for (StatsBarHudElement.Kind kind : StatsBarHudElement.Kind.values()) {
+            if (offScreen(StatsBarHudElement.x(cfg, kind), StatsBarHudElement.y(cfg, kind), w, h)) {
+                // One bar out of reach is repaired on its own: resetting the set would also wipe
+                // the other five bars' positions, scales and sizes over a single mistake. Each bar
+                // lands on its own row of the column, so the set does not come apart.
+                StatsBarHudElement.reset(cfg, kind);
+            }
+        }
         for (Entry e : REPAIRED) {
             if (offScreen(e.x().applyAsInt(cfg), e.y().applyAsInt(cfg), w, h)) {
                 e.setX().accept(cfg, e.defaultX());
                 e.setY().accept(cfg, e.defaultY());
             }
         }
-        // One bar out of reach is repaired on its own. The set used to be reset as a whole, which also
-        // wiped the other five bars' positions, scales and sizes over a single mistake; each reset still
-        // lands the bar on its own row of the column, so the set does not come apart.
-        for (StatsBarHudElement.Kind kind : StatsBarHudElement.Kind.values()) {
-            if (offScreen(StatsBarHudElement.x(cfg, kind), StatsBarHudElement.y(cfg, kind), w, h)) {
-                StatsBarHudElement.reset(cfg, kind);
-            }
-        }
-    }
-
-    private static boolean offScreen(int x, int y, int w, int h) {
-        return x < 0 || x > w || y < 0 || y > h;
     }
 }

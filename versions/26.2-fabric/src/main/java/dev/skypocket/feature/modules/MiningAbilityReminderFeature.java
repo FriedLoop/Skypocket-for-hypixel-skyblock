@@ -3,8 +3,11 @@ package dev.skypocket.feature.modules;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.MiningAbilityReminderConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.HudSpec;
+import dev.skypocket.hud.MiningAbilityHudElement;
 import dev.skypocket.sound.SoundManager;
 
 import java.util.ArrayList;
@@ -73,5 +76,48 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch = (float) v, "%.2f", 0.05));
         return settings;
+    }
+
+    /**
+     * Two elements under one switch: the cooldown readout and the subtitle beneath it.
+     *
+     * <p>This is one of the two features that made {@link #hud()} a list. Both are positioned and
+     * scaled independently in the editor - the subtitle defaults further right and above the
+     * readout - while sharing the module's toggle and settings page.
+     */
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(
+                HudSpec.builder()
+                        .label("冷却倒计时")
+                        .moduleId(id())
+                        .target("MINING_ABILITY")
+                        .lines(MiningAbilityHudElement::previewLines)
+                        .x(c -> cfg(c).miningAbilityX, (c, v) -> cfg(c).miningAbilityX = v)
+                        .y(c -> cfg(c).miningAbilityY, (c, v) -> cfg(c).miningAbilityY = v)
+                        .scale(c -> cfg(c).miningAbilityScale,
+                                (c, v) -> cfg(c).miningAbilityScale = (float) v)
+                        .defaults(10, 70)
+                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled)
+                        .build(),
+                HudSpec.builder()
+                        .label("技能提醒")
+                        .moduleId(id())
+                        .target("MINING_ABILITY_SUBTITLE")
+                        .lines(MiningAbilityHudElement::subtitlePreviewLines)
+                        .x(c -> cfg(c).miningAbilitySubtitleX,
+                                (c, v) -> cfg(c).miningAbilitySubtitleX = v)
+                        .y(c -> cfg(c).miningAbilitySubtitleY,
+                                (c, v) -> cfg(c).miningAbilitySubtitleY = v)
+                        .scale(c -> cfg(c).miningAbilitySubtitleScale,
+                                (c, v) -> cfg(c).miningAbilitySubtitleScale = (float) v)
+                        .defaults(120, 90)
+                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled)
+                        .build());
+    }
+
+    /** The config object the spec accessors receive. */
+    private static MiningAbilityReminderConfig cfg(Object ignored) {
+        return ConfigManager.get().miningAbilityReminderBlock;
     }
 }

@@ -59,8 +59,8 @@ public final class DayCountFeature implements FeatureModule {
     }
 
     @Override
-    public HudSpec hud() {
-        return HudSpec.builder()
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
                 .label("世界天数")
                 .moduleId(id())
                 .target("DAY_COUNT")
@@ -71,7 +71,7 @@ public final class DayCountFeature implements FeatureModule {
                 // Same fallback HudPositionSync uses for this element today (10, 40).
                 .defaults(10, 40)
                 .visibleWhen(c -> cfg(c).dayCountEnabled)
-                .build();
+                .build());
     }
 
     /** The config object the spec accessors receive. */
