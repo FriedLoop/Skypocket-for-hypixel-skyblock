@@ -27,11 +27,14 @@ import java.util.Map;
  *
  * <p>All 35 features register through {@code ModuleAdapter}, which registers them here as well, so
  * this map is the complete set. <b>{@link #all()} and {@link #byId(String)} have no callers yet</b>:
- * the panel still reads {@code ModuleRegistry} (which holds the adapted {@code Module} objects, not
- * the {@code FeatureModule}s) and the HUD editor only asks {@link #registeredCount()}, to tell "no
- * feature declares a HUD element" apart from "features have not registered yet". They are kept
- * because the feature SPI is the intended home for both once the panel stops needing {@code Module}
- * for its own drawing state.
+ * the panel still reads {@code ModuleRegistry}, which holds the adapted {@code Module} objects rather
+ * than the {@code FeatureModule}s. They are kept because this is the intended home for both once the
+ * panel stops needing {@code Module} for its own drawing state.
+ *
+ * <p>The one diagnostic reader that used to live here - a count the HUD editor consulted to tell "no
+ * feature declares a HUD element" apart from "features have not registered yet" - is gone with the
+ * lazy registration it existed for. Features now register during client init, before any screen or
+ * HUD frame can run, so an empty registry is no longer a legitimate state.
  */
 public final class FeatureRegistry {
     private static final SkyPocketLog LOGGER = SkyPocketLog.of("feature");
@@ -71,16 +74,6 @@ public final class FeatureRegistry {
     /** The feature with this id, or {@code null}. */
     public static FeatureModule byId(String id) {
         return MODULES.get(id);
-    }
-
-    /**
-     * How many features have registered.
-     *
-     * <p>Used by the HUD editor to tell "no feature declares a HUD element" apart from "features
-     * have not registered yet", which it otherwise cannot distinguish from an empty derived map.
-     */
-    public static int registeredCount() {
-        return MODULES.size();
     }
 
     /**

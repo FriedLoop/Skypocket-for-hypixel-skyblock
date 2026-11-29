@@ -110,6 +110,12 @@ public final class SkyPocketMod implements ClientModInitializer {
                 });
         // Applies the "debug log" setting before anything else can log, so startup is quiet unless asked.
         SkyPocketLog.apply();
+        // Register the features here rather than lazily when the Click GUI is first built. The HUD
+        // position sync derives two elements' entries from their HudSpec, and it runs from the
+        // per-frame HUD path - i.e. long before anyone opens the panel. Registering late would leave
+        // those two without their spec for the whole first session, including the resize that the
+        // sync exists to survive.
+        dev.skypocket.gui.ModuleRegistry.init();
         CrosshairHudElement.register();
         HeldItemNameHudElement.register();
         ClockHudElement.register();

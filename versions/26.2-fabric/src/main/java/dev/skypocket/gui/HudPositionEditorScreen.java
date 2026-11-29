@@ -308,14 +308,13 @@ public class HudPositionEditorScreen extends Screen {
             LOGGER.warn("HUD position editor: {} of {} targets have a spec - the missing one cannot be "
                     + "moved or resized", SPECS.size(), Target.values().length);
         }
-        // Migrated elements read their facts from the SPI instead. Registering features happens when
-        // the Click GUI is first constructed, and this screen is only reachable from that GUI's
-        // footer - but a future entry point could open it earlier, in which case the derived map
-        // would still be empty and every migrated element would silently fall back to its
-        // hand-written entry. Saying so is cheaper than debugging it.
-        if (derivedCount() == 0 && dev.skypocket.feature.FeatureRegistry.registeredCount() > 0) {
-            LOGGER.warn("HUD position editor opened before feature registration; migrated elements "
-                    + "use their hand-written specs for this session");
+        // Migrated elements used to arrive late, because features registered when the Click GUI was
+        // first constructed - so this screen warned when it found the derived map still empty. That
+        // order is gone: registration now happens during client init (see SkyPocketMod), before any
+        // screen can exist. A missing spec at this point is a real bug, not a timing artefact.
+        if (derivedCount() == 0) {
+            LOGGER.warn("HUD position editor: no target has a HudSpec - every element is on the "
+                    + "hand-written table");
         }
     }
 

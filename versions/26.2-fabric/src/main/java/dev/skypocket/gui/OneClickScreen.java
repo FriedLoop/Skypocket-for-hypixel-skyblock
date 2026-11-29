@@ -150,6 +150,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     public OneClickScreen() {
         super(Component.literal("SkyPocket"));
+        // Already registered during client init (see SkyPocketMod); this is a no-op that keeps the
+        // panel constructible on its own, e.g. from a screen opened in a test harness.
         ModuleRegistry.init();
         this.features = ModuleRegistry.features();
         this.panelSettings = buildPanelSettings();
