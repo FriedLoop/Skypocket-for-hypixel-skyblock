@@ -10,13 +10,25 @@ import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 
 /**
- * What the framework needs to know about a feature's HUD element in order to place, edit and migrate
- * it without a hand-written table entry.
+ * What the framework needs to know about a HUD element in order to place, edit and migrate it
+ * without a hand-written table entry.
  *
- * <p>Today these facts are spread over three places, and adding an element means editing all of
+ * <p>These facts used to be spread over three places, and adding an element meant editing all of
  * them: an enum constant plus a {@code SPECS} entry plus two {@code switch} arms in
- * {@code HudPositionEditorScreen} (22 targets, 17 specs, 68 switch arms), and a position mapping in
- * {@code HudPositionSync}. Declaring them once here lets each of those be derived.
+ * {@code HudPositionEditorScreen}, and a position mapping in {@code HudPositionSync}. Declaring them
+ * once here lets each of those be derived.
+ *
+ * <h2>Why this lives in {@code hud/} and not next to {@code FeatureModule}</h2>
+ *
+ * <p>The type describes a HUD element, and both of its consumers are here or below: the position
+ * editor ({@code gui → hud}) and, once derived, {@code HudPositionSync} itself. A feature only
+ * <em>describes</em> its element through this type, which keeps the dependency pointing
+ * {@code feature → hud} - the same direction three features already import their HUD element in.
+ *
+ * <p>It has no dependency outside the JDK on purpose. The accessors take {@code Object} rather than
+ * {@code ModConfig} so that moving this class between packages can never pull {@code config} into
+ * the {@code hud} layer's dependency set by accident. Callers pass the real config object through;
+ * the spec never casts it.
  *
  * <h2>Completeness is enforced by the builder</h2>
  *
@@ -34,11 +46,10 @@ import java.util.function.ToIntFunction;
  * hand-written {@code SPECS} table and switch arms. The migration stopped there rather than
  * finishing; both halves of the editor's tables are live at once.
  *
- * <p>{@link #defaultX()} and {@link #defaultY()} are <b>not</b> part of that live path:
- * {@code HudPositionSync} keeps its own copy of every element's fallback position (it deliberately
- * does not depend on this package), so the values passed to {@link Builder#defaults(int, int)} are
- * written down twice and only the sync table is read. That duplication is the reason a new element
- * can look correct and still lose its position after a window resize - see the note on that class.
+ * <p>{@link #defaultX()} and {@link #defaultY()} <b>were</b> the same kind of gap and are not any
+ * more: {@code HudPositionSync} now builds the two migrated elements' entries from their specs, so
+ * their fallback positions have a single source. The other nineteen still carry literal defaults in
+ * that table until they migrate.
  */
 public final class HudSpec {
 

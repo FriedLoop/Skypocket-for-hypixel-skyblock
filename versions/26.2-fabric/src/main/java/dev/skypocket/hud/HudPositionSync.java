@@ -36,14 +36,18 @@ public final class HudPositionSync {
      *
      * <p>Order matters only for readability - except that the bars are deliberately not in this list:
      * they are a set, and one member out of reach resets the whole set (see {@link #BARS}).
+     *
+     * <p>An element that has migrated onto a {@link HudSpec} is listed through {@link #spec(String)}
+     * instead of {@link #entry}. Its reader, writer and fallback position then all come from the
+     * feature's own declaration, so there is one place to change and no way for the two to disagree.
      */
     private static final List<Entry> REPAIRED = List.of(
-            entry(c -> c.clockBlock.clockX, (c, v) -> c.clockBlock.clockX = v,
-                    c -> c.clockBlock.clockY, (c, v) -> c.clockBlock.clockY = v, 10, 10),
+            // Migrated: position, scale and fallback position all live on the feature's HudSpec.
+            spec("CLOCK"),
+            spec("DAY_COUNT"),
+            // Not migrated yet: these nineteen still carry their own literals.
             entry(c -> c.fpsTpsPingBlock.fpsTpsPingX, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingX = v,
                     c -> c.fpsTpsPingBlock.fpsTpsPingY, (c, v) -> c.fpsTpsPingBlock.fpsTpsPingY = v, 4, 4),
-            entry(c -> c.dayCountBlock.dayCountX, (c, v) -> c.dayCountBlock.dayCountX = v,
-                    c -> c.dayCountBlock.dayCountY, (c, v) -> c.dayCountBlock.dayCountY = v, 10, 40),
             entry(c -> c.miningAbilityReminderBlock.miningAbilityX, (c, v) -> c.miningAbilityReminderBlock.miningAbilityX = v,
                     c -> c.miningAbilityReminderBlock.miningAbilityY, (c, v) -> c.miningAbilityReminderBlock.miningAbilityY = v, 10, 70),
             entry(c -> c.miningAbilityReminderBlock.miningAbilitySubtitleX, (c, v) -> c.miningAbilityReminderBlock.miningAbilitySubtitleX = v,
@@ -74,6 +78,31 @@ public final class HudPositionSync {
                                ToIntFunction<ModConfig> y, ObjIntConsumer<ModConfig> setY,
                                int defaultX, int defaultY) {
         return new Entry(x, setX, y, setY, defaultX, defaultY);
+    }
+
+    /**
+     * A migrated element's entry, built from its {@link HudSpec}.
+     *
+     * <p>{@code HudSpec}'s accessors take {@code Object} so the type can live in this package without
+     * depending on {@code config}; {@code ModConfig} is an {@code Object}, so the adapters below are
+     * a widening conversion and never a cast.
+     *
+     * <p>A missing spec throws rather than returning null. Reaching this method means the target was
+     * declared as migrated, and the only way the registry is still empty is that features did not
+     * register - which used to be possible (registration happened on first panel construction, long
+     * after the HUD started drawing). Failing loudly at class-initialisation names the element,
+     * where a null would silently drop one element's resize handling for the session.
+     */
+    private static Entry spec(String targetName) {
+        HudSpec spec = HudSpecRegistry.byTarget(targetName);
+        if (spec == null) {
+            throw new IllegalStateException("HUD target '" + targetName + "' has no HudSpec; "
+                    + "features must register before the HUD starts drawing (see SkyPocketMod)");
+        }
+        return new Entry(
+                cfg -> spec.x(cfg), (cfg, value) -> spec.setX(cfg, value),
+                cfg -> spec.y(cfg), (cfg, value) -> spec.setY(cfg, value),
+                spec.defaultX(), spec.defaultY());
     }
 
     /** A stat text row, using the shared accessors so the field names live in one place. */

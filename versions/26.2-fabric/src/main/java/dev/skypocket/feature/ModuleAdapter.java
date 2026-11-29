@@ -48,10 +48,16 @@ public final class ModuleAdapter {
      * <p>The target name comes from the spec's {@code targetName}, which must match the editor's
      * enum constant. A mismatch is logged by the editor and leaves that element on its hand-written
      * entry, so a typo degrades one element instead of crashing the screen.
+     *
+     * <p>The spec also goes into {@link dev.skypocket.hud.HudSpecRegistry}, which is where
+     * {@code HudPositionSync} looks to build a migrated element's position entry. Both consumers
+     * read the same declaration from there, so a fallback position can no longer disagree between
+     * the editor and the sync.
      */
     private static void attachHud(FeatureModule feature) {
         HudSpec spec = feature.hud();
         if (spec != null) {
+            dev.skypocket.hud.HudSpecRegistry.register(spec.targetName(), spec);
             dev.skypocket.gui.HudPositionEditorScreen.derive(spec.targetName(), spec);
         }
     }
