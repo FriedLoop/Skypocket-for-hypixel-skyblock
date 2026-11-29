@@ -4,7 +4,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.feature.config.ClockConfig;
-import dev.skypocket.feature.HudSpec;
+import dev.skypocket.hud.HudSpec;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.ClockHudElement;

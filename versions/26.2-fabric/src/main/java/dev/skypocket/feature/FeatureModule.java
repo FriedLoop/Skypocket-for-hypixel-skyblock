@@ -2,6 +2,7 @@ package dev.skypocket.feature;
 
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.HudSpec;
 
 import java.util.List;
 

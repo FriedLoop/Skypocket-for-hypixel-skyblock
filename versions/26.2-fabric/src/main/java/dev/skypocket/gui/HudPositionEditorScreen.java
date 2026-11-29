@@ -95,22 +95,22 @@ public class HudPositionEditorScreen extends Screen {
      * attach a spec without depending on editor internals: it passes the target's name, which is
      * the stable identifier already used by {@code StatsBarHudElement.kindOf}.
      */
-    private static final Map<String, dev.skypocket.feature.HudSpec> DERIVED_BY_NAME =
+    private static final Map<String, dev.skypocket.hud.HudSpec> DERIVED_BY_NAME =
             new HashMap<>();
 
     /** The derived spec for this target, or {@code null} when it still uses the hand-written tables. */
-    private static dev.skypocket.feature.HudSpec derived(Target t) {
+    private static dev.skypocket.hud.HudSpec derived(Target t) {
         return DERIVED_BY_NAME.get(t.name());
     }
 
     /**
-     * Attaches a migrated {@link dev.skypocket.feature.HudSpec} to a target by name.
+     * Attaches a migrated {@link dev.skypocket.hud.HudSpec} to a target by name.
      *
      * <p>Called from the SPI registration path. Unknown names are ignored rather than throwing:
      * the name comes from a feature's own declaration, and a typo there should not take the editor
      * down - it just means that element keeps using its hand-written entry.
      */
-    public static void derive(String targetName, dev.skypocket.feature.HudSpec spec) {
+    public static void derive(String targetName, dev.skypocket.hud.HudSpec spec) {
         if (targetName == null || spec == null) {
             return;
         }
@@ -338,12 +338,12 @@ public class HudPositionEditorScreen extends Screen {
     // --- per-target config access ---
 
     private int x(Target t, ModConfig cfg) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         return spec != null ? spec.x(cfg) : SPECS.get(t).x().applyAsInt(cfg);
     }
 
     private void setX(Target t, ModConfig cfg, int v) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             spec.setX(cfg, v);
         } else {
@@ -353,12 +353,12 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private int y(Target t, ModConfig cfg) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         return spec != null ? spec.y(cfg) : SPECS.get(t).y().applyAsInt(cfg);
     }
 
     private void setY(Target t, ModConfig cfg, int v) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             spec.setY(cfg, v);
         } else {
@@ -368,12 +368,12 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private float scale(Target t, ModConfig cfg) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         return spec != null ? (float) spec.scale(cfg) : (float) SPECS.get(t).scale().applyAsDouble(cfg);
     }
 
     private void setScale(Target t, ModConfig cfg, float v) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             spec.setScale(cfg, v);
         } else {
@@ -404,7 +404,7 @@ public class HudPositionEditorScreen extends Screen {
      */
     private static boolean visible(Target t, ModConfig cfg) {
         // A migrated element answers for itself; its spec may omit visibility (always shown).
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             return spec.visible(cfg);
         }
@@ -469,7 +469,7 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private List<String> computeLines(Target t, Minecraft mc, ModConfig cfg) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             return spec.lines();
         }
@@ -628,7 +628,7 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private String label(Target t) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             return Localization.tr(spec.label());
         }
@@ -1058,7 +1058,7 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private static String moduleId(Target t) {
-        dev.skypocket.feature.HudSpec spec = derived(t);
+        dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             // The spec carries the owning feature's id, which is what the settings card opens.
             return spec.moduleId();

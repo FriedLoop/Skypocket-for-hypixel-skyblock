@@ -1,4 +1,4 @@
-package dev.skypocket.feature;
+package dev.skypocket.hud;
 
 import java.util.List;
 import java.util.Objects;

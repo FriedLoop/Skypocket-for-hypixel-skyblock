@@ -2,6 +2,7 @@ package dev.skypocket.feature;
 
 import dev.skypocket.gui.Module;
 import dev.skypocket.gui.ModuleRegistry;
+import dev.skypocket.hud.HudSpec;
 
 /**
  * Bridges a {@link FeatureModule} into the existing {@code ModuleRegistry}.
