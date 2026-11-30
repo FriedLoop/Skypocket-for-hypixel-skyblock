@@ -26,15 +26,14 @@ import java.util.Map;
  * <h2>Status</h2>
  *
  * <p>All 35 features register through {@code ModuleAdapter}, which registers them here as well, so
- * this map is the complete set. <b>{@link #all()} and {@link #byId(String)} have no callers yet</b>:
- * the panel still reads {@code ModuleRegistry}, which holds the adapted {@code Module} objects rather
- * than the {@code FeatureModule}s. They are kept because this is the intended home for both once the
- * panel stops needing {@code Module} for its own drawing state.
+ * this map is the complete set. <b>{@link #all()}, {@link #byId(String)} and {@link #setEnabled}
+ * have no callers yet</b>: the panel still reads {@code ModuleRegistry}, which holds the adapted
+ * {@code Module} objects rather than the {@code FeatureModule}s. They are kept because this is the
+ * intended home for all three once the panel stops needing {@code Module} for its own drawing state.
  *
- * <p>The one diagnostic reader that used to live here - a count the HUD editor consulted to tell "no
- * feature declares a HUD element" apart from "features have not registered yet" - is gone with the
- * lazy registration it existed for. Features now register during client init, before any screen or
- * HUD frame can run, so an empty registry is no longer a legitimate state.
+ * <p>Two members were removed rather than left unused: a registration count the HUD editor
+ * consulted (it only existed because registration used to be lazy, and features now register during
+ * client init), and {@code isAuthoritative()} which returned a hardcoded false.
  */
 public final class FeatureRegistry {
     private static final SkyPocketLog LOGGER = SkyPocketLog.of("feature");

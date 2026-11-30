@@ -26,11 +26,11 @@ import java.util.List;
  * wired: every one of the position editor's 22 targets comes from a feature's spec, and
  * {@code HudPositionSync} derives its fallback positions from the same declarations.
  *
- * <p>One part of the interface is still unwired, and it is <b>unused rather than merely new</b>:
- * {@link #init()} and {@link #tick()} - no feature overrides either, and nothing drives them. Every
- * feature's startup and per-tick work is still registered by hand in {@code SkyPocketMod}, exactly
- * as before the SPI. Wiring them would mean moving 35 registration lines, which is a separate
- * change with its own risk; it is not needed for the HUD work this interface was introduced for.
+ * <p><b>What this interface deliberately does not have: lifecycle hooks.</b> It used to declare
+ * {@code init()} and {@code tick()}, meant to replace the hand-written registration lines in
+ * {@code SkyPocketMod}. Nothing ever implemented or called them, so they were removed rather than
+ * left as a promise the framework does not keep. Feature startup and per-tick work is still
+ * registered by hand there, which is honest about where the wiring lives.
  */
 public interface FeatureModule {
 
@@ -109,25 +109,6 @@ public interface FeatureModule {
      */
     default List<HudSpec> hud() {
         return List.of();
-    }
-
-    /**
-     * Called once during client initialisation, in registration order.
-     *
-     * <p>Replaces the hand-written {@code XXX.init()} / {@code XXX.register()} lines in
-     * {@code SkyPocketMod}. Must not assume anything about other features' initialisation.
-     */
-    default void init() {
-    }
-
-    /**
-     * Called once per client tick, after {@link #init()}.
-     *
-     * <p>Replaces the hand-written {@code ClientTickEvents.END_CLIENT_TICK.register(...)} lines.
-     * Keep it cheap: this runs 20 times a second whether or not the feature is enabled, so a
-     * feature with expensive work should check {@code isEnabled()} first and return early.
-     */
-    default void tick() {
     }
 
     /**
