@@ -40,16 +40,17 @@ import java.util.function.ToIntFunction;
  *
  * <h2>Status</h2>
  *
- * <p>{@code HudPositionEditorScreen} reads a migrated target's position, scale, lines, label,
- * owning feature and editor visibility from its spec. Only <b>two of the 22 targets</b> have one so
- * far - {@code clock} and {@code day_count} - so the other twenty still fall back to the editor's
- * hand-written {@code SPECS} table and switch arms. The migration stopped there rather than
- * finishing; both halves of the editor's tables are live at once.
+ * <p><b>All 22 targets the position editor knows have a spec</b>, and the editor reads position,
+ * scale, lines, label, owning feature, editor visibility and box from it. Nothing in
+ * {@code HudPositionEditorScreen} decides anything by looking at a target's name any more: its
+ * remaining {@code Target.X} comparisons are unreachable switch arms that keep the switches
+ * exhaustive, plus the preview branches - and previewing is painting, which stays the element's job
+ * rather than becoming metadata.
  *
- * <p>{@link #defaultX()} and {@link #defaultY()} <b>were</b> the same kind of gap and are not any
- * more: {@code HudPositionSync} now builds the two migrated elements' entries from their specs, so
- * their fallback positions have a single source. The other nineteen still carry literal defaults in
- * that table until they migrate.
+ * <p>Likewise {@code HudPositionSync} builds every one of its entries through
+ * {@link #defaultX()}/{@link #defaultY()}, so a fallback position is written down once. The
+ * held-item name is the one element that is not in that table at all, because it stores a hotbar
+ * offset rather than a position; that is a property of the element, not a gap.
  */
 public final class HudSpec {
 

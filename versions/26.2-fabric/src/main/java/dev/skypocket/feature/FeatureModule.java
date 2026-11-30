@@ -22,18 +22,15 @@ import java.util.List;
  * <h2>Status</h2>
  *
  * <p>All 35 features implement this and register through {@link ModuleAdapter}, so
- * {@code ModuleDefinitions} no longer builds a {@code Module} by hand. Two parts of the interface are
- * still unwired, and both are <b>unused rather than merely new</b>:
+ * {@code ModuleDefinitions} no longer builds a {@code Module} by hand. {@link #hud()} is fully
+ * wired: every one of the position editor's 22 targets comes from a feature's spec, and
+ * {@code HudPositionSync} derives its fallback positions from the same declarations.
  *
- * <ul>
- *   <li>{@link #init()} and {@link #tick()} - no feature overrides either, and nothing drives them.
- *       Every feature's startup and per-tick work is still registered by hand in
- *       {@code SkyPocketMod}, exactly as before the SPI.</li>
- *   <li>{@link #hud()} - only {@code clock} and {@code day_count} return a {@link HudSpec}. The other
- *       twenty {@code HudPositionEditorScreen} targets still read the editor's hand-written
- *       {@code SPECS} table, and {@code HudPositionSync} keeps its own copy of the position defaults
- *       (so {@link HudSpec#defaultX()} has no reader).</li>
- * </ul>
+ * <p>One part of the interface is still unwired, and it is <b>unused rather than merely new</b>:
+ * {@link #init()} and {@link #tick()} - no feature overrides either, and nothing drives them. Every
+ * feature's startup and per-tick work is still registered by hand in {@code SkyPocketMod}, exactly
+ * as before the SPI. Wiring them would mean moving 35 registration lines, which is a separate
+ * change with its own risk; it is not needed for the HUD work this interface was introduced for.
  */
 public interface FeatureModule {
 
