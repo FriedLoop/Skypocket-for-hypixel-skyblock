@@ -79,6 +79,19 @@ public final class StatTextHudElement {
     }
 
     /**
+     * The row's text, or a stand-in when there is nothing to show yet.
+     *
+     * <p>The position editor needs a line to measure even before SkyBlock sends a value - otherwise an
+     * element with no data has a zero-width box and cannot be grabbed. This used to be the editor's own
+     * {@code statLine} helper; it lives here now so the element and the editor cannot disagree about
+     * what the placeholder says.
+     */
+    public static String lineOrPlaceholder(Kind kind) {
+        String line = line(kind, dev.skypocket.config.ConfigManager.get());
+        return line == null ? dev.skypocket.i18n.Localization.tr("（暂无数据）") : line;
+    }
+
+    /**
      * The text for one row, or null when there is nothing to show: no captured values yet, or a value
      * the server is not publishing (vitality disappears from the action bar when it is not in use).
      */

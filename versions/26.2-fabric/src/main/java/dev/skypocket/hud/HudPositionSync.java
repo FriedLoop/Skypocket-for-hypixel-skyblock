@@ -52,14 +52,16 @@ public final class HudPositionSync {
             spec("SKILL_DISPLAY"),
             spec("THUNDER_BOTTLE"),
             spec("ITEM_PICKUP_LOG"),
-            // Not migrated yet: these eight still carry their own literals.
+            // stats_display's eleven elements. The bars keep a separate entry below (see BARS),
+            // because their off-screen repair is per-bar rather than part of this list.
+            spec("STAT_HEALTH"),
+            spec("STAT_MANA"),
+            spec("STAT_DEFENSE"),
+            spec("STAT_SPEED"),
+            spec("STAT_VITALITY"),
+            // Not migrated yet: only the drill fuel bar still carries its own literal.
             entry(c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
-                    c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v, 10, 150),
-            stat(StatTextHudElement.Kind.DEFENSE, 10, 70),
-            stat(StatTextHudElement.Kind.SPEED, 10, 90),
-            stat(StatTextHudElement.Kind.VITALITY, 10, 110),
-            stat(StatTextHudElement.Kind.HEALTH, 100, 221),
-            stat(StatTextHudElement.Kind.MANA, 335, 221));
+                    c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v, 10, 150));
 
     /** The bars. Their defaults are not per bar: {@link StatsBarHudElement#resetToDefaults} owns them. */
     private static final List<Entry> BARS = bars();
@@ -96,13 +98,6 @@ public final class HudPositionSync {
                 cfg -> spec.x(cfg), (cfg, value) -> spec.setX(cfg, value),
                 cfg -> spec.y(cfg), (cfg, value) -> spec.setY(cfg, value),
                 spec.defaultX(), spec.defaultY());
-    }
-
-    /** A stat text row, using the shared accessors so the field names live in one place. */
-    private static Entry stat(StatTextHudElement.Kind kind, int defaultX, int defaultY) {
-        return entry(c -> StatTextHudElement.x(c, kind), (c, v) -> StatTextHudElement.setX(c, kind, v),
-                c -> StatTextHudElement.y(c, kind), (c, v) -> StatTextHudElement.setY(c, kind, v),
-                defaultX, defaultY);
     }
 
     /** A bar, ditto. The defaults are unused: the set is reset together. */

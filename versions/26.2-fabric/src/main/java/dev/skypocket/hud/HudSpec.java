@@ -67,6 +67,7 @@ public final class HudSpec {
     private final String moduleId;
     private final String targetName;
     private final Bounds bounds;
+    private final Resizable resizable;
 
     private HudSpec(Builder builder) {
         this.label = builder.label;
@@ -83,6 +84,7 @@ public final class HudSpec {
         this.moduleId = builder.moduleId;
         this.targetName = builder.targetName;
         this.bounds = builder.bounds;
+        this.resizable = builder.resizable;
     }
 
     /**
@@ -123,6 +125,33 @@ public final class HudSpec {
          */
         void measure(Object config, int originX, int originY, List<String> lines, float scale,
                      int[] out);
+    }
+
+    /**
+     * An element whose width and height are stored separately, so a drag on an edge resizes it.
+     *
+     * <p>The sizes are in the element's own local units, before the scale - the editor divides the
+     * cursor's distance by the scale itself, which is what keeps a scaled bar's resize from running
+     * away. They are read and written through this interface rather than through
+     * {@code StatsBarHudElement}, so the editor no longer has to know which storage a bar uses.
+     */
+    public interface Resizable {
+        int width(Object config);
+
+        void setWidth(Object config, int value);
+
+        int height(Object config);
+
+        void setHeight(Object config, int value);
+
+        /** Bounds for one axis, so a resize handle cannot make the element invisible. */
+        int minWidth();
+
+        int maxWidth();
+
+        int minHeight();
+
+        int maxHeight();
     }
 
     /** The name shown in the editor's selected-target readout and settings card title. */
@@ -204,6 +233,18 @@ public final class HudSpec {
         return bounds;
     }
 
+    /**
+     * Whether the element can be resized independently of its scale, or {@code null} when it cannot.
+     *
+     * <p>Most HUD elements are text: they grow only by scaling, so the editor gives them one corner
+     * handle. The six stat bars and the drill fuel bar are rectangles whose width and height are
+     * separate stored values, so they get three handles - width, height, both - and the editor has to
+     * ask the element which it is rather than checking a hardcoded list of target names.
+     */
+    public Resizable resizable() {
+        return resizable;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -229,6 +270,7 @@ public final class HudSpec {
         private String moduleId;
         private String targetName;
         private Bounds bounds;
+        private Resizable resizable;
 
         private Builder() {
         }
@@ -321,6 +363,16 @@ public final class HudSpec {
          */
         public Builder bounds(Bounds value) {
             this.bounds = value;
+            return this;
+        }
+
+        /**
+         * Marks the element as independently resizable in width and height.
+         *
+         * <p>Omit it for text, which only ever changes size by scaling.
+         */
+        public Builder resizable(Resizable value) {
+            this.resizable = value;
             return this;
         }
 

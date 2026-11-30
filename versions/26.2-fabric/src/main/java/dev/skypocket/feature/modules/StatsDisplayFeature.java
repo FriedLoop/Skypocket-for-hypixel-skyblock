@@ -4,9 +4,12 @@ import dev.skypocket.config.ColorDefaults;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.StatsDisplayConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.OneClickScreen;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.HudSpec;
+import dev.skypocket.hud.StatTextHudElement;
 import dev.skypocket.hud.StatsBarHudElement;
 import dev.skypocket.i18n.Localization;
 import net.minecraft.client.Minecraft;
@@ -236,6 +239,132 @@ public final class StatsDisplayFeature implements FeatureModule {
                             rebuildPanelAfterStyleChange();
                         })
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle));
+    }
+
+    /**
+     * The five classic-style value rows.
+     *
+     * <p>They are one feature with five elements, which is why {@link #hud()} returns a list. Each row
+     * is a separate entry in the position editor - independently draggable and scalable - while they
+     * share this module's toggle and its colour settings.
+     *
+     * <p>Health and mana have a dual nature worth keeping in the visibility predicates: their text
+     * rows belong to the classic style only, because the modern style's bars print the same two
+     * numbers themselves. Exactly one of each pair is on screen at a time, which is also what stops
+     * them overlapping in the editor.
+     */
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(
+                statRow("STAT_HEALTH", StatTextHudElement.Kind.HEALTH, "生命数值", 100, 221,
+                        c -> !cfg(c).statsModernStyle && cfg(c).statsHealthTextEnabled),
+                statRow("STAT_MANA", StatTextHudElement.Kind.MANA, "法力数值", 335, 221,
+                        c -> !cfg(c).statsModernStyle && cfg(c).statsManaTextEnabled),
+                statRow("STAT_DEFENSE", StatTextHudElement.Kind.DEFENSE, "防御", 10, 70,
+                        c -> cfg(c).statsDefenseEnabled),
+                statRow("STAT_SPEED", StatTextHudElement.Kind.SPEED, "速度", 10, 90,
+                        c -> cfg(c).statsSpeedEnabled),
+                statRow("STAT_VITALITY", StatTextHudElement.Kind.VITALITY, "活力", 10, 110,
+                        c -> cfg(c).statsVitalityEnabled),
+                bar("BAR_HEALTH", StatsBarHudElement.Kind.HEALTH),
+                bar("BAR_MANA", StatsBarHudElement.Kind.MANA),
+                bar("BAR_DEFENSE", StatsBarHudElement.Kind.DEFENSE),
+                bar("BAR_SPEED", StatsBarHudElement.Kind.SPEED),
+                bar("BAR_VITALITY", StatsBarHudElement.Kind.VITALITY),
+                bar("BAR_AIR", StatsBarHudElement.Kind.AIR));
+    }
+
+    /**
+     * One modern-style bar.
+     *
+     * <p>Bars differ from the text rows in three ways the spec has to carry, which is why they were
+     * the last group to migrate: their box starts one icon-width to the left of the stored position,
+     * they are resizable in width and height rather than only scalable, and they are visible only in
+     * the modern style. The first two are declared through {@link HudSpec.Bounds} and
+     * {@link HudSpec.Resizable}; without them the editor had to recognise a bar by name.
+     */
+    private HudSpec bar(String target, StatsBarHudElement.Kind kind) {
+        return HudSpec.builder()
+                .label(StatsBarHudElement.label(kind))
+                .moduleId(id())
+                .target(target)
+                // A bar has no text: its box is the bar plus the icon beside it.
+                .lines(List::of)
+                .x(c -> StatsBarHudElement.x(ConfigManager.get(), kind),
+                        (c, v) -> StatsBarHudElement.setX(ConfigManager.get(), kind, v))
+                .y(c -> StatsBarHudElement.y(ConfigManager.get(), kind),
+                        (c, v) -> StatsBarHudElement.setY(ConfigManager.get(), kind, v))
+                .scale(c -> StatsBarHudElement.scale(ConfigManager.get(), kind),
+                        (c, v) -> StatsBarHudElement.setScale(ConfigManager.get(), kind, (float) v))
+                // The bars keep the editor's own defaults table; these are the fallbacks it uses.
+                .defaults(0, 0)
+                .visibleWhen(c -> cfg(c).statsModernStyle && StatsBarHudElement.enabled(
+                        ConfigManager.get(), kind))
+                .bounds((c, ox, oy, lines, scale, out) -> {
+                    ModConfig cfg = ConfigManager.get();
+                    // The icon sits to the left of the bar and belongs to the element's box, so the
+                    // frame and the hit test cover it; the stored x stays the bar's own left edge.
+                    int icon = Math.round(StatsBarHudElement.iconWidth(cfg, kind) * scale);
+                    out[0] = ox - icon;
+                    out[1] = oy;
+                    out[2] = icon + Math.round(StatsBarHudElement.width(cfg, kind) * scale);
+                    out[3] = Math.round(StatsBarHudElement.height(cfg, kind) * scale);
+                })
+                .resizable(new HudSpec.Resizable() {
+                    @Override public int width(Object c) {
+                        return StatsBarHudElement.width(ConfigManager.get(), kind);
+                    }
+                    @Override public void setWidth(Object c, int value) {
+                        ModConfig cfg = ConfigManager.get();
+                        StatsBarHudElement.setSize(cfg, kind, value,
+                                StatsBarHudElement.height(cfg, kind));
+                    }
+                    @Override public int height(Object c) {
+                        return StatsBarHudElement.height(ConfigManager.get(), kind);
+                    }
+                    @Override public void setHeight(Object c, int value) {
+                        ModConfig cfg = ConfigManager.get();
+                        StatsBarHudElement.setSize(cfg, kind,
+                                StatsBarHudElement.width(cfg, kind), value);
+                    }
+                    @Override public int minWidth() { return ModConfig.BAR_MIN_W; }
+                    @Override public int maxWidth() { return ModConfig.BAR_MAX_W; }
+                    @Override public int minHeight() { return ModConfig.BAR_MIN_H; }
+                    @Override public int maxHeight() { return ModConfig.BAR_MAX_H; }
+                })
+                .build();
+    }
+
+    /**
+     * One classic-style value row.
+     *
+     * <p>The five rows share {@code StatTextHudElement}'s kind-keyed accessors, so the only thing that
+     * differs between them is which kind they pass. Building them through one helper keeps the
+     * {@code Kind} out of five copies of the same lambda.
+     */
+    private HudSpec statRow(String target, StatTextHudElement.Kind kind, String label,
+                            int defaultX, int defaultY, HudSpec.Visibility visible) {
+        return HudSpec.builder()
+                .label(label)
+                .moduleId(id())
+                .target(target)
+                // Same fallback the editor shows when the tracker has no data yet, so the frame has
+                // something to measure before SkyBlock sends a number.
+                .lines(() -> List.of(StatTextHudElement.lineOrPlaceholder(kind)))
+                .x(c -> StatTextHudElement.x(ConfigManager.get(), kind),
+                        (c, v) -> StatTextHudElement.setX(ConfigManager.get(), kind, v))
+                .y(c -> StatTextHudElement.y(ConfigManager.get(), kind),
+                        (c, v) -> StatTextHudElement.setY(ConfigManager.get(), kind, v))
+                .scale(c -> StatTextHudElement.scale(ConfigManager.get(), kind),
+                        (c, v) -> StatTextHudElement.setScale(ConfigManager.get(), kind, (float) v))
+                .defaults(defaultX, defaultY)
+                .visibleWhen(visible)
+                .build();
+    }
+
+    /** The config block the spec accessors receive. */
+    private static StatsDisplayConfig cfg(Object ignored) {
+        return ConfigManager.get().statsDisplayBlock;
     }
 
     /**

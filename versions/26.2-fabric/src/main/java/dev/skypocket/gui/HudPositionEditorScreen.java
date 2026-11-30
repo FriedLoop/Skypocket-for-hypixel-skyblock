@@ -105,6 +105,18 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     /**
+     * The element's free-transform description, or {@code null} for a scale-only element.
+     *
+     * <p>This is what replaced the {@code StatsBarHudElement.kindOf(t.name()) != null} test that used
+     * to appear at every site that cared whether an element had width and height of its own: the
+     * element now says so through its spec, so the editor does not have to keep a list of names.
+     */
+    private static dev.skypocket.hud.HudSpec.Resizable resizableOf(Target t) {
+        dev.skypocket.hud.HudSpec spec = derived(t);
+        return spec == null ? null : spec.resizable();
+    }
+
+    /**
      * Attaches a migrated {@link dev.skypocket.hud.HudSpec} to a target by name.
      *
      * <p>Called from the SPI registration path. Unknown names are ignored rather than throwing:
@@ -133,13 +145,8 @@ public class HudPositionEditorScreen extends Screen {
         // one. As each feature migrates, its line disappears from this table.
         // Stat rows delegate to the shared stat store, exactly like the bars: the field names live in
         // one table (StatTextHudElement), not repeated here.
-        putStat(Target.STAT_DEFENSE, StatTextHudElement.Kind.DEFENSE);
-        putStat(Target.STAT_SPEED, StatTextHudElement.Kind.SPEED);
-        putStat(Target.STAT_VITALITY, StatTextHudElement.Kind.VITALITY);
-        putStat(Target.STAT_HEALTH, StatTextHudElement.Kind.HEALTH);
-        putStat(Target.STAT_MANA, StatTextHudElement.Kind.MANA);
-        // SKILL_DISPLAY, THUNDER_BOTTLE and ITEM_PICKUP_LOG are omitted: their features declare a
-        // HudSpec, which replaces both this entry and the bounds branches these three used to need.
+        // The five STAT_* rows are omitted: stats_display declares a HudSpec for each. Their
+        // putStat() delegation to StatTextHudElement moved into those specs.
         put(Target.DRILL_FUEL_BAR, c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
                 c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v,
                 c -> c.drillFuelBarBlock.drillFuelBarScale, (c, v) -> c.drillFuelBarBlock.drillFuelBarScale = (float) v);
@@ -227,7 +234,14 @@ public class HudPositionEditorScreen extends Screen {
      * every other element's size is either its text's or a single scale factor.
      */
     private int resizeMode;
-    private StatsBarHudElement.Kind resizeBar;
+    /**
+     * The element being resized, when it declares independent width and height.
+     *
+     * <p>Replaces a {@code StatsBarHudElement.Kind} field: the editor used to know that a bar's size
+     * lived in that class's arrays, so resizing anything else needed a new branch. Now the spec hands
+     * over a {@link dev.skypocket.hud.HudSpec.Resizable} and the editor just calls setWidth/setHeight.
+     */
+    private dev.skypocket.hud.HudSpec.Resizable resizeResizable;
     private Target resizeTarget;
     private int resizeOriginX;
     private int resizeOriginY;
@@ -409,33 +423,23 @@ public class HudPositionEditorScreen extends Screen {
      * an enabled one that happens to be idle stays visible.
      */
     private static boolean visible(Target t, ModConfig cfg) {
-        // A migrated element answers for itself; its spec may omit visibility (always shown).
+        // A migrated element answers for itself; its spec may omit visibility (always shown). The
+        // bars moved onto this path too, carrying their "modern style only" rule with them.
         dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null) {
             return spec.visible(cfg);
         }
         StatsBarHudElement.Kind bar = StatsBarHudElement.kindOf(t.name());
         if (bar != null) {
-            // The bars are the modern style's readout: the classic style never draws them.
+            // Unreachable once every bar has a spec; kept so a future bar without one still behaves.
             return cfg.statsDisplayBlock.statsModernStyle && StatsBarHudElement.enabled(cfg, bar);
         }
         return switch (t) {
-            // CLOCK, DAY_COUNT, FPS_TPS_PING, MINING_ABILITY, MINING_ABILITY_SUBTITLE and
-            // COMMISSION answer from their spec above and never reach this switch. Their arms are
-            // deleted rather than left unreachable: a reader who finds an arm here has no way to
-            // tell whether it is the live one.
-            case STAT_DEFENSE -> cfg.statsDisplayBlock.statsDefenseEnabled;
-            case STAT_SPEED -> cfg.statsDisplayBlock.statsSpeedEnabled;
-            case STAT_VITALITY -> cfg.statsDisplayBlock.statsVitalityEnabled;
-            // Health and mana have two homes. The text rows are the classic readout and are suppressed
-            // in the modern style (the bars print those two numbers themselves), so exactly one of the
-            // pair is on the screen at a time - which is also what stops them overlapping here.
-            case STAT_HEALTH -> !cfg.statsDisplayBlock.statsModernStyle && cfg.statsDisplayBlock.statsHealthTextEnabled;
-            case STAT_MANA -> !cfg.statsDisplayBlock.statsModernStyle && cfg.statsDisplayBlock.statsManaTextEnabled;
-            case SKILL_DISPLAY -> cfg.skillDisplayBlock.skillDisplayEnabled;
+            // Everything that answers from a spec is deleted from this switch rather than left
+            // unreachable: a reader who finds an arm here has no way to tell whether it is live.
+            // Migrated so far: clock, day_count, fps_tps_ping, mining_ability (+ subtitle),
+            // commissions, skill_display, thunder_bottle, item_pickup_log and the five STAT_* rows.
             case DRILL_FUEL_BAR -> cfg.drillFuelBarBlock.drillFuelBarEnabled;
-            case THUNDER_BOTTLE -> cfg.thunderBottleBlock.thunderBottleEnabled;
-            case ITEM_PICKUP_LOG -> cfg.itemPickupLogBlock.pickupLogEnabled;
             case HELD_ITEM_NAME -> cfg.heldItemNameBlock.heldItemNameEnabled;
             // Bars are handled above; anything new defaults to visible rather than disappearing silently.
             default -> true;
@@ -478,21 +482,14 @@ public class HudPositionEditorScreen extends Screen {
             return spec.lines();
         }
         return switch (t) {
-            // These six answer from their spec above. The switch still has to name them because it
-            // is exhaustive, so they share one unreachable arm instead of six copies of dead
-            // preview logic.
-            case CLOCK, DAY_COUNT, FPS_TPS_PING, MINING_ABILITY, MINING_ABILITY_SUBTITLE, COMMISSION ->
-                    List.of();
-            case STAT_DEFENSE -> List.of(statLine(StatTextHudElement.Kind.DEFENSE, cfg));
-            case STAT_SPEED -> List.of(statLine(StatTextHudElement.Kind.SPEED, cfg));
-            case STAT_VITALITY -> List.of(statLine(StatTextHudElement.Kind.VITALITY, cfg));
-            // Bars have no text lines: their box comes from the bar's own size (see bounds).
-            case STAT_HEALTH -> List.of(statLine(StatTextHudElement.Kind.HEALTH, cfg));
-            case STAT_MANA -> List.of(statLine(StatTextHudElement.Kind.MANA, cfg));
-            case SKILL_DISPLAY -> SkillDisplayHudElement.previewLines();
+            // Every target that answers from a spec is grouped into one unreachable arm. The switch
+            // is exhaustive, so they still have to be named - but naming them together says "this is
+            // a list of migrated targets", where five separate arms said "someone forgot to migrate
+            // these". The lines come from `spec.lines()` above.
+            case CLOCK, DAY_COUNT, FPS_TPS_PING, MINING_ABILITY, MINING_ABILITY_SUBTITLE, COMMISSION,
+                 SKILL_DISPLAY, THUNDER_BOTTLE, ITEM_PICKUP_LOG,
+                 STAT_HEALTH, STAT_MANA, STAT_DEFENSE, STAT_SPEED, STAT_VITALITY -> List.of();
             case DRILL_FUEL_BAR -> DrillFuelBarHudElement.previewLines();
-            case THUNDER_BOTTLE -> ThunderBottleHudElement.previewLines();
-            case ITEM_PICKUP_LOG -> ItemPickupLogHudElement.previewLines();
             case HELD_ITEM_NAME -> List.of(
                     HeldItemNameHudElement.previewName(mc, Localization.tr("物品名")));
             case BAR_HEALTH, BAR_MANA, BAR_DEFENSE, BAR_SPEED, BAR_VITALITY, BAR_AIR -> List.of();
@@ -529,26 +526,13 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private void computeBounds(Target t, Minecraft mc, ModConfig cfg, int[] out) {
-        // A migrated element may declare its own measurement. That is how the icon rows keep their
-        // boxes without a branch here: an icon makes the box wider than the text by a gap and an
-        // icon width, which no text measurement can express. Checked before the switch below so a
-        // spec can only ever replace a hand-written branch, never add a fifth kind of special case.
+        // A migrated element may declare its own measurement. That is how the icon rows and the bars
+        // keep their boxes without a branch here: an icon makes the box wider than the text by a gap
+        // and an icon width, which no text measurement can express. Checked before the switch below
+        // so a spec can only ever replace a hand-written branch, never add another special case.
         dev.skypocket.hud.HudSpec spec = derived(t);
         if (spec != null && spec.bounds() != null) {
             spec.bounds().measure(cfg, x(t, cfg), y(t, cfg), lines(t, mc, cfg), scale(t, cfg), out);
-            return;
-        }
-        StatsBarHudElement.Kind bar = StatsBarHudElement.kindOf(t.name());
-        if (bar != null) {
-            // A bar is a rectangle rather than a run of text: its box is the bar's own size, scaled.
-            float s = StatsBarHudElement.scale(cfg, bar);
-            // The icon sits to the left of the bar and is part of the element's box, so the selection
-            // frame and the hit test cover it; the stored x stays the bar's own left edge.
-            int icon = Math.round(StatsBarHudElement.iconWidth(cfg, bar) * s);
-            out[0] = StatsBarHudElement.x(cfg, bar) - icon;
-            out[1] = StatsBarHudElement.y(cfg, bar);
-            out[2] = icon + Math.round(StatsBarHudElement.width(cfg, bar) * s);
-            out[3] = Math.round(StatsBarHudElement.height(cfg, bar) * s);
             return;
         }
         if (t == Target.DRILL_FUEL_BAR) {
@@ -672,6 +656,9 @@ public class HudPositionEditorScreen extends Screen {
             // A bar's bounds start at its icon, but its draw origin is the bar's own left edge.
             // Translating to the bounds origin and then drawing the icon again applied the icon
             // offset twice and made every preview sit left of the real HUD bar.
+            //
+            // This is paint, not measurement: the bounds above come from the spec, but drawing the
+            // stand-in bar still needs the element's own preview method, so the bar lookup stays.
             pose.translate(bar == null ? b[0] : StatsBarHudElement.x(cfg, bar),
                     bar == null ? b[1] : StatsBarHudElement.y(cfg, bar));
             float s = scale(t, cfg);
@@ -703,11 +690,12 @@ public class HudPositionEditorScreen extends Screen {
             graphics.outline(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2,
                     t == selected ? 0xFF3A9E5F : 0xFFFFFF00);
             if (t == selected && b[2] > 0 && b[3] > 0) {
-                // The boxes handleAt tests for, drawn so they can be aimed at. Bars get three (free
-                // transform: width, height, both); everything else gets the one corner that scales it.
+                // The boxes handleAt tests for, drawn so they can be aimed at. A resizable element
+                // gets three (width, height, both); everything else gets the one corner that scales
+                // it. Asked of the spec, so adding a resizable element no longer means editing this.
                 int right = b[0] + b[2];
                 int bottom = b[1] + b[3];
-                if (StatsBarHudElement.kindOf(t.name()) != null || t == Target.DRILL_FUEL_BAR) {
+                if (resizableOf(t) != null) {
                     handle(graphics, right, b[1] + b[3] / 2, HANDLE_DOT);
                     handle(graphics, b[0] + b[2] / 2, bottom, HANDLE_DOT);
                 }
@@ -796,16 +784,17 @@ public class HudPositionEditorScreen extends Screen {
         rows.add(Localization.tr("当前: ") + label(selected));
         rows.add(String.format(Localization.tr("位置 X=%d Y=%d"), x(selected, cfg),
                 y(selected, cfg)));
-        StatsBarHudElement.Kind bar = StatsBarHudElement.kindOf(selected.name());
+        // A resizable element reports its own size, so this no longer looks the bar up by name. The
+        // drill fuel bar is the last one still on the hand-written path, hence its own branch.
+        dev.skypocket.hud.HudSpec.Resizable resizable = resizableOf(selected);
         if (selected == Target.DRILL_FUEL_BAR) {
             rows.add(String.format(Localization.tr("尺寸 %d×%d  缩放 %.2f"),
                     cfg.drillFuelBarBlock.drillFuelBarWidth, cfg.drillFuelBarBlock.drillFuelBarHeight, scale(selected, cfg)));
+        } else if (resizable != null) {
+            rows.add(String.format(Localization.tr("尺寸 %d×%d  缩放 %.2f"),
+                    resizable.width(cfg), resizable.height(cfg), scale(selected, cfg)));
         } else {
-            rows.add(bar == null
-                    ? String.format(Localization.tr("缩放 %.2f"), scale(selected, cfg))
-                    : String.format(Localization.tr("尺寸 %d×%d  缩放 %.2f"),
-                            StatsBarHudElement.width(cfg, bar), StatsBarHudElement.height(cfg, bar),
-                            scale(selected, cfg)));
+            rows.add(String.format(Localization.tr("缩放 %.2f"), scale(selected, cfg)));
         }
         rows.add(Localization.tr("拖动移动 · 把手改尺寸"));
         rows.add(Localization.tr("方向键微调 · ESC 退出"));
@@ -961,20 +950,22 @@ public class HudPositionEditorScreen extends Screen {
             dragging = true;
             dragTarget = best;
             bounds(best, mc, cfg, b);
-            // Anchored on the element's own origin rather than the box: a bar's box now starts at its
-            // icon, but dragging must keep writing the bar's x, or the first drag jumps by the icon width.
-            boolean barTarget = StatsBarHudElement.kindOf(best.name()) != null
-                    || best == Target.DRILL_FUEL_BAR;
+            // Anchored on the element's own origin rather than the box: a bar's box starts one icon
+            // to the left of its stored x, and dragging must keep writing that x or the first drag
+            // jumps by the icon width. "Box origin differs from stored origin" is exactly what a
+            // resizable element declares (its measure() returns ox - icon), so the spec answers this
+            // instead of a name lookup.
+            boolean barTarget = resizableOf(best) != null || best == Target.DRILL_FUEL_BAR;
             dragOffsetX = event.x() - (barTarget ? x(best, cfg) : b[0]);
             dragOffsetY = event.y() - (barTarget ? y(best, cfg) : b[1]);
-            // Grabbing one of the bar's handles resizes it - the two-axis counterpart of the wheel, which
-            // scales both at once.
+            // Grabbing an edge handle resizes the element - the two-axis counterpart of the wheel,
+            // which scales both at once.
             resizeMode = 0;
-            StatsBarHudElement.Kind bar = StatsBarHudElement.kindOf(best.name());
+            dev.skypocket.hud.HudSpec.Resizable resizable = resizableOf(best);
             int mode = wasSelected ? handleAt(b, event.x(), event.y(), barTarget) : 0;
             if (mode != 0) {
                 resizeMode = mode;
-                resizeBar = bar;
+                resizeResizable = resizable;
                 resizeTarget = best;
                 // Remembered for the whole drag: the scale mode works out a ratio from the box the
                 // element had when the drag began, so moving the cursor does not compound.
@@ -1038,6 +1029,8 @@ public class HudPositionEditorScreen extends Screen {
             return spec.moduleId();
         }
         if (StatsBarHudElement.kindOf(t.name()) != null) {
+            // Unreachable now that every bar has a spec; kept so a bar added without one still opens
+            // the right settings card instead of falling through to the switch default.
             return "stats_display";
         }
         return switch (t) {
@@ -1163,21 +1156,28 @@ public class HudPositionEditorScreen extends Screen {
                 cfg.drillFuelBarBlock.drillFuelBarHeight = Math.max(8, Math.min(20, h));
                 return true;
             }
-            if (resizeMode != 0 && resizeBar != null) {
-                // The stored size is in design units, so the cursor's distance from the bar's origin is
-                // divided by the element's own scale - otherwise resizing a scaled bar would run away.
-                float s = Math.max(0.01f, StatsBarHudElement.scale(cfg, resizeBar));
+            if (resizeMode != 0 && resizeResizable != null) {
+                // The stored size is in local units, so the cursor's distance from the element's
+                // origin is divided by its own scale - otherwise resizing a scaled element would
+                // run away from the cursor.
+                float s = Math.max(0.01f, scale(resizeTarget, cfg));
+                dev.skypocket.hud.HudSpec.Resizable r = resizeResizable;
                 int w = (resizeMode & 1) != 0
                         ? Math.round((float) ((event.x() - resizeOriginX) / s))
-                        : StatsBarHudElement.width(cfg, resizeBar);
+                        : r.width(cfg);
                 int h = (resizeMode & 2) != 0
                         ? Math.round((float) ((event.y() - resizeOriginY) / s))
-                        : StatsBarHudElement.height(cfg, resizeBar);
-                StatsBarHudElement.setSize(cfg, resizeBar, w, h);
+                        : r.height(cfg);
+                // Clamp before writing: the element's own setter may clamp too, but doing it here
+                // means the read-after-write check below compares against the value that actually
+                // reached storage rather than against an unclamped request.
+                int cw = Math.max(r.minWidth(), Math.min(r.maxWidth(), w));
+                int ch = Math.max(r.minHeight(), Math.min(r.maxHeight(), h));
+                r.setWidth(cfg, cw);
+                r.setHeight(cfg, ch);
                 // Read-after-write, like the position setters: a silent no-op would look like a dead
                 // drag handle (see the note on verify).
-                verify(resizeTarget, StatsBarHudElement.width(cfg, resizeBar) ==
-                        Math.max(ModConfig.BAR_MIN_W, Math.min(ModConfig.BAR_MAX_W, w)), "width");
+                verify(resizeTarget, r.width(cfg) == cw, "width");
                 return true;
             }
             // setX/setY clamp to the screen themselves, so a drag cannot push the element out.
