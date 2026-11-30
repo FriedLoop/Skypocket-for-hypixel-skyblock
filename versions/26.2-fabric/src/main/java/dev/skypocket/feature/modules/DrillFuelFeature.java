@@ -1,9 +1,13 @@
 package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.config.DrillFuelBarConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.hud.DrillFuelBarHudElement;
+import dev.skypocket.hud.HudSpec;
 
 import java.util.List;
 
@@ -60,5 +64,45 @@ public final class DrillFuelFeature implements FeatureModule {
                 new Setting.SliderSetting("高度", 8, 20,
                         () -> cfg.drillFuelBarBlock.drillFuelBarHeight, v -> cfg.drillFuelBarBlock.drillFuelBarHeight = (int) v,
                         "%.0f", 1));
+    }
+
+    @Override
+    public List<HudSpec> hud() {
+        return List.of(HudSpec.builder()
+                .label("钻头燃料条")
+                .moduleId(id())
+                .target("DRILL_FUEL_BAR")
+                .lines(DrillFuelBarHudElement::previewLines)
+                .x(c -> cfg(c).drillFuelBarX, (c, v) -> cfg(c).drillFuelBarX = v)
+                .y(c -> cfg(c).drillFuelBarY, (c, v) -> cfg(c).drillFuelBarY = v)
+                .scale(c -> cfg(c).drillFuelBarScale, (c, v) -> cfg(c).drillFuelBarScale = (float) v)
+                .defaults(10, 150)
+                .visibleWhen(c -> cfg(c).drillFuelBarEnabled)
+                // A rectangle: width and height are stored, and the pose supplies the scale.
+                .bounds((c, ox, oy, lines, scale, out) -> {
+                    ModConfig cfg = ConfigManager.get();
+                    out[0] = ox;
+                    out[1] = oy;
+                    out[2] = DrillFuelBarHudElement.width(cfg, scale);
+                    out[3] = DrillFuelBarHudElement.height(cfg, scale);
+                })
+                .resizable(new HudSpec.Resizable() {
+                    @Override public int width(Object c) { return cfg(c).drillFuelBarWidth; }
+                    @Override public void setWidth(Object c, int value) { cfg(c).drillFuelBarWidth = value; }
+                    @Override public int height(Object c) { return cfg(c).drillFuelBarHeight; }
+                    @Override public void setHeight(Object c, int value) { cfg(c).drillFuelBarHeight = value; }
+                    // Same bounds the element's own sanitize() clamps to, so a drag and a slider
+                    // cannot disagree about what is reachable.
+                    @Override public int minWidth() { return 40; }
+                    @Override public int maxWidth() { return 400; }
+                    @Override public int minHeight() { return 8; }
+                    @Override public int maxHeight() { return 20; }
+                })
+                .build());
+    }
+
+    /** The config block the spec accessors receive. */
+    private static DrillFuelBarConfig cfg(Object ignored) {
+        return ConfigManager.get().drillFuelBarBlock;
     }
 }

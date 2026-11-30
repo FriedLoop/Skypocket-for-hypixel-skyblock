@@ -65,7 +65,7 @@ public class HudPositionEditorScreen extends Screen {
         /**
          * Vanilla's held item tooltip. Stored as an offset from its own vanilla baseline rather than as
          * a position (it belongs to the hotbar and must keep following it), so its box is recomputed on
-         * demand - see {@link #heldItemNameBox}.
+         * demand by the element's own {@code Bounds} - see {@code HeldItemNameFeature.hud()}.
          */
         HELD_ITEM_NAME,
         /** The modern style's bars: one target each, so they can be placed individually. */
@@ -147,16 +147,7 @@ public class HudPositionEditorScreen extends Screen {
         // one table (StatTextHudElement), not repeated here.
         // The five STAT_* rows are omitted: stats_display declares a HudSpec for each. Their
         // putStat() delegation to StatTextHudElement moved into those specs.
-        put(Target.DRILL_FUEL_BAR, c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
-                c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v,
-                c -> c.drillFuelBarBlock.drillFuelBarScale, (c, v) -> c.drillFuelBarBlock.drillFuelBarScale = (float) v);
-        // Stored as an offset from the hotbar anchor: shift it by however far the requested position is
-        // from where it currently lands, so the writer stays right no matter how the box is computed.
-        put(Target.HELD_ITEM_NAME, c -> heldItemNameBox(c)[0],
-                (c, v) -> c.heldItemNameBlock.heldItemNameOffsetX += v - heldItemNameBox(c)[0],
-                c -> heldItemNameBox(c)[1],
-                (c, v) -> c.heldItemNameBlock.heldItemNameOffsetY += v - heldItemNameBox(c)[1],
-                HeldItemNameHudElement::scale, (c, v) -> c.heldItemNameBlock.heldItemNameScale = (float) v);
+        // Every target declares a HudSpec and answers from it before this table is read.
         putBar(Target.BAR_HEALTH, StatsBarHudElement.Kind.HEALTH);
         putBar(Target.BAR_MANA, StatsBarHudElement.Kind.MANA);
         putBar(Target.BAR_DEFENSE, StatsBarHudElement.Kind.DEFENSE);
@@ -535,19 +526,6 @@ public class HudPositionEditorScreen extends Screen {
             spec.bounds().measure(cfg, x(t, cfg), y(t, cfg), lines(t, mc, cfg), scale(t, cfg), out);
             return;
         }
-        if (t == Target.DRILL_FUEL_BAR) {
-            float s = scale(t, cfg);
-            out[0] = x(t, cfg);
-            out[1] = y(t, cfg);
-            out[2] = DrillFuelBarHudElement.width(cfg, s);
-            out[3] = DrillFuelBarHudElement.height(cfg, s);
-            return;
-        }
-        if (t == Target.HELD_ITEM_NAME) {
-            // The one target whose box is not a stored position: see heldItemNameBox.
-            System.arraycopy(heldItemNameBox(cfg), 0, out, 0, 4);
-            return;
-        }
         List<String> ls = lines(t, mc, cfg);
         float s = scale(t, cfg);
         int w = 0;
@@ -560,26 +538,6 @@ public class HudPositionEditorScreen extends Screen {
         out[1] = y(t, cfg);
         out[2] = w;
         out[3] = (int) Math.ceil(pitch * ls.size() * s);
-    }
-
-    /**
-     * The held item name's box, which is the one target not backed by a stored position.
-     *
-     * <p>Vanilla anchors it at the screen's horizontal centre and 59 px above the bottom, and it has to
-     * keep following the hotbar, so what is stored is an offset from that baseline. The box therefore
-     * has to be recomputed here from the live GUI size and the name currently in hand - and every
-     * reader and writer for this target goes through this one method, so the drag maths and the drawn
-     * frame can never disagree.
-     */
-    private static int[] heldItemNameBox(ModConfig cfg) {
-        Minecraft mc = Minecraft.getInstance();
-        int[] out = new int[4];
-        String name = HeldItemNameHudElement.previewName(mc, Localization.tr("物品名"));
-        // The game's own font, not HudText's: this element is drawn by vanilla (we only wrap its pose),
-        // so its frame has to be measured with the font vanilla draws it in.
-        HeldItemNameHudElement.box(cfg, mc.getWindow().getGuiScaledWidth(),
-                mc.getWindow().getGuiScaledHeight(), mc.font.width(name), mc.font.lineHeight, out);
-        return out;
     }
 
     private String label(Target t) {
@@ -784,13 +742,9 @@ public class HudPositionEditorScreen extends Screen {
         rows.add(Localization.tr("当前: ") + label(selected));
         rows.add(String.format(Localization.tr("位置 X=%d Y=%d"), x(selected, cfg),
                 y(selected, cfg)));
-        // A resizable element reports its own size, so this no longer looks the bar up by name. The
-        // drill fuel bar is the last one still on the hand-written path, hence its own branch.
+        // A resizable element reports its own size, so this no longer looks anything up by name.
         dev.skypocket.hud.HudSpec.Resizable resizable = resizableOf(selected);
-        if (selected == Target.DRILL_FUEL_BAR) {
-            rows.add(String.format(Localization.tr("尺寸 %d×%d  缩放 %.2f"),
-                    cfg.drillFuelBarBlock.drillFuelBarWidth, cfg.drillFuelBarBlock.drillFuelBarHeight, scale(selected, cfg)));
-        } else if (resizable != null) {
+        if (resizable != null) {
             rows.add(String.format(Localization.tr("尺寸 %d×%d  缩放 %.2f"),
                     resizable.width(cfg), resizable.height(cfg), scale(selected, cfg)));
         } else {
@@ -955,7 +909,7 @@ public class HudPositionEditorScreen extends Screen {
             // jumps by the icon width. "Box origin differs from stored origin" is exactly what a
             // resizable element declares (its measure() returns ox - icon), so the spec answers this
             // instead of a name lookup.
-            boolean barTarget = resizableOf(best) != null || best == Target.DRILL_FUEL_BAR;
+            boolean barTarget = resizableOf(best) != null;
             dragOffsetX = event.x() - (barTarget ? x(best, cfg) : b[0]);
             dragOffsetY = event.y() - (barTarget ? y(best, cfg) : b[1]);
             // Grabbing an edge handle resizes the element - the two-axis counterpart of the wheel,
@@ -1142,18 +1096,6 @@ public class HudPositionEditorScreen extends Screen {
                 setScale(resizeTarget, cfg, s);
                 // Read-after-write, like the bar handles: a silent no-op would look like a dead handle.
                 verify(resizeTarget, Math.abs(scale(resizeTarget, cfg) - s) < 0.001f, "scale");
-                return true;
-            }
-            if (resizeMode != 0 && resizeTarget == Target.DRILL_FUEL_BAR) {
-                float s = Math.max(0.01f, scale(resizeTarget, cfg));
-                int w = (resizeMode & 1) != 0
-                        ? Math.round((float) ((event.x() - resizeOriginX) / s))
-                        : cfg.drillFuelBarBlock.drillFuelBarWidth;
-                int h = (resizeMode & 2) != 0
-                        ? Math.round((float) ((event.y() - resizeOriginY) / s))
-                        : cfg.drillFuelBarBlock.drillFuelBarHeight;
-                cfg.drillFuelBarBlock.drillFuelBarWidth = Math.max(40, Math.min(400, w));
-                cfg.drillFuelBarBlock.drillFuelBarHeight = Math.max(8, Math.min(20, h));
                 return true;
             }
             if (resizeMode != 0 && resizeResizable != null) {

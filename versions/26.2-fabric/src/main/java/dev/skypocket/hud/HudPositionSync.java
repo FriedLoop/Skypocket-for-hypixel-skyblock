@@ -59,9 +59,12 @@ public final class HudPositionSync {
             spec("STAT_DEFENSE"),
             spec("STAT_SPEED"),
             spec("STAT_VITALITY"),
-            // Not migrated yet: only the drill fuel bar still carries its own literal.
-            entry(c -> c.drillFuelBarBlock.drillFuelBarX, (c, v) -> c.drillFuelBarBlock.drillFuelBarX = v,
-                    c -> c.drillFuelBarBlock.drillFuelBarY, (c, v) -> c.drillFuelBarBlock.drillFuelBarY = v, 10, 150));
+            spec("DRILL_FUEL_BAR"));
+    // Every entry above is a spec now, so this table no longer repeats any fallback coordinate.
+    //
+    // The held-item name is deliberately absent: it stores an offset from the hotbar anchor rather
+    // than a position, so rescaling it here would apply the ratio twice. Its bounds are recomputed
+    // from the live window size instead - see HeldItemNameFeature.hud().
 
     /** The bars. Their defaults are not per bar: {@link StatsBarHudElement#resetToDefaults} owns them. */
     private static final List<Entry> BARS = bars();
