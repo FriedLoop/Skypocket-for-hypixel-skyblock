@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -45,7 +46,18 @@ public final class MiningSpeedTracker {
     private static long lastPollMs;
     /** When the reported value last changed (used to tell "settled" from "just moved"). */
     private static long lastChangeMs;
-    /** Discovery aid: log one tab line that mentions Mining Speed yet did not parse. */
+
+    /**
+     * Reports when the tab's Mining Speed line stops matching - see {@link ParseWatchdog}.
+     *
+     * <p>This replaces a boolean latch that was set once and never cleared: after the first
+     * unrecognised line the tracker stayed silent for the rest of the process, so a format change
+     * that arrived later than the first was never recorded anywhere.
+     */
+    private static final ParseWatchdog WATCHDOG =
+            ParseWatchdog.of("The 'Mining Speed' line of the tab list", "miningSpeed");
+
+    /** Whether a line mentioning mining speed has failed to parse; used only to throttle the sample. */
     private static boolean reported;
 
     /** Possible Mining Speed Boost multipliers: +200%, +250%, +300%. */
@@ -325,6 +337,7 @@ public final class MiningSpeedTracker {
                         }
                         speed = value;
                         seenMs = now;
+                        WATCHDOG.succeeded();
                         onTabSpeed(value, now);
                         return;
                     }
@@ -332,10 +345,20 @@ public final class MiningSpeedTracker {
                     // fall through to the discovery log below
                 }
             }
-            if (!reported && line.toLowerCase().contains("mining speed")) {
-                reported = true;
-                LOGGER.info("unrecognised Mining Speed tab line: '{}'", line);
+            if (line.toLowerCase(Locale.ROOT).contains("mining speed")) {
+                WATCHDOG.failed(line);
+                if (!reported) {
+                    reported = true;
+                    LOGGER.info("unrecognised Mining Speed tab line: '{}'", line);
+                }
             }
         }
+    }
+
+    /** Session boundary: a format that worked on the last server says nothing about this one. */
+    public static void resetSession() {
+        WATCHDOG.resetSession();
+        reported = false;
+        reset();
     }
 }

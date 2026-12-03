@@ -59,6 +59,15 @@ public final class PlayerStatsTracker {
     /** How many captured lines to report while the format is being confirmed. */
     private static final int REPORT_LINES = 3;
 
+    /**
+     * Reports when the action-bar stat fields stop matching - see {@link ParseWatchdog}.
+     *
+     * <p>This is the warning the old reporting could not give: {@link #REPORT_LINES} samples prove the
+     * format once and then go quiet forever, so a change weeks later leaves no trace.
+     */
+    private static final ParseWatchdog WATCHDOG =
+            ParseWatchdog.of("The health/mana/defence fields of the action bar", "stats");
+
     private static int health;
     private static int maxHealth;
     private static int absorption;
@@ -103,6 +112,13 @@ public final class PlayerStatsTracker {
         maxVitality = 0;
         vitalityShown = false;
         hasData = false;
+    }
+
+    /** Session boundary: a format that worked on the last server says nothing about this one. */
+    public static void resetSession() {
+        WATCHDOG.resetSession();
+        reported = 0;
+        reset();
     }
 
     /** True once an action bar line carrying numbers has been seen in this session. */
@@ -180,7 +196,12 @@ public final class PlayerStatsTracker {
 
         if (seen) {
             hasData = true;
+            WATCHDOG.succeeded();
             report(text);
+        } else {
+            // An action-bar line with none of our fields is normal - the server prints whatever is
+            // changing - so this only escalates if the fields used to parse and have since stopped.
+            WATCHDOG.failed(text);
         }
     }
 

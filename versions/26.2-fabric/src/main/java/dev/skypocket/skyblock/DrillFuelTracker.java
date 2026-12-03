@@ -24,6 +24,10 @@ public final class DrillFuelTracker {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0",
             DecimalFormatSymbols.getInstance(Locale.US));
 
+    /** Reports when the action-bar fuel section stops matching - see {@link ParseWatchdog}. */
+    private static final ParseWatchdog WATCHDOG =
+            ParseWatchdog.of("The drill fuel section of the action bar", "drillFuel");
+
     private static int fuel;
     private static int maxFuel;
     private static boolean hasData;
@@ -67,6 +71,9 @@ public final class DrillFuelTracker {
         }
         Matcher matcher = FUEL.matcher(text);
         if (!matcher.find()) {
+            // Not every action-bar line is ours; the watchdog only speaks up if this section used to
+            // parse and has since stopped, which is the shape of a server format change.
+            WATCHDOG.failed(text);
             return;
         }
         Integer nextFuel = number(matcher.group("fuel"));
@@ -74,10 +81,17 @@ public final class DrillFuelTracker {
         if (nextFuel == null || nextMax == null || nextMax <= 0) {
             return;
         }
+        WATCHDOG.succeeded();
         fuel = Math.max(0, nextFuel);
         maxFuel = Math.max(1, nextMax);
         hasData = true;
         lastActionBarMs = System.currentTimeMillis();
+    }
+
+    /** Session boundary: a format that worked on the last server says nothing about this one. */
+    public static void resetSession() {
+        WATCHDOG.resetSession();
+        reset();
     }
 
     public static void reset() {

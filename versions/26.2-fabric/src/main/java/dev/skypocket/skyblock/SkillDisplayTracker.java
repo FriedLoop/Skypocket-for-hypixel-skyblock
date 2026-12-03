@@ -38,6 +38,10 @@ public final class SkillDisplayTracker {
     private static boolean maxLevel;
     private static long visibleUntilMs;
 
+    /** Reports when the action-bar skill line stops matching - see {@link ParseWatchdog}. */
+    private static final ParseWatchdog WATCHDOG =
+            ParseWatchdog.of("The skill-gain line of the action bar", "skillDisplay");
+
     private SkillDisplayTracker() {
     }
 
@@ -66,6 +70,9 @@ public final class SkillDisplayTracker {
         }
         Matcher matcher = SKILL.matcher(text);
         if (!matcher.find()) {
+            // Most action-bar lines are not skill gains; the watchdog stays quiet unless this used to
+            // parse and has since stopped.
+            WATCHDOG.failed(text);
             return;
         }
         Skill next = Skill.byName(matcher.group("skill"));
@@ -120,6 +127,13 @@ public final class SkillDisplayTracker {
         maxLevel = nextMax;
         visibleUntilMs = System.currentTimeMillis()
                 + ConfigManager.get().skillDisplayBlock.skillDisplayDurationMs;
+        WATCHDOG.succeeded();
+    }
+
+    /** Session boundary: a format that worked on the last server says nothing about this one. */
+    public static void resetSession() {
+        WATCHDOG.resetSession();
+        reset();
     }
 
     public static void reset() {

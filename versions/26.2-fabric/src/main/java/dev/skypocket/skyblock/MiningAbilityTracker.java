@@ -59,6 +59,10 @@ public final class MiningAbilityTracker {
 
     public enum State { NONE, COOLDOWN, AVAILABLE }
 
+    /** Reports when no tab entry yields an ability state - see {@link ParseWatchdog}. */
+    private static final ParseWatchdog WATCHDOG =
+            ParseWatchdog.of("The pickaxe-ability entry of the tab list", "miningAbility");
+
     private static State state = State.NONE;
     private static MiningAbility ability;
     /** Local-clock cooldown end; {@code <= 0} means unknown (awaiting a tab poll). */
@@ -159,11 +163,13 @@ public final class MiningAbilityTracker {
     private static void parseTabList(Minecraft mc, long now) {
         for (String text : TabListText.all(mc)) {
             if (parseEntry(text, now)) {
+                WATCHDOG.succeeded();
                 return;
             }
         }
         // Entry not found (lobby switch / ability not unlocked): keep the old state
         // briefly, then clear so the HUD does not show stale data forever.
+        WATCHDOG.failed(null);
         if (state != State.NONE && now - lastSeenMs > STALE_TTL_MS) {
             reset();
         }
@@ -241,6 +247,29 @@ public final class MiningAbilityTracker {
         state = State.NONE;
         ability = null;
         cooldownEndsAtMs = 0;
+    }
+
+    /**
+     * Session boundary: forgets everything derived from the last server.
+     *
+     * <p>Wider than {@link #reset()}, which only covers the current cycle. The learned cooldown
+     * durations are per-server (a server with different timings would otherwise start from the old
+     * numbers), and the reminder window must not survive into a different world.
+     */
+
+    public static void resetSession() {
+        WATCHDOG.resetSession();
+        reset();
+        TOTAL_SECONDS.clear();
+        lastPollMs = 0;
+        forcePolling = false;
+        forcePollingSinceMs = 0;
+        lastSeenMs = 0;
+        stateChangedMs = 0;
+        lastReminderMs = 0;
+        reminderUntilMs = 0;
+        reminderAbility = null;
+        lastUsedMs = 0;
     }
 
     /** Locally derived remaining seconds; {@code -1} until a cooldown end is known. */

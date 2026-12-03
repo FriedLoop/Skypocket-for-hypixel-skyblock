@@ -80,7 +80,9 @@ public final class MentionAlert {
         if (token.isEmpty()) {
             return;
         }
-        if (text.toLowerCase().contains(token.toLowerCase())) {
+        // Locale.ROOT, not the platform default: a Turkish locale folds "I" to a dotless i, which
+        // would stop a player named e.g. "Ivy" from ever matching a mention.
+        if (text.toLowerCase(java.util.Locale.ROOT).contains(token.toLowerCase(java.util.Locale.ROOT))) {
             SoundManager.play(cfg.mentionAlertBlock.mentionAlertSound, cfg.mentionAlertBlock.mentionAlertVolume, cfg.mentionAlertBlock.mentionAlertPitch);
         }
     }
