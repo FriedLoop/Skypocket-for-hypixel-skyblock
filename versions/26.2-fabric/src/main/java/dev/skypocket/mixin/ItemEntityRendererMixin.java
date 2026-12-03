@@ -12,7 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Applies the SkyBlock lore rarity colour to dropped-item outlines. */
+/** Applies the SkyBlock lore rarity colour to dropped-item outlines.
+ *
+ * <p>Probe: 掉落物描边
+ */
 @Mixin(ItemEntityRenderer.class)
 public abstract class ItemEntityRendererMixin {
 

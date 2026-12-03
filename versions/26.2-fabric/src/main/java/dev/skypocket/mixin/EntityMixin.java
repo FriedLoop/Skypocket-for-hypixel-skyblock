@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>All three injections are {@code require = 0}: each is an independent cosmetic toggle, and a
  * missing target method (a renamed/vanilla-changed {@code isCurrentlyGlowing}) must disable that one
  * glow rather than abort mixin application and stop the game from starting.
+ *
+ * <p>Probe: 实体发光
  */
 @Mixin(Entity.class)
 public abstract class EntityMixin {

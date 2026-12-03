@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Feeds mouse-wheel scrolling into {@link TooltipScroller}. {@code MouseHandler#onScroll}
  * is the single global scroll entry point (unlike {@code Screen#mouseScrolled}, which
  * is a default method on {@code GuiEventListener} and not injectable on {@code Screen}).
+ *
+ * <p>Probe: 滚轮滚动
  */
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {

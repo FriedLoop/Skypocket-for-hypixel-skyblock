@@ -371,6 +371,150 @@ tasks.register<Exec>("checkIconAtlas") {
 
 tasks.named("check") { dependsOn("checkDocs", "checkKernelPurity", "checkIconAtlas") }
 
+/**
+ * Generates `mixin-targets.txt`: the list of `require = 0` injection targets this build actually
+ * contains, read out of the same source tree that gets compiled.
+ *
+ * <h2>Why this is generated instead of hand-written or self-registered</h2>
+ *
+ * <p>The startup probe started as a hand-written table of fourteen `(class, method)` pairs and was
+ * wrong in both directions - it named methods that no longer existed on a given version (the source
+ * uses `//#if` to inject a different method per version) and it missed most of the forty-odd
+ * handlers. So the obvious next step was to have each mixin register itself from a static block.
+ *
+ * <p><b>That cannot work, and the live log proved it.</b> Mixin owns the annotated package: the
+ * classes in it are transformed and never class-initialised by the JVM, so `static {}` inside a
+ * mixin runs only if something explicitly loads it. The probe printed "no mixin targets registered"
+ * on both 26.2 and 26.3 - inside the game, nothing had ever run the blocks.
+ *
+ * <p>Generating from source is the version-safe way to know the truth: this runs on the preprocessed
+ * and Bloom-rewritten tree, so a target that `//#if` or a `replacement(...)` changed is recorded in
+ * its post-rewrite spelling. The runtime probe then only has to read a text file and reflect.
+ *
+ * <h2>Format</h2>
+ *
+ * <p>One target per line, tab separated: {@code declaringClass \t methodName \t feature}. Feature
+ * text is free-form and may contain anything but a tab.
+ */
+val generateMixinTargetManifest by tasks.registering {
+    group = "build"
+    description = "Records every require = 0 mixin target so the startup probe can verify them."
+
+    // Bloom rewrites the preprocessed tree into build/bloom. Both are build outputs, and which one
+    // is current depends on whether bloomReplaceJava has run yet - so the clean generated tree
+    // cannot be depended on. The authoritative input is the hand-written source plus the two
+    // rewrite stages, and the simplest honest approximation available to a plain task is the bloom
+    // copy when it exists, falling back to the preprocessed one.
+    //
+    // `bloomReplaceJava` is wired as a dependency instead, so this always runs after the rewrites.
+    dependsOn(tasks.named("bloomReplaceJava"))
+
+    val targetRoots = listOf(
+        layout.buildDirectory.dir("bloom/main/java/dev/skypocket/mixin"),
+        layout.buildDirectory.dir("preprocessed/main/java/dev/skypocket/mixin"),
+    )
+    inputs.files(targetRoots.map { fileTree(it) { include("**/*.java") } })
+        .withPropertyName("mixinSources")
+    outputs.dir(layout.buildDirectory.dir("generated/mixinTargets"))
+    // `@Inject(...)` contains nested parentheses (`at = @At("HEAD")`), so a balanced-bracket regex is
+    // the wrong tool. Splitting on the annotation boundary and taking everything up to the next
+    // annotation or member works because these annotations are always a single logical line:
+    // Kotlin indices stay simple and the scan cannot silently truncate at the first inner `)`.
+    val injectBlock = Regex("""@Inject\s*\(""")
+    val requireZero = Regex("""require\s*=\s*0""")
+    val methodAttr = Regex("""method\s*=\s*((?:"[^"]*"\s*\+?\s*)+)""")
+    val stringLiteral = Regex(""""([^"]*)"""")
+    val mixinAttr = Regex("""@Mixin\s*\(\s*([\w.]+)\s*\.class""")
+    // `@Mixin(Camera.class)` names the class by its simple name; the probe needs the binary name.
+    val importAttr = Regex("""^\s*import\s+([\w.]+);""", RegexOption.MULTILINE)
+
+    /**
+     * The text of one annotation starting at [from] (the index just past `@Inject(`), ending at the
+     * matching close paren. Counts nesting.
+     */
+    fun annotationBody(code: String, from: Int): String {
+        var depth = 1
+        var i = from
+        while (i < code.length && depth > 0) {
+            when (code[i]) {
+                '(' -> depth++
+                ')' -> depth--
+            }
+            i++
+        }
+        return code.substring(from, maxOf(from, i - 1))
+    }
+
+    doLast {
+        val root = targetRoots.map { it.get().asFile }.firstOrNull { it.isDirectory }
+            ?: throw GradleException("no mixin sources found; looked in $targetRoots")
+        val outFile = layout.buildDirectory.get().asFile
+            .resolve("generated/mixinTargets/skypocket/mixin-targets.txt")
+        outFile.parentFile.mkdirs()
+
+        val lines = mutableListOf<String>()
+        var mixins = 0
+        var injections = 0
+
+        root.listFiles { f -> f.extension == "java" }?.sortedBy { it.name }?.forEach { file ->
+            val text = file.readText()
+            // Strip block and line comments so a commented-out @Inject is not recorded. The feature
+            // text is read from the static block's track(...) call by simple name matching below.
+            val code = text
+                .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+                .replace(Regex("""//[^\n]*"""), "")
+
+            val mixinSimple = mixinAttr.find(code)?.groupValues?.get(1) ?: return@forEach
+            mixins++
+
+            // Resolve to a binary name through the imports: `@Mixin(Camera.class)` alone gives the
+            // simple name, and `Class.forName("Camera")` fails, which would report every target as
+            // missing - the exact failure this generator exists to avoid. A same-package or
+            // fully-qualified form needs no resolution and is left as-is.
+            val importing = importAttr.findAll(code)
+                .map { it.groupValues[1] }
+                .firstOrNull { it.substringAfterLast('.') == mixinSimple }
+            val mixinName = importing ?: mixinSimple
+
+            // What a reader needs to know when this target goes missing. Read from a dedicated line
+            // in the class Javadoc rather than the first sentence: prose Javadoc contains {@code},
+            // {@link} and markdown emphasis, all of which would leak into the log line.
+            //
+            //   * <p>Probe: 原版 HUD 替换
+            val doc = Regex("""<p>Probe:\s*([^\n<*]+)""").find(text)
+                ?.groupValues?.get(1)?.trim() ?: file.nameWithoutExtension
+            val feature = doc.replace("\t", " ")
+
+            injectBlock.findAll(code).forEach { m ->
+                val body = annotationBody(code, m.range.last + 1)
+                // `require` omitted means "use injectors.defaultRequire", which skypocket.mixins.json
+                // sets to 1; such injections fail loudly on their own and are not recorded here.
+                if (!requireZero.containsMatchIn(body)) {
+                    return@forEach
+                }
+                val attr = methodAttr.find(body) ?: return@forEach
+                // "name" or "name(Ldesc;)R", possibly concatenated over several literals.
+                val spec = stringLiteral.findAll(attr.groupValues[1])
+                    .joinToString("") { it.groupValues[1] }
+                val name = spec.substringBefore('(').substringAfterLast(';')
+                if (name.isNotEmpty()) {
+                    lines += listOf(mixinName, name, feature).joinToString("\t")
+                    injections++
+                }
+            }
+        }
+
+        outFile.writeText(lines.sorted().joinToString("\n", postfix = "\n"))
+        logger.lifecycle("mixin targets: $injections require = 0 target(s) from $mixins mixin(s) -> $outFile")
+    }
+}
+
+// The manifest is a resource, so it has to exist before processResources packs it.
+tasks.named<ProcessResources>("processResources") {
+    dependsOn(generateMixinTargetManifest)
+    from(layout.buildDirectory.dir("generated/mixinTargets"))
+}
+
 tasks.register("printSources") {
     doLast {
         val ss = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>().getByName("main")

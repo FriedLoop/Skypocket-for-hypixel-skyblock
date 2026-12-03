@@ -21,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * glyph by less than half a texel still samples the same texel. The experiment swaps in a linear sampler
  * so fractional advances and half-pixel origins can actually be evaluated. This is a temporary diagnostic
  * switch and applies to all glyphs, not only the Click GUI font.</p>
+ *
+ * <p>Probe: 字体采样
  */
 @Mixin(GlyphRenderState.class)
 public abstract class GlyphRenderStateMixin {

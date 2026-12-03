@@ -24,6 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Feeds the server's game time into {@link TpsEstimator} for the multiplayer TPS
  * estimate. Each time-sync packet carries the server's authoritative game time.
+ *
+ * <p>Probe: 网络包跟踪器
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {

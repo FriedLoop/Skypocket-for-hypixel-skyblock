@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Hides other players closer than the configured range (client-side render skip).
  * The local player is never hidden. No network state is touched.
+ *
+ * <p>Probe: 玩家隐藏
  */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {

@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>Both {@code startDestroyBlock} and {@code continueDestroyBlock} report their
  * target: the former fires when the attack button goes down, the latter on every tick
  * the player keeps mining, which is how a target switch while holding is caught.
+ *
+ * <p>Probe: 挖掘跟踪
  */
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {

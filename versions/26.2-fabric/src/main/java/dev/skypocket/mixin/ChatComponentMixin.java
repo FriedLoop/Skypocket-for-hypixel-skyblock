@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>Both hooks land on the private {@code addMessage}, which is the single funnel every chat source
  * goes through (player chat, system messages, action bar excluded) - so this applies to all chat
  * messages rather than to one kind of sender.
+ *
+ * <p>Probe: 聊天压缩
  */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {

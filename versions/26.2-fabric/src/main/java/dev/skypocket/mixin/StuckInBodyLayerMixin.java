@@ -15,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * entity, the arrow entity is discarded and the stuck arrow is rendered by
  * {@link StuckInBodyLayer} from the entity's arrow count; cancelling this layer's
  * submit skips that rendering (client-side only).
+ *
+ * <p>Probe: 卡住的箭矢
  */
 @Mixin(StuckInBodyLayer.class)
 public abstract class StuckInBodyLayerMixin {

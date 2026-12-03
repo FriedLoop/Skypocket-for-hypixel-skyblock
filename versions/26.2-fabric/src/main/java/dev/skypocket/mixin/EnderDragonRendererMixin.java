@@ -16,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * itself is forced on in {@link EntityMixin#sky$glowDragon}; this mixin only recolors
  * the outline (the dragon renderer is not a {@code LivingEntityRenderer}, so it needs
  * its own mixin).
+ *
+ * <p>Probe: 末影龙描边
  */
 @Mixin(EnderDragonRenderer.class)
 public abstract class EnderDragonRendererMixin {

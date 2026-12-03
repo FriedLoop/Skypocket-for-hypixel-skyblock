@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * legality rule - forward movement, not crouching, hunger, on-ground, not using an
  * item - and the sprint key is only honored inside that check. So faking the key
  * press gives exactly vanilla-legit sprinting with no re-implemented conditions.
+ *
+ * <p>Probe: 自动疾跑
  */
 @Mixin(KeyboardInput.class)
 public abstract class KeyboardInputMixin {

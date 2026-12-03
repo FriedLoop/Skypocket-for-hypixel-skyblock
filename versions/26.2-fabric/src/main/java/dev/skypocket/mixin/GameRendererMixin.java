@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Disables the camera shake applied when the player takes damage. {@code bobHurt}
  * also handles the death camera tilt, so it is only cancelled while the camera
  * entity is alive — the death tilt is left intact.
+ *
+ * <p>Probe: 后处理与摄像机
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {

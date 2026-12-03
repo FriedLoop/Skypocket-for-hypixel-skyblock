@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Lets the third-person camera pass through blocks: vanilla's {@code getMaxZoom}
  * samples 8 points behind the camera and shortens the distance when a block is
  * hit; we skip that entirely and always return the requested distance.
+ *
+ * <p>Probe: 第三人称穿墙
  */
 @Mixin(Camera.class)
 public abstract class CameraMixin {

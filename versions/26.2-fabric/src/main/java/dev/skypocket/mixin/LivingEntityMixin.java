@@ -20,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * progress every frame. 26.3's {@code swing(hand, SwingAnimation, updateSelf)} takes the animation as
  * an argument and counts against it, so the length can be set before the state exists and vanilla's
  * own counter does the rest: one timeline, no second clock to fight.
+ *
+ * <p>Probe: 挥手速度
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {

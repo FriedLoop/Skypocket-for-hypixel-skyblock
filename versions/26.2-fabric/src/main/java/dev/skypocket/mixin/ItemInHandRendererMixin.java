@@ -24,6 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       scale BEFORE the swing rotation, so the transform shares ToolPose's rotation
  *       pivot (offset/scale live in the pre-rotation frame instead of the rotated frame).</li>
  * </ul>
+ *
+ * <p>Probe: 手持物品变换
  */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
