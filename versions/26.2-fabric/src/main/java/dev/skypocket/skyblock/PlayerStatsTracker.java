@@ -2,6 +2,7 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.chat.ChatText;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -30,7 +31,7 @@ import java.util.regex.Pattern;
  * hidden. Both are what the reference implementation does, down to which way round that asymmetry
  * goes.
  */
-public final class PlayerStatsTracker {
+public final class PlayerStatsTracker implements ClientSession.SessionScoped {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("stats");
 
@@ -97,6 +98,7 @@ public final class PlayerStatsTracker {
             }
             accept(ChatText.formatted(message));
         });
+        ClientSession.register(INSTANCE);
     }
 
     /** Forgets everything: called when leaving SkyBlock, so no stale value can be displayed. */
@@ -114,8 +116,13 @@ public final class PlayerStatsTracker {
         hasData = false;
     }
 
+    /** The one instance. This class is all statics; the holder exists so {@code ClientSession}
+     * can keep a reference to the logic that clears them. */
+    private static final PlayerStatsTracker INSTANCE = new PlayerStatsTracker();
+
     /** Session boundary: a format that worked on the last server says nothing about this one. */
-    public static void resetSession() {
+    @Override
+    public void resetSession() {
         WATCHDOG.resetSession();
         reported = 0;
         reset();

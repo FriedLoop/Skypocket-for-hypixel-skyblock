@@ -2,6 +2,7 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +22,7 @@ import java.util.regex.Pattern;
  * {@code (118,084)}. The percentage-only form is kept as a fallback instead of
  * inventing XP numbers when no level table is available.
  */
-public final class SkillDisplayTracker {
+public final class SkillDisplayTracker implements ClientSession.SessionScoped {
     private static final Pattern SKILL = Pattern.compile(
             "\\+(?<gain>[0-9][0-9,.]*[kKmMbB]?)\\s+"
                     + "(?<skill>Farming|Mining|Combat|Foraging|Fishing|Enchanting)\\s+"
@@ -47,6 +48,7 @@ public final class SkillDisplayTracker {
 
     public static void init() {
         ClientReceiveMessageEvents.GAME.register(SkillDisplayTracker::onMessage);
+        ClientSession.register(INSTANCE);
     }
 
     private static void onMessage(Component message, boolean overlay) {
@@ -130,8 +132,13 @@ public final class SkillDisplayTracker {
         WATCHDOG.succeeded();
     }
 
+    /** The one instance. This class is all statics; the holder exists so {@code ClientSession}
+     * can keep a reference to the logic that clears them. */
+    private static final SkillDisplayTracker INSTANCE = new SkillDisplayTracker();
+
     /** Session boundary: a format that worked on the last server says nothing about this one. */
-    public static void resetSession() {
+    @Override
+    public void resetSession() {
         WATCHDOG.resetSession();
         reset();
     }

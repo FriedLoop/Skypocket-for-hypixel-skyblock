@@ -2,6 +2,7 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.chat.ChatText;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -14,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Reads the ActionBar drill-fuel section and gates it to the currently held drill. */
-public final class DrillFuelTracker {
+public final class DrillFuelTracker implements ClientSession.SessionScoped {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("drillFuel");
     private static long lastProbeLogMs;
@@ -38,6 +39,7 @@ public final class DrillFuelTracker {
 
     public static void init() {
         ClientReceiveMessageEvents.GAME.register(DrillFuelTracker::onMessage);
+        ClientSession.register(INSTANCE);
     }
 
     private static void onMessage(Component message, boolean overlay) {
@@ -88,8 +90,13 @@ public final class DrillFuelTracker {
         lastActionBarMs = System.currentTimeMillis();
     }
 
+    /** The one instance. This class is all statics; the holder exists so {@code ClientSession}
+     * can keep a reference to the logic that clears them. */
+    private static final DrillFuelTracker INSTANCE = new DrillFuelTracker();
+
     /** Session boundary: a format that worked on the last server says nothing about this one. */
-    public static void resetSession() {
+    @Override
+    public void resetSession() {
         WATCHDOG.resetSession();
         reset();
     }

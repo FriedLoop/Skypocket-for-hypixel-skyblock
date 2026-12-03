@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +23,7 @@ import java.util.regex.Pattern;
  * interval. When the line is not present the speed is unknown ({@code -1}) and the
  * caller shows nothing at all rather than guessing.
  */
-public final class MiningSpeedTracker {
+public final class MiningSpeedTracker implements ClientSession.SessionScoped {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("mining");
     /** Tab poll interval; the tab list itself only refreshes every few seconds. */
@@ -83,6 +84,13 @@ public final class MiningSpeedTracker {
 
     /** Per-frame entry point; polls the tab list at a fixed interval. */
     public static void update(Minecraft mc, long now) {
+        if (!registered) {
+            // This tracker has no init() of its own - it is driven from the HUD element's per-frame
+            // path - so it joins the session boundary on first use. Registration is idempotent and
+            // happens before any state can be derived from a server, because this runs before parse().
+            registered = true;
+            ClientSession.register(INSTANCE);
+        }
         if (now - lastPollMs < POLL_INTERVAL_MS) {
             return;
         }
@@ -355,8 +363,16 @@ public final class MiningSpeedTracker {
         }
     }
 
+    /** The one instance. This class is all statics; the holder exists so {@code ClientSession}
+     * can keep a reference to the logic that clears them. */
+    private static final MiningSpeedTracker INSTANCE = new MiningSpeedTracker();
+
+    /** Whether this tracker has joined the session boundary; see update(). */
+    private static boolean registered;
+
     /** Session boundary: a format that worked on the last server says nothing about this one. */
-    public static void resetSession() {
+    @Override
+    public void resetSession() {
         WATCHDOG.resetSession();
         reported = false;
         reset();

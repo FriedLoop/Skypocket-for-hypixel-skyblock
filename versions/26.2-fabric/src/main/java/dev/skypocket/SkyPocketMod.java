@@ -146,6 +146,10 @@ public final class SkyPocketMod implements ClientModInitializer {
         SkillDisplayTracker.init();
         MentionSoundManager.init();
         MentionAlert.init();
+        // After every tracker above has registered, so the first reset covers all of them. The hook
+        // also covers a proxy's /server transfer, where the client swaps network handlers without
+        // disconnecting - see ClientSession.
+        dev.skypocket.net.ClientSession.init();
         registerCommands();
         registerClickGuiKey();
         ClientTickEvents.END_CLIENT_TICK.register(client -> StatsBarTexture.ensureRegistered());

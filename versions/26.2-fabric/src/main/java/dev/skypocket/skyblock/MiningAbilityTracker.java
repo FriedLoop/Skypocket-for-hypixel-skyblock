@@ -5,6 +5,7 @@ import dev.skypocket.config.ModConfig;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.sound.SoundManager;
+import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 
@@ -32,7 +33,7 @@ import java.util.regex.Pattern;
  * {@code "<Name> is now available!"}; the polled tab list never fires it. Once
  * available, the HUD hides after {@link #AVAILABLE_HIDE_MS} without a use.
  */
-public final class MiningAbilityTracker {
+public final class MiningAbilityTracker implements ClientSession.SessionScoped {
     /** Tab poll interval; the tab list itself updates only every ~3s. */
     private static final long POLL_INTERVAL_MS = 12000;
     /** Poll interval while force-polling for the first cooldown value after a use. */
@@ -90,6 +91,7 @@ public final class MiningAbilityTracker {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> onChat(message.getString()));
         ClientReceiveMessageEvents.CHAT.register((message, playerChatMessage, sender, params, timestamp) ->
                 onChat(message.getString()));
+        ClientSession.register(INSTANCE);
     }
 
     /** Per-frame entry from the HUD element; polls the tab list at a fixed interval. */
@@ -256,8 +258,12 @@ public final class MiningAbilityTracker {
      * durations are per-server (a server with different timings would otherwise start from the old
      * numbers), and the reminder window must not survive into a different world.
      */
+    /** The one instance; this class is all statics, so the holder exists only so that
+     * {@code ClientSession} can keep a reference to it. */
+    private static final MiningAbilityTracker INSTANCE = new MiningAbilityTracker();
 
-    public static void resetSession() {
+    @Override
+    public void resetSession() {
         WATCHDOG.resetSession();
         reset();
         TOTAL_SECONDS.clear();
