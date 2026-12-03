@@ -37,10 +37,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.ObjDoubleConsumer;
-import java.util.function.ObjIntConsumer;
-import java.util.function.ToDoubleFunction;
-import java.util.function.ToIntFunction;
 
 /**
  * Unified drag editor for the HUD elements (clock / world day / FPS-TPS-Ping / the stat rows and bars).
@@ -68,35 +64,32 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     /**
-     * Read/write access to one target's stored position and scale.
-     *
-     * <p>This replaced six {@code switch} blocks (read and write, for x, y and scale). The writers were
-     * the dangerous half: a {@code switch} <em>statement</em> silently does nothing for a constant it
-     * does not list, which is how the bars once ended up selectable but immovable. With every target in
-     * one table, adding an element is a single line here instead of six switch arms - and the compiler
-     * insists that the entry is complete.
-     */
-    private record Spec(ToIntFunction<ModConfig> x, ObjIntConsumer<ModConfig> setX,
-                        ToIntFunction<ModConfig> y, ObjIntConsumer<ModConfig> setY,
-                        ToDoubleFunction<ModConfig> scale, ObjDoubleConsumer<ModConfig> setScale) {
-    }
-
-    /** One spec per target, filled once at class load. */
-    private static final Map<Target, Spec> SPECS = new EnumMap<>(Target.class);
-
-    /**
      * Targets whose spec has been supplied by the feature SPI, keyed by target name.
      *
      * <p>Keyed by {@code String} rather than the (private) {@code Target} enum so the SPI side can
      * attach a spec without depending on editor internals: it passes the target's name, which is
-     * the stable identifier already used by {@code StatsBarHudElement.kindOf}.
+     * the stable identifier the feature declares in {@code HudSpec#target}.
      */
     private static final Map<String, dev.skypocket.hud.HudSpec> DERIVED_BY_NAME =
             new HashMap<>();
 
-    /** The derived spec for this target, or {@code null} when it still uses the hand-written tables. */
+    /**
+     * The spec for this target. Every target has one: a feature declares it through
+     * {@code FeatureModule#hud()}, and the editor is registered from that declaration.
+     *
+     * <p><b>There is no fallback table.</b> This used to return null and let each of six call sites
+     * fall back to a hand-written {@code EnumMap<Target, Spec>}, which was itself answerable-but-empty:
+     * every target had a spec, so the fallback never ran, and its {@code .get(t)} on a null would
+     * have been an NPE for the reader who eventually did hit it. Missing a spec is a wiring bug -
+     * a feature forgot to declare {@code hud()} - so it fails loudly and names the target.
+     */
     private static dev.skypocket.hud.HudSpec derived(Target t) {
-        return DERIVED_BY_NAME.get(t.name());
+        dev.skypocket.hud.HudSpec spec = DERIVED_BY_NAME.get(t.name());
+        if (spec == null) {
+            throw new IllegalStateException("HUD target " + t + " has no HudSpec. Every target must be "
+                    + "declared by a feature's hud(); see feature/FeatureModule#hud().");
+        }
+        return spec;
     }
 
     /**
@@ -107,16 +100,15 @@ public class HudPositionEditorScreen extends Screen {
      * element now says so through its spec, so the editor does not have to keep a list of names.
      */
     private static dev.skypocket.hud.HudSpec.Resizable resizableOf(Target t) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        return spec == null ? null : spec.resizable();
+        return derived(t).resizable();
     }
 
     /**
      * Attaches a migrated {@link dev.skypocket.hud.HudSpec} to a target by name.
      *
-     * <p>Called from the SPI registration path. Unknown names are ignored rather than throwing:
-     * the name comes from a feature's own declaration, and a typo there should not take the editor
-     * down - it just means that element keeps using its hand-written entry.
+     * <p>Called from the SPI registration path. Unknown names are ignored rather than throwing: the
+     * name comes from a feature's own declaration, and a typo there should not take the editor
+     * down.
      */
     public static void derive(String targetName, dev.skypocket.hud.HudSpec spec) {
         if (targetName == null || spec == null) {
@@ -132,46 +124,6 @@ public class HudPositionEditorScreen extends Screen {
                 .warn("no HUD target named '{}'; its spec was ignored", targetName);
     }
 
-    static {
-        // The following targets are omitted because their features declare a HudSpec, and
-        // `derived(t)` answers for them before this table is read - clock, day_count, fps_tps_ping,
-        // mining_ability, mining_ability_subtitle and commission so far. Leaving an entry here would
-        // be dead code that still compiles, which is how a future reader ends up editing the wrong
-        // one. As each feature migrates, its line disappears from this table.
-        // Stat rows delegate to the shared stat store, exactly like the bars: the field names live in
-        // one table (StatTextHudElement), not repeated here.
-        // The five STAT_* rows are omitted: stats_display declares a HudSpec for each. Their
-        // putStat() delegation to StatTextHudElement moved into those specs.
-        // Every target declares a HudSpec and answers from it before this table is read.
-        putBar(Target.BAR_HEALTH, StatsBarHudElement.Kind.HEALTH);
-        putBar(Target.BAR_MANA, StatsBarHudElement.Kind.MANA);
-        putBar(Target.BAR_DEFENSE, StatsBarHudElement.Kind.DEFENSE);
-        putBar(Target.BAR_SPEED, StatsBarHudElement.Kind.SPEED);
-        putBar(Target.BAR_VITALITY, StatsBarHudElement.Kind.VITALITY);
-        putBar(Target.BAR_AIR, StatsBarHudElement.Kind.AIR);
-    }
-
-    private static void put(Target t, ToIntFunction<ModConfig> x, ObjIntConsumer<ModConfig> sx,
-                            ToIntFunction<ModConfig> y, ObjIntConsumer<ModConfig> sy,
-                            ToDoubleFunction<ModConfig> scale, ObjDoubleConsumer<ModConfig> ss) {
-        SPECS.put(t, new Spec(x, sx, y, sy, scale, ss));
-    }
-
-    /** Stat text rows delegate to the shared stat store, keyed by kind. */
-    private static void putStat(Target t, StatTextHudElement.Kind kind) {
-        put(t, c -> StatTextHudElement.x(c, kind), (c, v) -> StatTextHudElement.setX(c, kind, v),
-                c -> StatTextHudElement.y(c, kind), (c, v) -> StatTextHudElement.setY(c, kind, v),
-                c -> StatTextHudElement.scale(c, kind),
-                (c, v) -> StatTextHudElement.setScale(c, kind, (float) v));
-    }
-
-    /** Bars all delegate to the shared bar store, keyed by kind. */
-    private static void putBar(Target t, StatsBarHudElement.Kind kind) {
-        put(t, c -> StatsBarHudElement.x(c, kind), (c, v) -> StatsBarHudElement.setX(c, kind, v),
-                c -> StatsBarHudElement.y(c, kind), (c, v) -> StatsBarHudElement.setY(c, kind, v),
-                c -> StatsBarHudElement.scale(c, kind),
-                (c, v) -> StatsBarHudElement.setScale(c, kind, (float) v));
-    }
 
     private final Screen parent;
     private Target selected = Target.CLOCK;    /** Right-click settings card: the selected element's module settings (see {@link HudSettingsCard}). */
@@ -283,42 +235,21 @@ public class HudPositionEditorScreen extends Screen {
         minecraft.onTextInputFocusChange(this, true);
         StatsBarHudElement.setEditorPreview(true);
         clampPanel();
-        // Every target must be answerable by one of the two tables: a hand-written SPECS entry or a
-        // HudSpec from its feature. Counting only SPECS would warn once per migrated element - which
-        // is most of them now - so the check sums the two and names what is actually missing.
-        int covered = 0;
+        // Every target must be answerable by its feature's HudSpec: that is the only source now, so a
+        // gap here means the editor would throw the moment that element is touched. Registration
+        // happens during client init, before any screen can exist, so this can only report a genuine
+        // SPI failure - not the old "the screen opened before the panel was built" race.
         List<String> uncovered = new ArrayList<>();
         for (Target t : Target.values()) {
-            if (SPECS.containsKey(t) || DERIVED_BY_NAME.containsKey(t.name())) {
-                covered++;
-            } else {
+            if (!DERIVED_BY_NAME.containsKey(t.name())) {
                 uncovered.add(t.name());
             }
         }
         if (!uncovered.isEmpty()) {
-            LOGGER.warn("HUD position editor: {} of {} targets cannot be moved or resized - {} has "
-                            + "neither a SPECS entry nor a HudSpec",
-                    Target.values().length - covered, Target.values().length, uncovered);
+            LOGGER.warn("HUD position editor: {} of {} targets have no HudSpec and cannot be moved or "
+                    + "resized - the feature SPI did not register them: {}",
+                    uncovered.size(), Target.values().length, uncovered);
         }
-        // Migrated elements used to arrive late, because features registered when the Click GUI was
-        // first constructed. That order is gone: registration happens during client init (see
-        // SkyPocketMod), before any screen can exist, so an empty derived map would now mean the SPI
-        // stopped working - not that this screen opened early.
-        if (derivedCount() == 0) {
-            LOGGER.warn("HUD position editor: no target has a HudSpec - the feature SPI registered "
-                    + "nothing, so every element is on the hand-written table");
-        }
-    }
-
-    /** How many targets currently read their facts from a {@code HudSpec}. */
-    private static int derivedCount() {
-        int count = 0;
-        for (Target t : Target.values()) {
-            if (DERIVED_BY_NAME.containsKey(t.name())) {
-                count++;
-            }
-        }
-        return count;
     }
 
     @Override
@@ -329,8 +260,7 @@ public class HudPositionEditorScreen extends Screen {
     // --- per-target config access ---
 
     private int x(Target t, ModConfig cfg) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        return spec != null ? spec.x(cfg) : SPECS.get(t).x().applyAsInt(cfg);
+        return derived(t).x(cfg);
     }
 
     /**
@@ -347,44 +277,27 @@ public class HudPositionEditorScreen extends Screen {
      */
     private void setX(Target t, ModConfig cfg, int v) {
         int clamped = HudPositionSync.clampOrigin(v, width);
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        if (spec != null) {
-            spec.setX(cfg, clamped);
-        } else {
-            SPECS.get(t).setX().accept(cfg, clamped);
-        }
+        derived(t).setX(cfg, clamped);
         verify(t, x(t, cfg) == clamped, "X");
     }
 
     private int y(Target t, ModConfig cfg) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        return spec != null ? spec.y(cfg) : SPECS.get(t).y().applyAsInt(cfg);
+        return derived(t).y(cfg);
     }
 
     /** Writes an element's Y, clamped to the screen; see {@link #setX} for why it lives here. */
     private void setY(Target t, ModConfig cfg, int v) {
         int clamped = HudPositionSync.clampOrigin(v, height);
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        if (spec != null) {
-            spec.setY(cfg, clamped);
-        } else {
-            SPECS.get(t).setY().accept(cfg, clamped);
-        }
+        derived(t).setY(cfg, clamped);
         verify(t, y(t, cfg) == clamped, "Y");
     }
 
     private float scale(Target t, ModConfig cfg) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        return spec != null ? (float) spec.scale(cfg) : (float) SPECS.get(t).scale().applyAsDouble(cfg);
+        return (float) derived(t).scale(cfg);
     }
 
     private void setScale(Target t, ModConfig cfg, float v) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        if (spec != null) {
-            spec.setScale(cfg, v);
-        } else {
-            SPECS.get(t).setScale().accept(cfg, v);
-        }
+        derived(t).setScale(cfg, v);
         verify(t, Math.abs(scale(t, cfg) - v) < 0.001f, "scale");
     }
 
@@ -442,6 +355,16 @@ public class HudPositionEditorScreen extends Screen {
         return Target.CLOCK;
     }
 
+    /**
+     * Reports a target that did not accept a new value.
+     *
+     * <p>Kept after the hand-written table was deleted, because it guards the property that table was
+     * introduced for: a writer that silently drops a target leaves it selectable but immovable. The
+     * spec API cannot fail that way today - {@code setX}/{@code setY}/{@code setScale} are abstract on
+     * {@code HudSpec} - but a spec that stores to the wrong field, or one whose getter and setter
+     * disagree, still would, and that failure has no symptom until a player drags the element and
+     * watches it stay put. One line per target, so a systematic breakage stays readable.
+     */
     private void verify(Target t, boolean applied, String what) {
         if (!applied && ignored.add(t)) {
             LOGGER.warn("HUD position editor: {} accepted no new {} - the target has no writer", t, what);
@@ -536,37 +459,7 @@ public class HudPositionEditorScreen extends Screen {
     }
 
     private String label(Target t) {
-        dev.skypocket.hud.HudSpec spec = derived(t);
-        if (spec != null) {
-            return Localization.tr(spec.label());
-        }
-        return switch (t) {
-            // Spec-backed targets answer above. These arms are unreachable fallbacks kept only to
-            // keep the switch exhaustive - they still name the element, so a label never goes blank
-            // if the spec lookup ever regresses.
-            case CLOCK -> Localization.tr("时钟");
-            case DAY_COUNT -> Localization.tr("世界天数");
-            case FPS_TPS_PING -> Localization.tr("FPS/TPS/Ping");
-            case MINING_ABILITY -> Localization.tr("冷却倒计时");
-            case MINING_ABILITY_SUBTITLE -> Localization.tr("技能提醒");
-            case COMMISSION -> Localization.tr("挖矿委托");
-            case STAT_DEFENSE -> StatTextHudElement.label(StatTextHudElement.Kind.DEFENSE);
-            case STAT_SPEED -> StatTextHudElement.label(StatTextHudElement.Kind.SPEED);
-            case STAT_VITALITY -> StatTextHudElement.label(StatTextHudElement.Kind.VITALITY);
-            case STAT_HEALTH -> StatTextHudElement.label(StatTextHudElement.Kind.HEALTH);
-            case STAT_MANA -> StatTextHudElement.label(StatTextHudElement.Kind.MANA);
-            case SKILL_DISPLAY -> Localization.tr("技能进度显示");
-            case DRILL_FUEL_BAR -> Localization.tr("钻头燃料条");
-            case THUNDER_BOTTLE -> Localization.tr("雷瓶显示");
-            case ITEM_PICKUP_LOG -> Localization.tr("物品拾取记录");
-            case HELD_ITEM_NAME -> Localization.tr("手持物品名");
-            case BAR_HEALTH -> StatsBarHudElement.label(StatsBarHudElement.Kind.HEALTH);
-            case BAR_MANA -> StatsBarHudElement.label(StatsBarHudElement.Kind.MANA);
-            case BAR_DEFENSE -> StatsBarHudElement.label(StatsBarHudElement.Kind.DEFENSE);
-            case BAR_SPEED -> StatsBarHudElement.label(StatsBarHudElement.Kind.SPEED);
-            case BAR_VITALITY -> StatsBarHudElement.label(StatsBarHudElement.Kind.VITALITY);
-            case BAR_AIR -> StatsBarHudElement.label(StatsBarHudElement.Kind.AIR);
-        };
+        return Localization.tr(derived(t).label());
     }
 
     @Override
