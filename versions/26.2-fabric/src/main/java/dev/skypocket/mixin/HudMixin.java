@@ -31,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>Two behaviours are lost with the pieces being cancelled: vanilla plays the "bubble popped" sound
  * from inside its air row method, and the action bar's fade timing goes with its drawing.
+ *
  */
 @Mixin(Hud.class)
 public abstract class HudMixin {
@@ -80,9 +81,17 @@ public abstract class HudMixin {
         }
     }
 
-    /** Shared gate: the module has to be active on SkyBlock *and* the piece switched off. */
+    /**
+     * Shared gate: the piece has to be switched off *and* the module has to be active on SkyBlock.
+     *
+     * <p><b>The order matters.</b> The predicate is a field read; {@code active()} walks the sidebar
+     * scoreboard to decide whether we are on SkyBlock, and it allocates a list per call. With the
+     * piece switched off - which is the default for the three pieces this module takes over - the
+     * field read is enough to answer, so the scoreboard walk is skipped. Four of these run on every
+     * frame, so the cheap test has to come first.
+     */
     private static boolean hide(java.util.function.Predicate<ModConfig> toggle) {
-        return StatsOverlayRenderer.active() && toggle.test(ConfigManager.get());
+        return toggle.test(ConfigManager.get()) && StatsOverlayRenderer.active();
     }
 
     @Inject(method = "extractPlayerHealth", at = @At("TAIL"), require = 0)
