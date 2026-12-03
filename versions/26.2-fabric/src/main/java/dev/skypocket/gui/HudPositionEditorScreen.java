@@ -3,12 +3,9 @@ package dev.skypocket.gui;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 
-import dev.skypocket.hud.ClockHudElement;
 import dev.skypocket.hud.CommissionHudElement;
-import dev.skypocket.hud.DayCountHudElement;
 import dev.skypocket.hud.FpsTpsPingHudElement;
 import dev.skypocket.hud.HeldItemNameHudElement;
-import dev.skypocket.hud.MiningAbilityHudElement;
 import dev.skypocket.hud.DrillFuelBarHudElement;
 import dev.skypocket.hud.HudPositionSync;
 import dev.skypocket.hud.ItemPickupLogHudElement;
@@ -32,8 +29,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
