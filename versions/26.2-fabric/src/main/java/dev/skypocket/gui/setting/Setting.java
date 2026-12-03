@@ -2,7 +2,6 @@ package dev.skypocket.gui.setting;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.gui.OneClickScreen;
-import dev.skypocket.gui.widget.ToggleAnimation;
 import dev.skypocket.i18n.Localization;
 import net.minecraft.client.Minecraft;
 
@@ -154,8 +153,6 @@ public abstract class Setting {
     public static final class BooleanSetting extends Setting {
         private final BooleanSupplier getter;
         private final Consumer<Boolean> setter;
-        /** Owned here (not by the widget) so the animation survives the rebuilds scrolling causes. */
-        private final ToggleAnimation animation = new ToggleAnimation();
 
         /**
          * Drawn and handled by the page instead of a widget - see {@code OneClickScreen}. Rows that are
@@ -165,12 +162,6 @@ public abstract class Setting {
         public boolean value() { return getter.getAsBoolean(); }
 
         public void toggle() { setter.accept(!getter.getAsBoolean()); }
-
-        /** Animation progress 0..1, advanced on the frame it is drawn. */
-        public float progress() {
-            animation.to(value());
-            return animation.progress();
-        }
 
         public BooleanSetting(String label, BooleanSupplier getter, Consumer<Boolean> setter) {
             super(label);
@@ -435,7 +426,6 @@ public abstract class Setting {
         private final BooleanSupplier getter;
         private final Consumer<Boolean> setter;
         private final List<Setting> children;
-        private final ToggleAnimation animation = new ToggleAnimation();
         private String subtitle = "";
         private boolean expanded;
 
@@ -502,12 +492,6 @@ public abstract class Setting {
             if (getter != null) {
                 setter.accept(!getter.getAsBoolean());
             }
-        }
-
-        /** 0..1 switch animation, advanced when the row is drawn. */
-        public float switchProgress() {
-            animation.to(switchValue());
-            return animation.progress();
         }
 
         /** A group matches when its own label or any child does, so search still reaches children. */
