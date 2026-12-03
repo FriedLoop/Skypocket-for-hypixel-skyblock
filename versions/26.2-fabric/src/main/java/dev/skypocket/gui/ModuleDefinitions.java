@@ -1,32 +1,15 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.config.ConfigManager;
-import dev.skypocket.config.ModConfig;
-import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.ui.Style;
-import dev.skypocket.crosshair.CrosshairGrid;
-import dev.skypocket.crosshair.CrosshairPreview;
-import dev.skypocket.hud.StatsBarHudElement;
-import dev.skypocket.i18n.Localization;
-import dev.skypocket.render.AntialiasingRenderer;
-import dev.skypocket.render.ColorGradeRenderer;
-import dev.skypocket.util.ColorUtil;
-import dev.skypocket.render.HotspotOverlayStyle;
-import dev.skypocket.render.HotspotType;
-import dev.skypocket.skyblock.MiningStrengthTable;
-import dev.skypocket.sound.MentionSoundManager;
-import dev.skypocket.sound.SoundManager;
-import net.minecraft.client.Minecraft;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.DoubleConsumer;
-import java.util.function.DoubleSupplier;
-
 /**
- * Defines the built-in Click GUI modules as declarative {@link Setting} lists. Each
- * feature's settings live here instead of inside the panel, and are registered into
- * {@link ModuleRegistry} on client init.
+ * The built-in features, registered once at client init.
+ *
+ * <p>Each line is one feature; everything else about it - its settings, its config block, its HUD
+ * elements - is declared by the feature itself through {@code FeatureModule}. This file used to hold
+ * those declarations inline, which is why it still has a hand-written list: the SPI replaced the
+ * bodies, not the list. Adding a feature still means adding one line here.
+ *
+ * <p>Settings themselves are rendered from {@code FeatureModule#settings()}; this file no longer
+ * knows what a setting is.
  */
 final class ModuleDefinitions {
 
@@ -34,7 +17,6 @@ final class ModuleDefinitions {
     }
 
     static void registerAll() {
-        ModConfig cfg = ConfigManager.get();
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.CrosshairFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.BlockOutlineFeature());
         // Phase 1 of the feature SPI: these three migrated off the hand-written registrations.
