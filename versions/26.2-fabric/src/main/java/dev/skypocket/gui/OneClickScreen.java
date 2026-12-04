@@ -328,17 +328,20 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
     }
 
-    private void drawModulesPage(GuiGraphicsExtractor graphics) {
+    /**
+     * The homepage's content, painted through the kernel painter.
+     *
+     * <p>The host has already translated the pose to this layer's origin, {@code (0, TAB_BAR_H)} -
+     * which is why this must NOT translate again; doing so would draw the page a tab bar too low.
+     * That offset used to live here, in the hand-written path this replaced.
+     */
+    private void drawModulesPageInLayer(dev.skypocket.ui.UiPainter painter) {
         ensureModulesPage();
         if (modulesPage == null) {
             return;
         }
         modulesPage.layout();
-        Matrix3x2fStack pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(0f, TAB_BAR_H);
-        modulesPage.draw(graphics, scaleX, scaleY, false);
-        pose.popMatrix();
+        modulesPage.draw(((dev.skypocket.ui.mc.McUiPainter) painter).graphics(), scaleX, scaleY, false);
     }
 
 
@@ -353,17 +356,33 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
     }
 
-    private void drawModuleChrome(GuiGraphicsExtractor graphics) {
+    /** Module-page chrome through the kernel painter; see {@link #drawModulesPageInLayer}. */
+    private void drawModuleChromeInLayer(dev.skypocket.ui.UiPainter painter) {
         ensureModuleChrome();
         if (moduleChrome == null) {
             return;
         }
         moduleChrome.layout();
-        Matrix3x2fStack pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(0f, TAB_BAR_H);
-        moduleChrome.draw(graphics, scaleX, scaleY, false);
-        pose.popMatrix();
+        moduleChrome.draw(((dev.skypocket.ui.mc.McUiPainter) painter).graphics(), scaleX, scaleY, false);
+    }
+
+    /**
+     * The settings column, painted through the kernel painter.
+     *
+     * <p>Translated by the host to {@code statsPageDrawLeft/Top} - the device-snapped origin the
+     * page's cache is blitted at - so this draws at {@code (0, 0)} from the pose it is given, which is
+     * what the old {@code pagePose.translate(...)} block did.
+     */
+    private void drawStatsPageInLayer(dev.skypocket.ui.UiPainter painter) {
+        SettingsPage page = statsPageOrNull();
+        if (page == null) {
+            return;
+        }
+        // A page built this frame - every theme edit, since its palette was replaced - has no
+        // laid-out tree yet, so its elements still report zero-sized boxes and the page piles up in
+        // the top-left corner. Layout before drawing, as every other host does.
+        page.layout();
+        page.draw(((dev.skypocket.ui.mc.McUiPainter) painter).graphics(), scaleX, scaleY, false);
     }
 
     private float statsPageTop() {
@@ -810,6 +829,30 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         ensureStatsPage();
     }
 
+    /**
+     * Paints one pane-backed layer.
+     *
+     * <p><b>Always at scale 1, and there is no parameter to pass instead.</b> A page applies
+     * {@link dev.skypocket.ui.host.Layer#scale()} itself: {@code UiPage.draw} scales the dynamic
+     * layer by {@code renderScaleX}, and the cached blit already carries the panel scale. Feeding
+     * {@code layer.scale()} to {@code paintLayer} as well would apply it twice, and the symptom is
+     * not a scale error - the whole panel just renders slightly too large, which reads as a layout
+     * problem. {@code statsLayer} makes this concrete: its {@code scale()} is the page's own
+     * {@code inputScaleX()} for hit-testing, and it is non-1 whenever the page was built smaller
+     * than its column, so "pass the layer's scale" is the exact mistake waiting to be made.
+     *
+     * <p>That is why this wrapper exists rather than four direct {@code paintLayer} calls: the
+     * wrong argument is not expressible.
+     *
+     * <p>Deliberately no check on {@code layer.scale()}. A non-1 scale is <em>correct</em> here -
+     * {@code statsLayer} reports the page's own {@code inputScaleX()} so hit-testing matches the
+     * pixels, and that is exactly the value that must not be forwarded to the pose. Warning about
+     * it would fire on the normal case.
+     */
+    private void paintPaneLayer(GuiGraphicsExtractor graphics, PaneLayer layer) {
+        paintLayer(graphics, layer, layer.boundsOnScreen(), 1f);
+    }
+
     private void drawPanel(GuiGraphicsExtractor graphics, int lmx, int lmy, float delta) {
         dev.skypocket.render.ScissorTracker.reset(graphics);
         PanelRenderer.drawBackground(graphics, view());
@@ -826,6 +869,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         int top = contentTop();
         if (transitionProgress() < 1f) {
             // The outgoing/incoming panes slide; the homepage page carries its own sidebar.
+            //
+            // This is the one path that does not go through the layers. A layer paints at its own
+            // origin, and during the transition two pages are on screen at once, each offset by a
+            // moving amount - which is a property of the panel's animation, not of either pane. So
+            // the host drives it directly and resumes layer painting when the slide ends.
             scissorContentArea(graphics, 0, TAB_BAR_H, PANEL_W);
             int paneW = PANEL_W - PanelGeometry.SIDEBAR_W;
             float p = transitionProgress();
@@ -836,12 +884,15 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             graphics.disableScissor();
         } else if (modulesPageActive()) {
             scissorContentArea(graphics, 0, TAB_BAR_H, PANEL_W);
-            drawModulesPage(graphics);
+            // Through the Layer contract: the same call the host would make. The origin comes from
+            // the layer itself rather than being restated here - it is the same number the input
+            // dispatcher uses, and duplicating it is how the two drift apart.
+            paintPaneLayer(graphics, modulesLayer);
             graphics.disableScissor();
         } else {
             if (moduleChromeActive()) {
                 // The module page's sidebar/search/navigation are the same v2 chrome as the homepage.
-                drawModuleChrome(graphics);
+                paintPaneLayer(graphics, moduleChromeLayer);
             }
             // Settings tab spans the panel; a module's settings stay inside the card pane.
             scissorContentArea(graphics, SIDEBAR_W, top, PANEL_W);
@@ -851,29 +902,17 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 titlePainter.text(viewingFeature.name(), SIDEBAR_W + 35,
                         top - scrollY + 4, dev.skypocket.gui.widget.ClickGuiStyle.text());
             }
-            SettingsPage settingsPage = statsPageOrNull();
-            if (settingsPage != null) {
-                // Lay it out before drawing. A page built this frame - which happens on every theme
-                // edit, because the palette it captured has been replaced - has no laid-out tree yet,
-                // so every element still reports a zero-sized box and the whole page piles up in the
-                // top-left corner. ModulesPage and SettingsPage's other hosts both call layout() on
-                // the same line; this path lost it.
-                settingsPage.layout();
-                Matrix3x2fStack pagePose = graphics.pose();
-                pagePose.pushMatrix();
-                pagePose.translate(statsPageDrawLeft(), statsPageDrawTop());
-                settingsPage.draw(graphics, scaleX, scaleY, false);
-                pagePose.popMatrix();
-            }
+            paintPaneLayer(graphics, statsLayer);
             graphics.disableScissor();
         }
 
         // The search box and arrows live in the top bar, above the content area and outside its
         // scissor - which is why they cannot be part of a page's tree. Drawn after the content so
-        // nothing can overlap them.
+        // nothing can overlap them. Through the layer, so the bar is painted the same way it is
+        // hit-tested; its origin is (0, 0), so paintLayer adds no offset.
         topBar.sync();
         topBar.layout();
-        topBar.draw(graphics);
+        paintPaneLayer(graphics, topBarLayer);
 
         // Title sits above the cached shell; the footer is part of the shell slot.
         int logoSource = ClickGuiMetrics.nearestLogoSample(46);
@@ -905,9 +944,19 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
 
-    // ---- UiHost: the top bar is the first pane migrated -------------------------------------
+    // ---- UiHost: every pane is a layer ---------------------------------------------------------
+    //
+    // Input and painting both go through Layer now. The panes themselves are unchanged - they still
+    // have their own draw/input methods - and PaneLayer adapts them, which is what keeps the
+    // knowledge of "where is this pane, how do its coordinates work" in one place instead of in nine
+    // hand-written handlers.
 
-    /** The top bar, as a layer. Created once; its bounds and visibility never change. */
+    /**
+     * Layers the host dispatches over, lowest first.
+     *
+     * <p>The top bar is above both pages; the settings column sits to the right of the chrome, so
+     * their hit areas do not overlap except on the boundary row.
+     */
     private final PaneLayer topBarLayer = new PaneLayer(
             () -> new dev.skypocket.ui.Rect(0f, 0f, PanelGeometry.PANEL_W, PanelGeometry.TAB_BAR_H),
             () -> true,
@@ -926,7 +975,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             this::modulesPageActive,
             new PaneLayer.Pane() {
                 @Override public void paint(dev.skypocket.ui.UiPainter painter) {
-                    // Drawing still goes through the existing path; see paintHost.
+                    // The host has already translated to this layer's origin, which is
+                    // (0, TAB_BAR_H) - exactly the offset the hand-written path used to apply - so
+                    // the page paints at its own origin here.
+                    drawModulesPageInLayer(painter);
                 }
                 @Override public float scale() { return 1f; }
                 @Override public boolean pointerDown(float x, float y, int b, int m) {
@@ -968,13 +1020,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             });
 
     /**
-     * Layers the host dispatches over, lowest first.
-     *
-     * <p>The top bar and the homepage so far. The remaining panes are still routed by the
-     * hand-written handlers, which is deliberate: this migration is done one pane at a time so a
-     * regression can be attributed to a pane instead of to a 400-line commit.
-     */
-    /**
      * The module page's chrome: the sidebar and the strip above the settings column.
      *
      * <p>Its interactive area is an L, not a rectangle - everything in the content column belongs to
@@ -988,7 +1033,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             this::moduleChromeActive,
             new PaneLayer.Pane() {
                 @Override public void paint(dev.skypocket.ui.UiPainter painter) {
-                    // Drawing still goes through the existing path; see paintHost.
+                    // Translated to (0, TAB_BAR_H) by the host, same as the modules layer.
+                    drawModuleChromeInLayer(painter);
                 }
                 @Override public float scale() { return 1f; }
                 @Override public boolean pointerDown(float x, float y, int b, int m) {
@@ -1053,7 +1099,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             this::statsPageActive,
             new PaneLayer.Pane() {
                 @Override public void paint(dev.skypocket.ui.UiPainter painter) {
-                    // Drawing still goes through the existing path; see paintHost.
+                    // Translated to the device-snapped page origin, which is what the cached blit
+                    // needs - see the layer's bounds comment.
+                    drawStatsPageInLayer(painter);
                 }
                 @Override public float scale() {
                     return statsPage == null ? 1f : statsPage.inputScaleX();
