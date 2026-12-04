@@ -95,7 +95,8 @@ public final class CrosshairPresetPanel {
                     if (index >= 0 && index < names.size()) {
                         load(names.get(index));
                     }
-                }, Style.builder().width(Dimension.percent(100f)).height(32f).build(), palette);
+                }, Style.builder().width(Dimension.percent(100f)).height(32f).build(), palette,
+                Localization.tr("搜索..."));
         parent.add(loadDropdown);
         // Handed to the page, which positions it during layout() and keeps it on the layer stack only
         // while it is open. Registering the popup here instead would place it against bounds that the

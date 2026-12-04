@@ -47,8 +47,27 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
                 Style.builder().width(180f).height(20f).build(), WidgetPalette.DARK);
     }
 
+    /**
+     * @param label already localised by the caller, like every other label in this package - the
+     *              widget does not translate, so the kernel stays free of the i18n layer
+     * @param searchPlaceholder shown in the filter box when the option list is long enough to need
+     *                          one, also already localised; {@code null} falls back to a neutral
+     *                          glyph-only hint so a host that forgets it gets no mixed-language text
+     */
     public Dropdown(String label, List<String> options, IntSupplier selected, IntConsumer onChange,
                     Style style, WidgetPalette palette) {
+        this(label, options, selected, onChange, style, palette, null);
+    }
+
+    /**
+     * Full form, with the filter box's placeholder.
+     *
+     * <p>The placeholder is a parameter rather than a literal because this is the kernel: it has no
+     * business knowing what "search" is called in any language, and a Chinese literal here made the
+     * English build show one Chinese word in an otherwise English control.
+     */
+    public Dropdown(String label, List<String> options, IntSupplier selected, IntConsumer onChange,
+                    Style style, WidgetPalette palette, String searchPlaceholder) {
         super(style, palette);
         this.label = Objects.requireNonNull(label);
         this.options = List.copyOf(options);
@@ -69,7 +88,8 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
                 .build(), popupPalette);
         popup.visible(false);
 
-        search = hasSearch ? new TextField(dev.skypocket.i18n.Localization.tr("搜索..."), Style.builder()
+        search = hasSearch ? new TextField(searchPlaceholder == null ? "..." : searchPlaceholder,
+                Style.builder()
                 .width(Dimension.percent(100f)).height(SEARCH_H).build(), popupPalette) : null;
         if (search != null) {
             search.onChange(this::filter);

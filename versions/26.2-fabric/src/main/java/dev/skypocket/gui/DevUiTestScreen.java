@@ -398,7 +398,8 @@ public final class DevUiTestScreen extends dev.skypocket.ui.mc.host.UiHost {
                 // Bound to a stored value: a constant supplier would keep showing the first item
                 // no matter what was picked.
                 () -> demoDropdown, index -> demoDropdown = index,
-                Style.builder().width(Dimension.percent(100f)).height(26f).build(), palette);
+                Style.builder().width(Dimension.percent(100f)).height(26f).build(), palette,
+                Localization.tr("搜索..."));
         testDropdown = dropdown;
         column.add(dropdown);
 

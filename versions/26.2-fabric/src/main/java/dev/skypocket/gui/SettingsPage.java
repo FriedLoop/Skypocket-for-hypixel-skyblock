@@ -472,7 +472,8 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                             rebuild();
                         }
                     },
-                    Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette);
+                    Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette,
+                    Localization.tr("搜索..."));
             parent.add(dropdown);
             dropdowns.add(dropdown);
         } else if (setting instanceof Setting.ColorSetting color) {
