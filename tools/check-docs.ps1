@@ -94,20 +94,47 @@ if (Test-Path $adrDir) {
 }
 
 # --- 4. The kernel must not depend upward -------------------------------------------------
-# Mirrors the compile-time guard in uiKernelSources, so a violation is caught even for a class
-# that is not in that list yet.
-$upward = @('gui', 'feature', 'config', 'hud', 'skyblock', 'crosshair')
+#
+# Written as an allow-list, not a deny-list. When this checked a fixed list of "bad" packages it
+# drifted: `i18n` was added to the project but never to that list, so `ui/widget/Dropdown` could
+# hard-code a Chinese i18n key and stay green for months. An allow-list fails for the package
+# nobody thought of, which is the failure mode that actually happens.
+#
+# The scan is over *all* references, not just import lines. The FQN form
+# (`dev.skypocket.i18n.Localization.tr(...)` written inline) has no import statement at all, and
+# that is exactly how the two remaining violations were written - an import-only check would have
+# reported none of them.
+#
+# What the kernel may reach:
+#   render   - fonts and pixel primitives, and only from ui/mc; see the second check below
+#   anything under ui/ itself (ui.input, ui.mc, ui.widget, ...) - same layer, or downward
+# Everything else is an upper layer and is rejected.
+#
+# One deliberate exemption, listed by file so it cannot spread: ui/mc/McUiPainter calls
+# Localization.auto() on the text it draws. Translating at paint time is the platform binding's job
+# and UI-V2-CONTRACT.md specifies it ("text() goes through Localization.auto() and *does* translate");
+# moving it up would mean every caller translating before handing text to the painter, which is what
+# textRaw() already exists for.
+$kernelAllowed = @('render')
+$i18nExemptFiles = @('ui/mc/McUiPainter.java')
+
 Get-ChildItem (Join-Path $src 'ui') -Recurse -Filter *.java | ForEach-Object {
     $file = $_
-    $inMc = $file.FullName -match '[\\/]ui[\\/]mc[\\/]'
+    $rel = $file.FullName.Substring($src.Length + 1) -replace '\\', '/'
+    $inMc = $rel -like 'ui/mc/*'
     $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
-    foreach ($layer in $upward) {
-        if ($text -match "(?m)^import dev\.skypocket\.$layer\.") {
-            [void]$problems.Add("ui/$($file.Name) imports dev.skypocket.$layer - kernel must not depend upward")
-        }
+
+    # Every `dev.skypocket.<pkg>.` occurrence: imports, FQN calls, javadoc {@link}s.
+    foreach ($m in [regex]::Matches($text, 'dev\.skypocket\.([a-z][a-z0-9]*)\.')) {
+        $layer = $m.Groups[1].Value
+        if ($layer -eq 'ui') { continue }          # same layer
+        if ($kernelAllowed -contains $layer) { continue }
+        if ($layer -eq 'i18n' -and $i18nExemptFiles -contains $rel) { continue }
+        [void]$problems.Add("$rel references dev.skypocket.$layer - the kernel may only reach $(($kernelAllowed -join ', ')) and its own packages")
     }
-    if (-not $inMc -and $text -match '(?m)^import dev\.skypocket\.render\.') {
-        [void]$problems.Add("ui/$($file.Name) imports dev.skypocket.render outside ui/mc")
+
+    if (-not $inMc -and $text -match 'dev\.skypocket\.render\.') {
+        [void]$problems.Add("$rel references dev.skypocket.render outside ui/mc")
     }
 }
 

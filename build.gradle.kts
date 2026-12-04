@@ -151,52 +151,6 @@ dependencies {
 }
 
 /**
- * The UI kernel's core classes have no Minecraft imports, so they can be tested against plain JUnit
- * instead of a full game launch. That is the point of the layering work: if a class in `ui` needs
- * `net.minecraft` to compile, it is in the wrong place or needs an adapter.
- *
- * Only the classes below are compiled into the test source set. Adding one whose dependencies still
- * reach Minecraft would fail the build here, which is a useful signal rather than an inconvenience.
- */
-val uiKernelSources = listOf(
-    "ui/Box.java",
-    "ui/Dimension.java",
-    "ui/Insets.java",
-    "ui/LayoutEngine.java",
-    "ui/Painted.java",
-    "ui/Rect.java",
-    "ui/ScrollView.java",
-    "ui/Size.java",
-    "ui/Style.java",
-    "ui/Text.java",
-    "ui/TextMeasurer.java",
-    "ui/TextWeight.java",
-    "ui/UiElement.java",
-    "ui/UiPainter.java",
-    "ui/input/InputRouter.java",
-    "ui/input/KeyEvent.java",
-    "ui/input/Keys.java",
-    "ui/input/Modifiers.java",
-    "ui/input/PointerEvent.java",
-    "ui/input/PreeditEvent.java",
-    "ui/input/TextInputEvent.java",
-    "ui/input/WheelEvent.java",
-    "ui/widget/Scrollbar.java",
-    "ui/widget/WidgetPalette.java",
-    // Controls are platform-free: they paint through the UiPainter interface and take a
-    // WidgetPalette for colours. That means the paint-pass selection logic can be tested here,
-    // even though the painting itself cannot.
-    "ui/widget/Control.java",
-    "ui/widget/ColorField.java",
-    "ui/widget/Dropdown.java",
-    // Platform boundary: the kernel names these, ui.mc implements them.
-    "ui/Clipboard.java",
-    "ui/GuiScale.java",
-    "ui/UiPlatform.java",
-    "ui/TextMeasurer.java",
-)
-
-/**
  * Source rewrites applied per target version, on top of what the preprocessor copies over.
  *
  * <p>Rules are plain substring replacements and are applied in order, so a more specific rule must come
@@ -295,15 +249,19 @@ configure<org.gradle.api.tasks.SourceSetContainer> {
         resources.setSrcDirs(listOf(File(preprocessedDir, "main/resources")))
     }
     named("test") {
-        // Bloom preprocesses both source sets, so build/bloom/test/java already holds a copy of the
-        // whole kernel - and of every screen, which imports Minecraft and would need a game runtime
-        // to compile. The kernel is filtered down to the files listed in uiKernelSources: if one of
-        // them ever grows a Minecraft import, this build fails and says so, which is the signal we
-        // want.
+        // Only the tests. The kernel's own classes are NOT compiled here: they live in
+        // preprocessed/main/java, and `testImplementation` inherits `main`, so they are already on
+        // the test classpath and compile as part of the main source set.
+        //
+        // There used to be a `java.include(uiKernelSources.map { ... })` line here, with a comment
+        // promising that a kernel class growing a Minecraft import would fail this build. It could
+        // never do that: the patterns pointed at files that are not in this source set at all, so
+        // the include matched nothing, and even a matching include could not have helped - the
+        // Minecraft types are on the compile classpath regardless (see ADR-0007, which records the
+        // probe that proved it). The real guard is tools/check-kernel-purity.ps1, which reads the
+        // compiled bytecode. Removed here so the next reader is not told about a check that does
+        // not exist.
         java.setSrcDirs(listOf(File(preprocessedDir, "test/java")))
-        // Keep only the kernel, plus the tests themselves - everything else in the preprocessed tree
-        // is mod code that is not part of this suite.
-        java.include(uiKernelSources.map { "dev/skypocket/$it" })
         java.include("dev/skypocket/ui/*Test.java", "dev/skypocket/ui/**/*Test.java")
         resources.setSrcDirs(listOf("src/test/resources"))
     }
@@ -336,9 +294,12 @@ tasks.withType<JavaCompile>().configureEach {
  * it did, the package list missing a package that had been added, and the notes saying there was no
  * test screen after one had been written.
  *
- * The check also enforces the kernel's dependency direction, duplicating what uiKernelSources
- * catches at test compile time - deliberately, because a class added to `ui` without being added to
- * that list would otherwise escape both.
+ * The check also enforces the kernel's dependency direction: imports of any upper layer from `ui/`.
+ * That overlaps with check-kernel-purity.ps1, which looks at the compiled bytecode - on purpose.
+ * The source scan catches a violation in any file, including one that is never compiled into a given
+ * version; the bytecode scan catches what the source scan cannot see, such as a fully-qualified
+ * reference written inline. ADR-0007 is about exactly this: a guard that is only claimed to work is
+ * not a guard, so both are verified independently.
  */
 tasks.register<Exec>("checkKernelPurity") {
     group = "verification"
