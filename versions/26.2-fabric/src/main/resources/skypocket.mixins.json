@@ -33,7 +33,8 @@
     "MouseHandlerMixin",
     "ChatComponentMixin",
     "ChatComponentAccessor",
-    "CustomDataAccessor"
+    "CustomDataAccessor",
+    "BlockStateBaseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

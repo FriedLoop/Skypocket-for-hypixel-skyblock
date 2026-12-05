@@ -83,6 +83,16 @@ public class ModConfig {
     public dev.skypocket.feature.config.HideStuckArrowsConfig hideStuckArrowsBlock =
             new dev.skypocket.feature.config.HideStuckArrowsConfig();
 
+    // ---- Hide grass ----
+    /**
+     * The {@code hide_grass} feature's own state.
+     *
+     * <p>Nested rather than another flat boolean, for the reason given on the arrows blocks above:
+     * the feature owns its fields, and Gson writes it as one object.
+     */
+    public dev.skypocket.feature.config.HideGrassConfig hideGrassBlock =
+            new dev.skypocket.feature.config.HideGrassConfig();
+
     // ---- Fishing hotspot overlay ----
     /** Hotspot drawing style: bottomless cylinder, filled circle or hollow circle. */
 
@@ -469,6 +479,7 @@ public class ModConfig {
         fpsTpsPingBlock.sanitize();
         handItemBlock.sanitize();
         heldItemNameBlock.sanitize();
+        hideGrassBlock.sanitize();
         hidePlayersBlock.sanitize();
         hidePlayersNearNpcsBlock.sanitize();
         hideSpawnPointPlayersBlock.sanitize();

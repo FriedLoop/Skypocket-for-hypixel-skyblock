@@ -25,7 +25,7 @@ import java.util.Map;
  *
  * <h2>Status</h2>
  *
- * <p>All 35 features register through {@code ModuleAdapter}, which registers them here as well, so
+ * <p>All 36 features register through {@code ModuleAdapter}, which registers them here as well, so
  * this map is the complete set. <b>{@link #all()}, {@link #byId(String)} and {@link #setEnabled}
  * have no callers yet</b>: the panel still reads {@code ModuleRegistry}, which holds the adapted
  * {@code Module} objects rather than the {@code FeatureModule}s. They are kept because this is the

@@ -447,6 +447,14 @@ public final class Localization {
         EN.put("文字颜色", "Text Colour");
         EN.put("隐藏落地箭矢", "Hide Landed Arrows");
         EN.put("隐藏插体箭矢", "Hide Stuck Arrows");
+        EN.put("隐藏草", "Hide Grass");
+        EN.put("隐藏范围", "What to Hide");
+        EN.put("选择要跳过绘制的植物，只影响本地画面",
+                "Choose which plants are skipped; local rendering only");
+        EN.put("草", "Grass");
+        EN.put("蕨", "Ferns");
+        EN.put("干草", "Dry Grass");
+        EN.put("灌木", "Bushes");
         EN.put("范围", "Range");
         EN.put("手持物品动画", "Hand Item");
         EN.put("滚动提示框", "Scrollable Tooltips");

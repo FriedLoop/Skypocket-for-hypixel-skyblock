@@ -20,7 +20,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 9;
+    public static final int CURRENT_VERSION = 11;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -66,6 +66,16 @@ public final class ConfigManager {
             cfg -> {
                 cfg.crosshairBlock.crosshairGrid = regridCrosshair(cfg.crosshairBlock.crosshairGrid,
                         ModConfig.LEGACY_GRID_15, ModConfig.GRID);
+            },
+            // v9 -> v10: the hide-grass toggle was added; its default is off, so no conversion.
+            // Present only because a bump without its step is refused by migrate() above.
+            cfg -> {
+            },
+            // v10 -> v11: hide-grass grew per-category switches (grass / fern / dry grass / bushes).
+            // The grass flag defaults to on, which preserves what v10 did - a player who had the
+            // master switch on keeps hiding exactly the grass they had before; the other three are
+            // new opt-ins and default to off.
+            cfg -> {
             });
 
     /**

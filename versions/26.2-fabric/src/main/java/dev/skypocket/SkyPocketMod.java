@@ -162,6 +162,10 @@ public final class SkyPocketMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockNpcTracker::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ThunderBottleTracker::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ItemPickupTracker::tick);
+        // Publishes the hide-grass flag to the chunk-compile workers and rebuilds the meshes once
+        // when it changes; without the rebuild the toggle would not take effect until each section
+        // happened to be recompiled for another reason.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.render.GrassHider.tick());
         // Most injections are require = 0 so a renamed target disables one feature instead of
         // stopping the game; this turns that silence into a startup log line.
         dev.skypocket.diagnostics.MixinTargetCheck.report();
