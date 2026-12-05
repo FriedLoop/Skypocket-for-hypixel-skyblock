@@ -143,6 +143,7 @@ public final class SkyPocketMod implements ClientModInitializer {
         MiningSpeedBoostTracker.init();
         PlayerStatsTracker.init();
         DrillFuelTracker.init();
+        ThunderBottleTracker.init();
         SkillDisplayTracker.init();
         MentionSoundManager.init();
         MentionAlert.init();
