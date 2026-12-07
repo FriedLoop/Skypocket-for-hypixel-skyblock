@@ -35,12 +35,21 @@ public final class PlayerStatsTracker implements ClientSession.SessionScoped {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("stats");
 
+    // The field patterns are package-private rather than private: ActionBarFieldHider deletes the
+    // same fields from the action bar, and it must agree with this class about what a field looks
+    // like. A second copy of these regexes would drift, and the two would then disagree about which
+    // text is "the health field" while both kept compiling.
+
     /** Health as {@code current/max}, in either of the two colours (see the class comment). */
-    private static final Pattern HEALTH = Pattern.compile("§([c6])([\\d,]+)/([\\d,]+)[\uE010❤]");
+    static final String HEALTH_PATTERN = "§([c6])([\\d,]+)/([\\d,]+)[\uE010❤]";
+    private static final Pattern HEALTH = Pattern.compile(HEALTH_PATTERN);
     /** A lone gold heart number, i.e. absorption hearts (never followed by {@code /}). */
-    private static final Pattern ABSORPTION = Pattern.compile("§6([\\d,]+)[\uE010❤](?!/)");
-    private static final Pattern MANA = Pattern.compile("§b([\\d,]+)/([\\d,]+)[\uE003✎]");
-    private static final Pattern OVERFLOW_MANA = Pattern.compile("§3([\\d,]+)[\uE017ʬ]");
+    static final String ABSORPTION_PATTERN = "§6([\\d,]+)[\uE010❤](?!/)";
+    private static final Pattern ABSORPTION = Pattern.compile(ABSORPTION_PATTERN);
+    static final String MANA_PATTERN = "§b([\\d,]+)/([\\d,]+)[\uE003✎]";
+    private static final Pattern MANA = Pattern.compile(MANA_PATTERN);
+    static final String OVERFLOW_MANA_PATTERN = "§3([\\d,]+)[\uE017ʬ]";
+    private static final Pattern OVERFLOW_MANA = Pattern.compile(OVERFLOW_MANA_PATTERN);
     /** A cast that was paid for: subtract, it is not a field of its own. */
     private static final Pattern MANA_SPENT = Pattern.compile("§b-([\\d,]+) Mana");
     /**
@@ -52,13 +61,15 @@ public final class PlayerStatsTracker implements ClientSession.SessionScoped {
      * the dark-green {@code §2} prefix of a drill line (for example {@code §246,921/50,000 Drill})
      * backtracked into {@code 46} and overwrote the defence stat.
      */
-    private static final Pattern DEFENSE = Pattern.compile(
-            "§[a2](\\d[\\d,]*+)(?![\\d,./%s])");
+    static final String DEFENSE_PATTERN = "§[a2](\\d[\\d,]*+)(?![\\d,./%s])";
+    private static final Pattern DEFENSE = Pattern.compile(DEFENSE_PATTERN);
     /** Vitality as a pair; the trailing symbol is pack art and therefore optional. */
-    private static final Pattern VITALITY = Pattern.compile("§4([\\d.,]+)/([\\d.,]+)");
+    static final String VITALITY_PATTERN = "§4([\\d.,]+)/([\\d.,]+)";
+    private static final Pattern VITALITY = Pattern.compile(VITALITY_PATTERN);
 
     /** How many captured lines to report while the format is being confirmed. */
     private static final int REPORT_LINES = 3;
+
 
     /**
      * Reports when the action-bar stat fields stop matching - see {@link ParseWatchdog}.
@@ -86,17 +97,29 @@ public final class PlayerStatsTracker implements ClientSession.SessionScoped {
     private PlayerStatsTracker() {
     }
 
-    /** Registers the action bar hook. Called once from the client initializer. */
+    /**
+     * Registers the action bar hook. Called once from the client initializer.
+     *
+     * <p><b>Why {@code ALLOW_GAME} and not {@code GAME}.</b> {@code ALLOW_GAME} runs before
+     * {@code MODIFY_GAME}, and {@code MODIFY_GAME} is where {@link ActionBarFieldHider} deletes the
+     * fields this class parses. A listener on {@code GAME} would therefore be handed the rewritten
+     * line - the health, mana and defense numbers already cut out - and the HUD would show zeros
+     * precisely when the hiding started working. {@code ALLOW_GAME} sees the message as received.
+     *
+     * <p>It returns {@code true} unconditionally: this hook observes the line, it does not suppress
+     * it. Hiding a field from the drawn bar is the hider's job.
+     */
     public static void init() {
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             if (!overlay) {
-                return; // the action bar is the overlay game message; chat is not a stats line
+                return true; // the action bar is the overlay game message; chat is not a stats line
             }
             if (!SkyBlockDetector.isActive()) {
                 reset();
-                return;
+                return true;
             }
             accept(ChatText.formatted(message));
+            return true;
         });
         ClientSession.register(INSTANCE);
     }

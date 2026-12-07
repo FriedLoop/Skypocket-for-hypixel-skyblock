@@ -20,7 +20,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 11;
+    public static final int CURRENT_VERSION = 13;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -75,6 +75,18 @@ public final class ConfigManager {
             // The grass flag defaults to on, which preserves what v10 did - a player who had the
             // master switch on keeps hiding exactly the grass they had before; the other three are
             // new opt-ins and default to off.
+            cfg -> {
+            },
+            // v11 -> v12: stats_display lost statsHideVanillaActionBar. The action bar is now
+            // rewritten field by field, so "hide all of it" is no longer a meaningful choice: the
+            // setting could only express "hide the fields this module replaces too", which is now
+            // automatic and strictly better. The old value is dropped with the field; nothing
+            // replaces it, so there is no conversion to write.
+            cfg -> {
+            },
+            // v12 -> v13: motion blur gained the rotation-only switch. Its default is off, which is
+            // the per-pixel parallax behaviour every existing config already had, so there is no
+            // conversion to write - a player who never opens the setting keeps the look they had.
             cfg -> {
             });
 

@@ -62,8 +62,11 @@ public final class StatTextHudElement {
         if (!enabled(cfg, kind) || !StatsOverlayRenderer.active()) {
             return;
         }
-        if ((kind == Kind.HEALTH || kind == Kind.MANA) && cfg.statsDisplayBlock.statsModernStyle) {
-            return; // the modern bars print these two themselves; the rows here are the classic readout
+        // Every row here is the classic readout: the modern style prints all five values inside its
+        // bars and has no text rows at all. Checking only HEALTH and MANA left defense, speed and
+        // vitality drawing in modern style, so the bars and the rows showed the same numbers twice.
+        if (cfg.statsDisplayBlock.statsModernStyle) {
+            return;
         }
         String line = line(kind, cfg);
         if (line == null) {

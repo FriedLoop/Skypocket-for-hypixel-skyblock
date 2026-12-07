@@ -142,6 +142,10 @@ public final class SkyPocketMod implements ClientModInitializer {
         MiningAbilityTracker.init();
         MiningSpeedBoostTracker.init();
         PlayerStatsTracker.init();
+        // Rewrites the action bar before it is drawn, removing only the fields the HUD draws itself.
+        // A MODIFY event rather than a draw-time skip: the bar carries fields this module does not
+        // replace (Soulflow armour, bow tiers, secrets), so whole-line hiding lost information.
+        dev.skypocket.skyblock.ActionBarFieldHider.init();
         DrillFuelTracker.init();
         ThunderBottleTracker.init();
         SkillDisplayTracker.init();

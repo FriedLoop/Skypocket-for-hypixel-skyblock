@@ -70,24 +70,12 @@ public abstract class HudMixin {
     }
 
     /**
-     * The action bar text. Hiding it does not stop the display from working: the numbers come from the
-     * message event, which is untouched by whether the text is drawn.
-     */
-    @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true, require = 0)
-    private void sky$hideActionBar(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta,
-                                   CallbackInfo ci) {
-        if (hide(cfg -> cfg.statsDisplayBlock.statsHideVanillaActionBar)) {
-            ci.cancel();
-        }
-    }
-
-    /**
      * Shared gate: the piece has to be switched off *and* the module has to be active on SkyBlock.
      *
      * <p><b>The order matters.</b> The predicate is a field read; {@code active()} walks the sidebar
      * scoreboard to decide whether we are on SkyBlock, and it allocates a list per call. With the
      * piece switched off - which is the default for the three pieces this module takes over - the
-     * field read is enough to answer, so the scoreboard walk is skipped. Four of these run on every
+     * field read is enough to answer, so the scoreboard walk is skipped. Three of these run on every
      * frame, so the cheap test has to come first.
      */
     private static boolean hide(java.util.function.Predicate<ModConfig> toggle) {

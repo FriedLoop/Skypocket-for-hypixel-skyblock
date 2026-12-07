@@ -46,8 +46,19 @@ public final class SkillDisplayTracker implements ClientSession.SessionScoped {
     private SkillDisplayTracker() {
     }
 
+    /**
+     * Registers the action bar hook. Called once from the client initializer.
+     *
+     * <p>{@code ALLOW_GAME} rather than {@code GAME}: it runs before {@code MODIFY_GAME}, which is
+     * where {@link ActionBarFieldHider} rewrites the line. A listener on {@code GAME} would be handed
+     * the already-rewritten component, and the skill segment would then be missing whenever the stats
+     * display decided to delete something from the same line.
+     */
     public static void init() {
-        ClientReceiveMessageEvents.GAME.register(SkillDisplayTracker::onMessage);
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            onMessage(message, overlay);
+            return true;   // observe only; the hider decides what is drawn
+        });
         ClientSession.register(INSTANCE);
     }
 

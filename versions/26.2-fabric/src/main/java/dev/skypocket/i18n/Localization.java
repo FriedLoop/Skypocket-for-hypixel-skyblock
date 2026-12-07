@@ -65,6 +65,7 @@ public final class Localization {
     EN.put("调试：显示速度", "Debug: Show Velocity");
     EN.put("曝光", "Exposure");
     EN.put("最大半径", "Max Radius");
+    EN.put("仅相机旋转", "Camera Rotation Only");
     EN.put("泛光", "Bloom");
     EN.put("阈值", "Threshold");
     EN.put("半径", "Radius");
@@ -121,7 +122,12 @@ public final class Localization {
     EN.put("隐藏原版饥饿条", "Hide Vanilla Hunger");
     EN.put("隐藏原版空气泡", "Hide Vanilla Air Bubbles");
     EN.put("隐藏原版盔甲条", "Hide Vanilla Armor");
-    EN.put("隐藏原版动作栏", "Hide Vanilla Action Bar");
+    EN.put("动作栏",
+            "Action Bar");
+    EN.put("本模块接管了哪个数值，动作栏里对应的那一段就自动隐去；"
+                    + "没接管的（净魂护甲、弓 T1-T3、秘密数）照常显示",
+            "A stat this module draws is removed from the action bar; anything it does not "
+                    + "replace (Soulflow armour, bow tiers, secrets) still shows");
     EN.put("条宽", "Bar Width");
     EN.put("条高", "Bar Height");
     EN.put("条间距", "Bar Spacing");

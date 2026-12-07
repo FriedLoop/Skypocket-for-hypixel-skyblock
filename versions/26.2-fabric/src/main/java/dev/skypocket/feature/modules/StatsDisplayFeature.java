@@ -95,9 +95,12 @@ public final class StatsDisplayFeature implements FeatureModule {
                 new Setting.BooleanSetting("隐藏原版盔甲条",
                         () -> cfg.statsDisplayBlock.statsHideVanillaArmor, v -> cfg.statsDisplayBlock.statsHideVanillaArmor = v)
                         .hint("它和本模块的布局不冲突，所以默认留着"),
-                new Setting.BooleanSetting("隐藏原版动作栏",
-                        () -> cfg.statsDisplayBlock.statsHideVanillaActionBar, v -> cfg.statsDisplayBlock.statsHideVanillaActionBar = v)
-                        .hint("只隐藏绘制：数值仍然在读取，显示照常更新"),
+                // The action bar has no switch: hiding it wholesale lost the fields this module does
+                // not replace (Soulflow armour, bow tiers, secrets). It is now rewritten per field, so
+                // a header explains that instead of offering a toggle that cannot express it.
+                new Setting.Header("动作栏",
+                        "本模块接管了哪个数值，动作栏里对应的那一段就自动隐去；"
+                                + "没接管的（净魂护甲、弓 T1-T3、秘密数）照常显示"),
 
                 // Style-independent rows first, style-specific blocks last.
                 new Setting.Header("颜色", "现代风格的条与经典风格的数值文字共用同一套"),

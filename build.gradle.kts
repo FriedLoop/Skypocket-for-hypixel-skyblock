@@ -262,7 +262,12 @@ configure<org.gradle.api.tasks.SourceSetContainer> {
         // compiled bytecode. Removed here so the next reader is not told about a check that does
         // not exist.
         java.setSrcDirs(listOf(File(preprocessedDir, "test/java")))
-        java.include("dev/skypocket/ui/*Test.java", "dev/skypocket/ui/**/*Test.java")
+        // Only tests that touch no Minecraft state are compiled. The action-bar rewrite qualifies:
+        // LegacyTextIndex and ActionBarSegment are plain string arithmetic, and that is exactly the
+        // part whose bugs are invisible on screen (an off-by-two deletes digits from the middle of a
+        // number, which reads like a server-side format change rather than like our bug).
+        java.include("dev/skypocket/ui/*Test.java", "dev/skypocket/ui/**/*Test.java",
+                "dev/skypocket/chat/*Test.java", "dev/skypocket/skyblock/*Test.java")
         resources.setSrcDirs(listOf("src/test/resources"))
     }
 }

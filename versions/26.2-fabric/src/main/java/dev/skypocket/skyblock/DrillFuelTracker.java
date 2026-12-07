@@ -16,10 +16,15 @@ import java.util.regex.Pattern;
 
 /** Reads the ActionBar drill-fuel section and gates it to the currently held drill. */
 public final class DrillFuelTracker implements ClientSession.SessionScoped {
-    private static final dev.skypocket.SkyPocketLog LOGGER =
-            dev.skypocket.SkyPocketLog.of("drillFuel");
-    private static long lastProbeLogMs;
-    private static final Pattern FUEL = Pattern.compile(
+    /**
+     * The action bar's drill-fuel readout.
+     *
+     * <p>Package-private so {@link ActionBarFieldHider} can decide whether to remove the section with
+     * the very same pattern that reads it. Two copies of this rule had already drifted once: the
+     * hider's copy omitted the {@code [kmbKMB]} magnitude suffix, so {@code "217,083/50k Drill Fuel"}
+     * parsed fine here while the hider failed to recognise it and left the duplicate on screen.
+     */
+    static final Pattern FUEL = Pattern.compile(
             "(?<fuel>[0-9][0-9,.]*[kmbKMB]?)\\s*/\\s*(?<max>[0-9][0-9,.]*[kmbKMB]?)\\s+Drill(?:\\s+Fuel)?",
             Pattern.CASE_INSENSITIVE);
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0",
@@ -38,7 +43,14 @@ public final class DrillFuelTracker implements ClientSession.SessionScoped {
     }
 
     public static void init() {
-        ClientReceiveMessageEvents.GAME.register(DrillFuelTracker::onMessage);
+        // ALLOW_GAME, not GAME: the fuel section is one of the sections ActionBarFieldHider removes
+        // when the fuel bar is on, and a GAME listener would only ever see the bar after that removal -
+        // it would never find the number it is meant to draw. ALLOW_GAME runs before the rewrite, for
+        // the same reason PlayerStatsTracker and SkillDisplayTracker use it.
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            onMessage(message, overlay);
+            return true;
+        });
         ClientSession.register(INSTANCE);
     }
 
@@ -58,12 +70,6 @@ public final class DrillFuelTracker implements ClientSession.SessionScoped {
         // Replace colour codes with a separator before flattening. Without this, the digit at the
         // end of the previous action-bar section can be glued to the fuel number (2 + 26,921).
         String text = ChatText.formatted(message).replaceAll("§[0-9a-fk-or]", " ");
-        long now = System.currentTimeMillis();
-        if (text.toLowerCase(Locale.ROOT).contains("drill") && now - lastProbeLogMs > 1000) {
-            lastProbeLogMs = now;
-            LOGGER.info("actionbar drill: active={} holding={} text='{}'",
-                    SkyBlockDetector.isActive(), true, text);
-        }
         accept(text);
     }
 
