@@ -32,6 +32,16 @@ public final class PostProcessConfig {
     public float colorGradeTemperature = 0.50f;
     public float colorGradeVignette = 0.30f;
     public boolean motionBlurDebug = false;
+    /**
+     * Rotation-only blur: the per-pixel parallax term is switched off, so every pixel of the frame
+     * moves by the same screen velocity.
+     *
+     * <p>This is the "clean" look. Per-pixel parallax is the more accurate of the two - walking makes
+     * near geometry slide further than distant geometry - but it is also what makes the blur shimmer,
+     * because the velocity then depends on the depth buffer, which is noisy at the sub-pixel level. The
+     * accurate look is the default; this is the opt-in for people who prefer the smear stable.
+     */
+    public boolean motionBlurRotationOnly = false;
     public boolean motionBlurEnabled = false;
     public float motionBlurExposureMs = 16f;
     public float motionBlurMaxRadius = 32f;

@@ -136,6 +136,11 @@ public final class PostProcessFeature implements FeatureModule {
                 () -> cfg.postProcessBlock.motionBlurExposureMs, v -> cfg.postProcessBlock.motionBlurExposureMs = (float) v));
         settings.add(effectParameter("最大半径", 4, 64, 2, "%.0f",
                 () -> cfg.postProcessBlock.motionBlurMaxRadius, v -> cfg.postProcessBlock.motionBlurMaxRadius = (float) v));
+        // The look switch. Accurate is the default; this trades the per-pixel parallax (and the
+        // shimmer its depth dependency causes) for a uniform, stable smear.
+        settings.add(new Setting.BooleanSetting("仅相机旋转",
+                () -> cfg.postProcessBlock.motionBlurRotationOnly,
+                v -> cfg.postProcessBlock.motionBlurRotationOnly = v));
         settings.add(new Setting.BooleanSetting("开界面时跳过",
                 () -> cfg.postProcessBlock.motionBlurSkipScreens, v -> cfg.postProcessBlock.motionBlurSkipScreens = v));
         settings.add(new Setting.BooleanSetting("调试：显示速度",

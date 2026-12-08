@@ -80,10 +80,21 @@ const float MIN_DISTANCE = 1.5;
 // How far away "the sky" counts as being: it has no depth to reconstruct (cleared), but it is a
 // surface like any other and has to blur into itself when the camera turns.
 const float SKY_DISTANCE = 1.0e6;
-const int TAPS = 10;
+// Upper bound on the tap count. The actual number is chosen per pixel from the blur length (see main),
+// never exceeds this, and is what keeps a long smear from showing its steps.
+const int MAX_TAPS = 24;
+// One tap per this many pixels of travel. A smear of 32 px therefore uses 22 taps, while a 2 px one
+// uses the 4-tap floor: the sample density stays roughly constant instead of thinning out as the blur
+// grows, which is what a fixed tap count did.
+const float PIXELS_PER_TAP = 1.5;
+// The floor exists because below it the weights are so close to 1 that the extra taps buy nothing.
+const int MIN_TAPS = 4;
 
 float rawDepth(vec2 uv) {
-    return texture(DepthSampler, uv).r;
+    // Explicit LOD 0: the callers are inside a divergent loop, where an implicit derivative would ask
+    // for a mip the depth texture does not have - and where any filtering would blur the very edge the
+    // same-surface test is trying to detect.
+    return textureLod(DepthSampler, uv, 0.0).r;
 }
 
 bool emptyDepth(float depth) {
@@ -190,24 +201,47 @@ void main() {
     vec3 camera = vec3(CamX, CamY, CamZ);
     float hereDistance = emptyDepth(depth) ? SKY_DISTANCE
             : distance(worldPos(texCoord, depth), camera);
-    // Taps are offset by a per-pixel hash.
+
+    // Recompute after the clamp above: the tap count has to follow the length actually sampled, not the
+    // length the camera asked for.
+    travel = length(velocity * InSize.y);
+
+    // How many taps this pixel needs, derived from the length actually travelled: one tap per
+    // PIXELS_PER_TAP, clamped to the floor and the ceiling. A fixed count thinned out as the smear grew
+    // (32 px over 10 taps is a step every 3.2 px, which shows as a banded edge), and a slow turn paid
+    // for taps it could not use.
+    int taps = int(clamp(ceil(travel / PIXELS_PER_TAP), float(MIN_TAPS), float(MAX_TAPS)));
+
+    // Per-pixel jitter, in [-0.5, 0.5).
     //
     // Fixed steps land on exactly the same positions in every pixel and every frame, so taps that
     // differ by less than one step all average the same texels - which is what a visible band or a
     // stepped edge along the blur is. Offsetting each pixel's sample set turns that regular grid into
-    // what reads as a continuous smear, and it costs one hash plus one add: the tap count is
-    // unchanged.
+    // what reads as a continuous smear, and it costs one hash: the tap count is unchanged.
     //
-    // The offset is one-sided, in [-(TAPS-1)/TAPS, 0]. A symmetric offset would push the last tap
-    // past t = 1 and sample past the end of the velocity, where the blur is not meant to reach; being
-    // one-sided keeps every tap inside (0, 1] while still breaking the grid. The first tap can then
-    // land slightly before 1/TAPS, which only makes it start nearer the centre pixel - the tap that
-    // dominates the weighted sum anyway.
-    float jitter = -(hash(texCoord * InSize)) * (float(TAPS - 1) / float(TAPS));
-    vec3 sum = src.rgb;
-    float weightSum = 1.0;
-    for (int i = 1; i <= TAPS; i++) {
-        float t = (float(i) + jitter) / float(TAPS);
+    // The offset stays inside one step (it is divided by taps below) and the tap positions are
+    // symmetric about zero, so no tap can leave the [-0.5, 0.5] span the velocity covers. A one-sided
+    // offset was needed only by the old one-sided tap layout, and would bias this one along the motion.
+    float jitter = hash(texCoord * InSize) - 0.5;
+
+    // Taps are spread symmetrically about the centre pixel (t in [-0.5, 0.5]) with a triangular weight:
+    // 1 at the centre falling to 0 at both ends.
+    //
+    // This is the half that decides whether the result reads as a smear or as a doubled image. The old
+    // one-sided walk (t from 0 to 1, weights 1.0 down to 0.5) shifted the image along the motion vector
+    // - it looked like a ghost of the scene displaced, not blurred - and the weight barely decayed, so
+    // the displaced copy kept most of its contrast. Symmetric is what a shutter smear looks like.
+    //
+    // The centre is included as an ordinary tap rather than seeded separately: seeding it would add a
+    // second centre sample whenever the taps happen to straddle t = 0, which is a visible hot spot.
+    vec3 sum = vec3(0.0);
+    float weightSum = 0.0;
+    for (int i = 0; i < taps; i++) {
+        float t = (float(i) + 0.5 + jitter) / float(taps) - 0.5;
+        float w = 1.0 - abs(t) * 2.0;
+        if (w <= 0.0) {
+            continue;
+        }
         vec2 uv = texCoord + velocity * t;
         float tapDepth = rawDepth(uv);
         // Only average taps that live on the same piece of world, or a foreground object gets smeared
@@ -221,14 +255,26 @@ void main() {
         // was a pass that ran, computed correct velocities, and changed nothing at all on anything far
         // away - while the first-person hand, a couple of blocks from the camera, passed the test and
         // was the only thing that visibly blurred.
+        //
+        // The rejection is a *weight*, not a skip. Dropping the tap outright made the number of samples
+        // averaged differ per pixel - zero to all of them - so wherever depth changes quickly across the
+        // screen (a walkway seen at an angle, steps, foliage) the result averaged fewer texels than its
+        // neighbours: visible as banding and speckle, and it flickered because which taps survived
+        // changed every frame. Fading the weight to zero keeps the correct "do not smear foreground over
+        // background" behaviour while leaving every pixel an equally weighted average.
         float tapDistance = emptyDepth(tapDepth) ? SKY_DISTANCE
                 : distance(worldPos(uv, tapDepth), camera);
-        if (abs(tapDistance - hereDistance) > max(1.0, hereDistance * 0.15)) {
+        float tolerance = max(1.0, hereDistance * 0.15);
+        w *= 1.0 - smoothstep(tolerance, tolerance * 2.0, abs(tapDistance - hereDistance));
+        if (w <= 0.0) {
             continue;
         }
-        sum += texture(InSampler, uv).rgb * (1.0 - 0.5 * t);
-        weightSum += 1.0 - 0.5 * t;
+        // textureLod with an explicit level: the loop's UVs diverge, and an implicit derivative there
+        // picks a mip level that depends on the implementation - which samples a blurred-down image
+        // exactly along the smear, the one place it must not.
+        sum += textureLod(InSampler, uv, 0.0).rgb * w;
+        weightSum += w;
     }
 
-    fragColor = vec4(sum / weightSum, src.a);
+    fragColor = weightSum > 0.0 ? vec4(sum / weightSum, src.a) : src;
 }

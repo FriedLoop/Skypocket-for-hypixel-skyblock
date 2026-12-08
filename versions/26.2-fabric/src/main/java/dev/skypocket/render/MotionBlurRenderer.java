@@ -97,6 +97,9 @@ public final class MotionBlurRenderer {
     /** Frames seen since the module was switched on, and the state that was last reported. */
     private static int enabledFrames;
     private static int reportedState = -1;
+    /** The state seen on the previous frame, and how many frames it has held without changing. */
+    private static int lastCandidate = -1;
+    private static int stableFrames;
 
     private MotionBlurRenderer() {
     }
@@ -150,9 +153,14 @@ public final class MotionBlurRenderer {
         lastScale = scale;
 
         float maxVelocity = rotationBound(camera) + parallaxBound(camera);
-        // Nothing moves, nothing to reproject: running the pass anyway cost a full-screen 10-tap shader
-        // every frame at 1700 fps, which is where the idle stutter came from.
-        boolean moving = maxVelocity >= MIN_VELOCITY;
+        // Whether anything actually moved - deliberately judged on the *unclamped* bounds.
+        //
+        // Both bounds are floored at MIN_BOUND so the shader never rejects legitimate slow motion, but
+        // that floor also meant their sum was always at least 2*MIN_BOUND, which is above
+        // MIN_VELOCITY - so this test was always true and the pass ran a full-screen shader even on a
+        // completely still camera. The floors are a confidence floor for the guards, not a statement
+        // that something moved.
+        boolean moving = motion(camera) >= MIN_VELOCITY;
         if (moving) {
             CHAIN.apply(parameters(cfg, scale, camera, maxVelocity));
             WorldPostChain.process(CHAIN.chain());
@@ -180,6 +188,20 @@ public final class MotionBlurRenderer {
         VIEW_PROJ.set(camera.projectionMatrix).mul(VIEW);
         INVERSE.set(VIEW_PROJ).invert();
         INVERSE_VIEW.set(VIEW).invert();
+    }
+
+    /**
+     * The screen motion this frame, in uv units, <em>without</em> the {@link #MIN_BOUND} floors.
+     *
+     * <p>This is the only value fit to answer "did anything move", because it is the only one that can
+     * reach zero. The bounded values fed to the shader are correct there and useless here.
+     */
+    private static float motion(CameraRenderState camera) {
+        float fovY = 2f * (float) Math.atan(tanHalfFovY(camera));
+        float rotation = angleBetween(LAST_ORIENTATION, camera.orientation) / fovY;
+        float translation = (float) (lastCameraPos.distanceTo(camera.pos) / MIN_PLAUSIBLE_DEPTH)
+                / (2f * tanHalfFovY(camera));
+        return rotation + translation;
     }
 
     /**
@@ -250,7 +272,10 @@ public final class MotionBlurRenderer {
         values.add(new UniformValue.FloatUniform(depthZeroToOne() ? 1f : 0f));
         values.add(new UniformValue.FloatUniform(farDepth(camera)));
         values.add(new UniformValue.FloatUniform(maxVelocity));
-        values.add(new UniformValue.FloatUniform(parallaxBound(camera)));
+        // Zero disables the parallax term in the shader (its bound test can never pass then), so the
+        // velocity collapses to the depth-free rotation part: the stable, non-shimmering variant.
+        values.add(new UniformValue.FloatUniform(
+                cfg.postProcessBlock.motionBlurRotationOnly ? 0f : parallaxBound(camera)));
         values.add(new UniformValue.FloatUniform(cfg.postProcessBlock.motionBlurDebug ? 1f : 0f));
         values.add(new UniformValue.FloatUniform((float) pos.x));
         values.add(new UniformValue.FloatUniform((float) pos.y));
@@ -276,6 +301,14 @@ public final class MotionBlurRenderer {
      * cannot be debugged by looking at the screen - the shader is either blurring or returning the
      * pixel untouched, and both look like "the setting does nothing".
      *
+     * <h2>Why it is rate limited as well as edge triggered</h2>
+     *
+     * <p>Edge triggering alone was not enough: the state below flips between "running" and "idle" from
+     * one frame to the next whenever the camera hovers around the movement threshold, and that wrote
+     * tens of thousands of lines to the log in a single session. Idling is not an event worth
+     * repeating, so each state is announced at most once after the effect has been enabled, and only
+     * when it has held for long enough to be the real state rather than a one-frame flicker.
+     *
      * @param state 0 blurring, 1 enabled but no exposure yet, 2 missing, 3 switched off.
      */
     private static void report(int state, ModConfig cfg, float scale, float frameTime,
@@ -283,7 +316,18 @@ public final class MotionBlurRenderer {
         if (state == 0 && CHAIN.chain() == null) {
             state = 2; // blurring parameters, but nothing to run them on
         }
-        if (state == reportedState || (state == 0 && enabledFrames < 60) || enabledFrames < 2) {
+        if (state == lastCandidate) {
+            stableFrames++;
+        } else {
+            lastCandidate = state;
+            stableFrames = 0;
+        }
+        if (reportedState == state || enabledFrames < 2) {
+            return;
+        }
+        // Let the candidate hold before announcing it: 30 frames is half a second, far longer than the
+        // one-frame flicker the camera threshold produces and short enough to still read as "just now".
+        if (stableFrames < 30) {
             return;
         }
         reportedState = state;
