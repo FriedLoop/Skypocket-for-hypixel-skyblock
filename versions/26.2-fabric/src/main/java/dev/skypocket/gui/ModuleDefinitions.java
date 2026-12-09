@@ -42,6 +42,7 @@ final class ModuleDefinitions {
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.FishingHotspotOverlayFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.LegendarySeaCreatureWarningFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.DrillFuelFeature());
+        dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.SlayerNametagFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.MiningAbilityReminderFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.MiningBreakPredictFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.CommissionsFeature());

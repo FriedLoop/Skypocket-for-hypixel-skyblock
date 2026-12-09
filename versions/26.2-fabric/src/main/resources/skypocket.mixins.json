@@ -21,6 +21,8 @@
     "EnderDragonRendererMixin",
     "ItemEntityRendererMixin",
     "EntityRendererMixin",
+    "EntityRendererNameTagMixin",
+    "TextDisplayNameTagMixin",
     "AbstractArrowAccessor",
     "StuckInBodyLayerMixin",
     "ClientPacketListenerMixin",

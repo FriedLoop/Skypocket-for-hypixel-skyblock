@@ -26,10 +26,12 @@ import dev.skypocket.skyblock.MiningSpeedBoostTracker;
 import dev.skypocket.skyblock.PlayerStatsTracker;
 import dev.skypocket.skyblock.ItemPickupTracker;
 import dev.skypocket.skyblock.SkillDisplayTracker;
+import dev.skypocket.skyblock.SlayerNametagTracker;
 import dev.skypocket.skyblock.SkyBlockNpcTracker;
 import dev.skypocket.skyblock.ThunderBottleTracker;
 import dev.skypocket.net.PingMonitor;
 import dev.skypocket.render.BlockOutlineRenderer;
+import dev.skypocket.render.SlayerNametagRenderer;
 import dev.skypocket.render.ClickGuiFonts;
 import dev.skypocket.render.LivePostChain;
 import dev.skypocket.render.HitboxRenderer;
@@ -171,6 +173,11 @@ public final class SkyPocketMod implements ClientModInitializer {
         // when it changes; without the rebuild the toggle would not take effect until each section
         // happened to be recompiled for another reason.
         ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.render.GrassHider.tick());
+        // Scans the level's armour stands once per tick to find the boss nametags. A tick rather
+        // than a packet handler: a stand's custom name can arrive a tick or two after the entity, and
+        // a one-shot check at spawn time is how a boss ends up permanently unrecognised.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> SlayerNametagTracker.scan());
+        SlayerNametagRenderer.init();
         // Most injections are require = 0 so a renamed target disables one feature instead of
         // stopping the game; this turns that silence into a startup log line.
         dev.skypocket.diagnostics.MixinTargetCheck.report();

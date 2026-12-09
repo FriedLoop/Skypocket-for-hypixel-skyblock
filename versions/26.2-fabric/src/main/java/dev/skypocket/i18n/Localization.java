@@ -434,6 +434,40 @@ public final class Localization {
         EN.put("传奇海怪出现!", "Legendary Sea Creature!");
         EN.put("钻头燃料条", "Drill Fuel Bar");
         EN.put("显示数字", "Show Number");
+        // Slayer nametag
+        EN.put("猎手名牌", "Slayer Nametag");
+        EN.put("重绘 boss 头顶的名牌", "Redraw the boss's floating name");
+        EN.put("隐藏原版名牌与倒计时", "Hide Vanilla Nametags");
+        EN.put("关掉会和重绘后的文字叠在一起",
+                "Leaving this on draws both the original text and the redrawn card");
+        EN.put("同时隐藏原版的名字行和倒计时行；只隐藏已经成功重绘的那些，解析失败时保留原版，免得什么都看不到",
+                "Hides both the vanilla name and countdown lines; only for bosses that were "
+                        + "successfully redrawn, so a failed parse keeps the original visible");
+        EN.put("显示血量", "Show Health");
+        EN.put("其他玩家的 boss", "Other Players' Bosses");
+        EN.put("默认也重绘别人的 boss", "Bosses belonging to others are redrawn by default");
+        EN.put("解析其他玩家的 boss", "Redraw Other Players' Bosses");
+        EN.put("重绘 boss 头顶的名牌；倒计时在最上面一行",
+                "Redraw the boss's floating name; the countdown takes the top line");
+        EN.put("显示计时", "Show Timer");
+        EN.put("直接取服务器名牌上的倒计时，服务器卡顿时不会跑偏",
+                "Read straight from the server's own countdown, so it does not drift when the server lags");
+        EN.put("显示护盾层数", "Show Shield Hits");
+        EN.put("只有虚空格鲁姆会有，护盾开启时顶替倒计时那一行",
+                "Voidgloom only; while the shield is up it takes the countdown's line");
+        EN.put("外观", "Appearance");
+        EN.put("行间距跟随缩放，不单独设置",
+                "Line spacing follows the scale and is not set separately");
+        EN.put("缩放", "Scale");
+        EN.put("名字颜色", "Name Colour");
+        EN.put("血量颜色", "Health Colour");
+        EN.put("护盾层数颜色", "Shield Hits Colour");
+        EN.put("计时颜色", "Timer Colour");
+        EN.put("易伤颜色", "Vulnerable Colour");
+        EN.put("减伤颜色", "Protection Colour");
+        EN.put("阶段标记颜色", "Phase Marker Colour");
+        EN.put("仅猎手 T1-T5 的倒计时行有这一段",
+                "Only the Sven countdown line carries this segment");
         EN.put("手持钻头时显示燃料条，使用现有条形纹理",
                 "Show the fuel bar while holding a drill using the shared bar artwork");
         EN.put("手持钻头时显示当前/最大燃料",

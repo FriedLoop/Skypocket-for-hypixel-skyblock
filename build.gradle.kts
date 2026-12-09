@@ -267,7 +267,8 @@ configure<org.gradle.api.tasks.SourceSetContainer> {
         // part whose bugs are invisible on screen (an off-by-two deletes digits from the middle of a
         // number, which reads like a server-side format change rather than like our bug).
         java.include("dev/skypocket/ui/*Test.java", "dev/skypocket/ui/**/*Test.java",
-                "dev/skypocket/chat/*Test.java", "dev/skypocket/skyblock/*Test.java")
+                "dev/skypocket/chat/*Test.java", "dev/skypocket/skyblock/*Test.java",
+                "dev/skypocket/render/*Test.java")
         resources.setSrcDirs(listOf("src/test/resources"))
     }
 }
