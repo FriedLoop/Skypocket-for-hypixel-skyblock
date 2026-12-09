@@ -103,3 +103,13 @@ lpt9
 
 # Development-only tooling (tools/). Not part of the mod build.
 tools/node_modules/
+
+# ---------------------------------------------------------------------------
+# Development notes - kept locally, never published
+#
+# Design records, pitfall lists and the agent instructions are working material
+# from development. They stay on disk for reference but are not part of the mod,
+# so they do not belong in the repository.
+# ---------------------------------------------------------------------------
+/docs/
+/AGENTS.md
