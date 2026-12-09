@@ -27,11 +27,13 @@ import dev.skypocket.skyblock.PlayerStatsTracker;
 import dev.skypocket.skyblock.ItemPickupTracker;
 import dev.skypocket.skyblock.SkillDisplayTracker;
 import dev.skypocket.skyblock.SlayerNametagTracker;
+import dev.skypocket.skyblock.WolfSlayerHelper;
 import dev.skypocket.skyblock.SkyBlockNpcTracker;
 import dev.skypocket.skyblock.ThunderBottleTracker;
 import dev.skypocket.net.PingMonitor;
 import dev.skypocket.render.BlockOutlineRenderer;
 import dev.skypocket.render.SlayerNametagRenderer;
+import dev.skypocket.render.WolfSlayerMarkerRenderer;
 import dev.skypocket.render.ClickGuiFonts;
 import dev.skypocket.render.LivePostChain;
 import dev.skypocket.render.HitboxRenderer;
@@ -177,7 +179,10 @@ public final class SkyPocketMod implements ClientModInitializer {
         // than a packet handler: a stand's custom name can arrive a tick or two after the entity, and
         // a one-shot check at spawn time is how a boss ends up permanently unrecognised.
         ClientTickEvents.END_CLIENT_TICK.register(client -> SlayerNametagTracker.scan());
+        // Finds the Sven T5 summons and which of them the boss is riding; the marker renderer reads it.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> WolfSlayerHelper.scan());
         SlayerNametagRenderer.init();
+        WolfSlayerMarkerRenderer.init();
         // Most injections are require = 0 so a renamed target disables one feature instead of
         // stopping the game; this turns that silence into a startup log line.
         dev.skypocket.diagnostics.MixinTargetCheck.report();

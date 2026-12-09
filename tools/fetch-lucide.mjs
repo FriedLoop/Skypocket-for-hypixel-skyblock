@@ -35,6 +35,8 @@ const LUCIDE_VERSION = '1.81.0';
 const NAMES = [
   'settings', 'pickaxe', 'swords', 'fish', 'radar',
   'box', 'bell', 'move', 'monitor', 'layers',
+  // World-space marker set: drawn as a floating tag over an entity, not in the GUI panels.
+  'chevrons-down',
 ];
 
 async function main() {

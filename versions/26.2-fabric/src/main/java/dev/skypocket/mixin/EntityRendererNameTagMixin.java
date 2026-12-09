@@ -1,6 +1,7 @@
 package dev.skypocket.mixin;
 
 import dev.skypocket.skyblock.SlayerNametagTracker;
+import dev.skypocket.skyblock.WolfSlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;
@@ -45,6 +46,12 @@ public abstract class EntityRendererNameTagMixin {
             return;
         }
         if (SlayerNametagTracker.shouldHide(entity)) {
+            cir.setReturnValue(Component.empty());
+            return;
+        }
+        // A summon's label is its own armour stand, so hiding the wolf body alone left the name
+        // floating in mid-air. Both go together - see WolfSlayerHelper#shouldHideLabel.
+        if (WolfSlayerHelper.shouldHideLabel(entity)) {
             cir.setReturnValue(Component.empty());
         }
     }

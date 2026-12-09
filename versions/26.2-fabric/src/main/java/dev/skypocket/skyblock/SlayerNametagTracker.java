@@ -62,6 +62,7 @@ public final class SlayerNametagTracker {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("slayerNametag");
 
+
     /**
      * Boss names as they appear in the floating text.
      *
@@ -581,6 +582,8 @@ public final class SlayerNametagTracker {
     private static Entity attach(Entity stand) {
         return attach(stand, nameTextOf(stand), nameOn(stand));
     }
+
+
 
     /**
      * The boss a line names, or null when it names none.

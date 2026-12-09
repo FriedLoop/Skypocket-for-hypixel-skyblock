@@ -466,6 +466,26 @@ public final class Localization {
         EN.put("易伤颜色", "Vulnerable Colour");
         EN.put("减伤颜色", "Protection Colour");
         EN.put("阶段标记颜色", "Phase Marker Colour");
+        // Wolf slayer helper
+        EN.put("狼猎手帮手", "Wolf Slayer Helper");
+        EN.put("召唤物", "Summons");
+        EN.put("只对 Packmaster T5 生效；T1-T4 的召唤物结构不同",
+                "Packmaster T5 only; the T1-T4 summons are built differently");
+        EN.put("隐藏未被附身的召唤物", "Hide Unridden Summons");
+        EN.put("本体附身的那只保留，另外三只隐藏；本体不再附身时四只全隐藏",
+                "Keeps the summon the boss is riding and hides the other three; "
+                        + "hides all four once it stops riding");
+        EN.put("本体标记", "Boss Marker");
+        EN.put("在 boss 碰撞箱上方画一个箭头", "Draws a chevron above the boss's hitbox");
+        EN.put("显示标记", "Show Marker");
+        EN.put("穿透方块显示，本体被附身隐藏时也能看到位置",
+                "Drawn through blocks, so its position is still visible while the boss is hidden");
+        EN.put("高度偏移", "Height Offset");
+        EN.put("相对碰撞箱顶部，默认 +0.25 格",
+                "From the top of the hitbox; 0.25 by default");
+        EN.put("浮动幅度", "Bob Amount");
+        EN.put("上下浮动的高度，0 关闭", "How far it drifts up and down; 0 disables the motion");
+        EN.put("标记颜色", "Marker Colour");
         EN.put("仅猎手 T1-T5 的倒计时行有这一段",
                 "Only the Sven countdown line carries this segment");
         EN.put("手持钻头时显示燃料条，使用现有条形纹理",

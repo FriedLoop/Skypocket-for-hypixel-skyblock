@@ -95,6 +95,8 @@ const BLUR = 1.0;
  */
 const SMALL_EXPECTED = '480x160';
 const LARGE_EXPECTED = '1552x970';
+/** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
+const MARKER_EXPECTED = '120x120';
 
 /**
  * The small set: the footer settings button and the sidebar category rows.
@@ -196,6 +198,30 @@ const LARGE = {
   ],
 };
 
+
+/**
+ * World-space markers: the floating tag drawn over an entity in the game world.
+ *
+ * A third atlas rather than more cells in the existing ones, because the consumers have nothing in
+ * common. The GUI sets are looked up by enum ordinal and drawn through UiPainter at panel size; this
+ * one is sampled onto a quad in world space, at whatever size the player's settings and the distance
+ * say. Sharing a file would make every future GUI icon re-lay-out this one's UVs.
+ *
+ * `chevrons-down` is a downward chevron pair - it points at what it sits above, which is the whole
+ * job of the marker.
+ */
+const MARKER = {
+  // 112 = 28 x 4. World markers are drawn smaller than a 62px card icon but still benefit from an
+  // integer reduction, for the same nearest-neighbour reason as the other sets.
+  cell: 112,
+  oversample: 4,
+  columns: 1,
+  out: join(TEX_DIR, 'marker.png'),
+  icons: [
+    { name: 'chevronsDown', file: 'chevrons-down' },
+  ],
+};
+
 /** Recolours a Lucide SVG to solid white at the stroke width this set uses. */
 function prepare(svg) {
   return svg
@@ -288,7 +314,9 @@ async function build(sharp, set, label) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, png);
 
-  const expected = label === 'icons.png' ? SMALL_EXPECTED : LARGE_EXPECTED;
+  const expected = label === 'icons.png' ? SMALL_EXPECTED
+    : label === 'marker.png' ? MARKER_EXPECTED
+    : LARGE_EXPECTED;
   const actual = `${columns * paddedCell}x${rows * paddedCell}`;
   const sizeNote = actual === expected ? '' : `  <-- EXPECTED ${expected}`;
   console.log(`  ${label.padEnd(12)} ${icons.length} icons -> ${actual}${sizeNote}`);
@@ -352,6 +380,7 @@ async function main() {
   const sharp = sharpMod.default;
   await build(sharp, SMALL, 'icons.png');
   await build(sharp, LARGE, 'icons-large.png');
+  await build(sharp, MARKER, 'marker.png');
   writeJavaTable(LARGE);
   console.log(`\nwrote atlases to ${TEX_DIR}`);
 }

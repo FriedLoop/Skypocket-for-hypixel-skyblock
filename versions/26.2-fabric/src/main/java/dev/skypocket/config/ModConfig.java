@@ -476,6 +476,7 @@ public class ModConfig {
         dayCountBlock.sanitize();
         drillFuelBarBlock.sanitize();
         slayerNametagBlock.sanitize();
+        wolfSlayerHelperBlock.sanitize();
         fishingHotspotOverlayBlock.sanitize();
         fpsTpsPingBlock.sanitize();
         handItemBlock.sanitize();
@@ -518,6 +519,7 @@ public class ModConfig {
     public dev.skypocket.feature.config.DragonGlowConfig dragonGlowBlock = new dev.skypocket.feature.config.DragonGlowConfig();
     public dev.skypocket.feature.config.DrillFuelBarConfig drillFuelBarBlock = new dev.skypocket.feature.config.DrillFuelBarConfig();
     public dev.skypocket.feature.config.SlayerNametagConfig slayerNametagBlock = new dev.skypocket.feature.config.SlayerNametagConfig();
+    public dev.skypocket.feature.config.WolfSlayerHelperConfig wolfSlayerHelperBlock = new dev.skypocket.feature.config.WolfSlayerHelperConfig();
     public dev.skypocket.feature.config.FishingHotspotOverlayConfig fishingHotspotOverlayBlock = new dev.skypocket.feature.config.FishingHotspotOverlayConfig();
     public dev.skypocket.feature.config.FpsTpsPingConfig fpsTpsPingBlock = new dev.skypocket.feature.config.FpsTpsPingConfig();
     public dev.skypocket.feature.config.HandItemConfig handItemBlock = new dev.skypocket.feature.config.HandItemConfig();
