@@ -48,23 +48,39 @@ class WolfRidingOverlapTest {
     }
 
     /**
-     * The entry threshold is 0.70 - a near-exact stack, not merely "close".
+     * The entry threshold is 0.60 - well clear of "merely nearby", short of "exactly stacked".
      *
-     * <p>Measured on two 0.6-wide boxes: no offset is 100%, 0.08 blocks is 75%, a tenth 69%.
+     * <p>Measured on two 0.6-wide boxes: no offset is 100%, a tenth 69%, 0.13 blocks 61%, 0.14 59%,
+     * a fifth 44%. 0.60 therefore accepts up to about 0.135 blocks of drift.
      *
-     * <p>It is strict because several fights run at once: two entities merely standing near each other
-     * overlap by half, and accepting that let one player's boss be read as riding another player's wolf.
-     * It is not 0.75 because a wolf on the move slips past that, and the release path already tolerates
-     * that with its grace period - only entry needs to be exact.
+     * <p>Above 0.50 because several fights run at once: two entities merely standing near each other
+     * overlap by half. Below 0.70 because the boss settles onto its wolf over a moment rather than
+     * arriving exactly on it, and 0.70 rejected real riding in play.
      */
     @Test
-    void theEntryThresholdAcceptsATinyDrift() {
-        assertTrue(shareAtOffset(0.05) >= 0.70, "share=" + shareAtOffset(0.05));
+    void theEntryThresholdAcceptsTheDriftThatHappensInPlay() {
+        assertTrue(shareAtOffset(0.13) >= 0.60, "share=" + shareAtOffset(0.13));
+        assertTrue(shareAtOffset(0.14) < 0.60, "0.14 is the first offset that fails: " + shareAtOffset(0.14));
     }
 
     @Test
-    void aTenthOfABlockIsAlreadyBelowEntry() {
-        assertTrue(shareAtOffset(0.10) < 0.70, "share=" + shareAtOffset(0.10));
+    void aFifthOfABlockIsBelowEntry() {
+        assertTrue(shareAtOffset(0.20) < 0.60, "share=" + shareAtOffset(0.20));
+    }
+
+    /**
+     * The case the 0.50 floor was raised for: two mobs merely standing near each other share about half
+     * their volume, and that must not read as riding.
+     *
+     * <p>Asserted on the geometry rather than on the constants, so it keeps meaning something if the
+     * threshold moves again.
+     */
+    @Test
+    void incidentalOverlapStaysBelowEntry() {
+        // 0.18 blocks of offset is 49% here - roughly what two mobs standing beside each other share.
+        double incidental = shareAtOffset(0.18);
+        assertTrue(incidental > 0.35, "big enough to look like contact: " + incidental);
+        assertTrue(incidental < 0.60, "but below entry: " + incidental);
     }
 
     /**
@@ -75,11 +91,11 @@ class WolfRidingOverlapTest {
      */
     @Test
     void theHysteresisBandIsWideEnoughToMatter() {
-        double enter = 0.70;
+        double enter = 0.60;
         double exit = 0.35;
-        // Measured: 0.12 blocks off centre is 64%, 0.24 is 36% - both inside the band, so a wolf that
+        // Measured: 0.16 blocks off centre is 54%, 0.24 is 36% - both inside the band, so a wolf that
         // has drifted keeps its lock without the entry test being loosened to match.
-        for (double offset : new double[] {0.12, 0.16, 0.20, 0.24}) {
+        for (double offset : new double[] {0.16, 0.20, 0.22, 0.24}) {
             double inBand = shareAtOffset(offset);
             assertTrue(inBand > exit && inBand < enter,
                     "offset " + offset + " should sit inside the band, was " + inBand);

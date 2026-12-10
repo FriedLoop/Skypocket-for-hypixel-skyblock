@@ -93,16 +93,19 @@ public final class WolfSlayerHelper {
     /**
      * Overlap needed to conclude the boss is riding a summon, as a fraction of the smaller box.
      *
-     * <p>The boss walks onto the wolf it takes over, so the boxes end up almost coincident: for two
-     * 0.6-wide boxes, 0.08 blocks of offset still overlaps 75%, a tenth only 69%.
+     * <p>The boss walks onto the wolf it takes over, so the boxes end up nearly coincident: for two
+     * 0.6-wide boxes, a tenth of offset is 69%, 0.13 is 61%, a fifth 44%.
      *
-     * <p>0.70 rather than 0.50 for the benefit of the second boss. Several fights happen at once, and
-     * two entities merely standing near each other can overlap by half; requiring a near-exact stack is
-     * what keeps one player's boss from being read as riding another player's wolf. It is not 0.75
-     * because a moving wolf slips past that, and the release path already tolerates that with
-     * {@link #RIDING_GRACE_MS} - only the entry needs to be strict.
+     * <p>Above 0.50 because several fights happen at once: two entities merely standing near each
+     * other overlap by half, and accepting that let one player's boss be read as riding another
+     * player's wolf.
+     *
+     * <p>Below 0.70 because the pair is never quite still. The boss settles onto the wolf over a moment
+     * rather than arriving exactly on it, and a stopped-by-measurement threshold rejected real riding
+     * in play; 0.60 is what the two pressures leave room for. The release path tolerates the remainder
+     * with {@link #RIDING_GRACE_MS}, so only entry has to be this picky.
      */
-    private static final double RIDING_ENTER = 0.70;
+    private static final double RIDING_ENTER = 0.60;
 
     /**
      * Overlap below which riding is considered over.
