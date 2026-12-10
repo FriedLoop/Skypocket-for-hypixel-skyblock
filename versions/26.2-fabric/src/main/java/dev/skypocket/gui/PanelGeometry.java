@@ -52,6 +52,15 @@ public final class PanelGeometry {
     public static final int CARD_TITLE_Y = 32;
     /** Title width: up to the card's right padding. */
     public static final int CARD_TITLE_MAX_W = CARD_W - CARD_TITLE_X - CARD_PAD;
+    /**
+     * Lines a card title may wrap to before it is ellipsised.
+     *
+     * <p>Derived from the room between the title's top and the options button: {@code CARD_TITLE_Y}
+     * (32) to {@code CARD_BTN_Y} (92) fits three lines of 18 - the third ends at 86 - and a fourth
+     * would overlap the button. A long name wraps instead of truncating; only a name that needs more
+     * than this many lines falls back to an ellipsis.
+     */
+    public static final int CARD_TITLE_MAX_LINES = 3;
     public static final int CARD_BTN_X = CARD_PAD;
     public static final int CARD_BTN_Y = 92;
     public static final int CARD_BTN_W = CARD_W - CARD_PAD * 2;
@@ -132,6 +141,15 @@ public final class PanelGeometry {
      * largest an icon can be in this button while staying clear of the rounded corners.
      */
     public static final int FOOTER_GEAR_INSET = 6;
+    /**
+     * Gap between the HUD position button's edge and the icon inside it.
+     *
+     * <p>The same 6 as {@link #FOOTER_GEAR_INSET}, so the two footer buttons share an icon rhythm
+     * and the same 24px glyph size. The label sits {@link #FOOTER_BTN_ICON_GAP} to its right.
+     */
+    public static final int FOOTER_BTN_INSET = 6;
+    /** Gap between the HUD position button's icon and its label. */
+    public static final int FOOTER_BTN_ICON_GAP = 6;
     /** Gap between the two footer buttons. */
     public static final int FOOTER_BTN_GAP = 8;
     public static final int FOOTER_BTN_W =
