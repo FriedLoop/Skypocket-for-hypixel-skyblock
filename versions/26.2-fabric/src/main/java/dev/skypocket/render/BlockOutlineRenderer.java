@@ -26,6 +26,23 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BlockOutlineRenderer {
 
+    /**
+     * Whether vanilla has been allowed to submit the outline once since the client started.
+     *
+     * <p>Lunar Client keeps two fields that this feature can tear apart. Its
+     * {@code submitBlockOutline} hook stores the {@link BlockOutlineRenderState} every frame, but the
+     * matrix it uses later, {@code lunar$blockOutlineTransforms}, is only assigned from inside
+     * {@code submitHitOutline}. Cancelling vanilla on the very first aimed frame therefore leaves the
+     * state non-null while that matrix is still null, and Lunar's {@code beginPrepare} then calls
+     * {@code PoseStack.mulPose(null)} and crashes the render thread. Because the matrix is never
+     * written back to null, letting vanilla run one frame is enough to make the rest of the session
+     * safe - which is also why toggling this feature off and on again "fixes" it.
+     *
+     * <p>Deliberately not reset on config changes or dimension changes: the field it protects is a
+     * client-lifetime field on Lunar's side, so priming once is the correct granularity.
+     */
+    private static boolean vanillaPrimed;
+
     private BlockOutlineRenderer() {
     }
 
@@ -37,6 +54,24 @@ public final class BlockOutlineRenderer {
         ModConfig config = ConfigManager.get();
         if (!config.blockOutlineBlock.blockOutlineEnabled) {
             return true; // keep vanilla behaviour
+        }
+        // The event is injected at the head of {@code LevelRenderer.submitBlockOutline}, which vanilla
+        // calls from {@code submitFeatures} guarded only by its boolean argument - not by whether an
+        // outline exists. The mixin also passes {@code blockOutlineRenderState} through without a null
+        // check, so {@code outline} is null on every frame where no block is targeted: the vanilla
+        // method's own {@code ifnonnull} only runs after the injection point.
+        //
+        // That makes the null test here load-bearing. Priming on a null outline would spend the single
+        // priming frame on a frame that draws nothing, so Lunar's {@code submitHitOutline} would not
+        // run and its matrix would stay null for the first real outline - the crash would merely be
+        // postponed to whenever the player finally aims at a block. Priming therefore waits for a
+        // frame that actually has an outline to hand over.
+        if (!vanillaPrimed && outline != null) {
+            // First frame with a real outline: hand it to vanilla so Lunar's matrix gets initialised.
+            // Our own outline takes over from the next frame, which is imperceptible - the player has
+            // only just started looking at a block.
+            vanillaPrimed = true;
+            return true;
         }
 
         SubmitNodeCollector collector = context.submitNodeCollector();
