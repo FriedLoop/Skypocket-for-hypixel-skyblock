@@ -156,12 +156,18 @@ public final class WolfSlayerHelper {
             return;
         }
 
-        // A locked boss is kept only while its label is still around; the server removes the label
-        // when the fight ends, and without this the module would keep marking empty ground.
-        if (boss != null && (boss.isRemoved() || !boss.isAlive())) {
+        if (boss != null && isGone(boss)) {
             releaseBoss();
         }
-        if (boss != null && System.currentTimeMillis() - bossSeenAt > BOSS_TIMEOUT_MS) {
+
+        // The keepalive is refreshed only when the label is actually there this tick. Refreshing it
+        // whenever a boss is locked made the timeout unreachable: the boss entity outlives the fight,
+        // so the lock survived the death and the next boss - a cocoon respawn, say - was never picked
+        // up because there was nothing to discover it with.
+        boolean labelPresent = boss != null && hasBossLabel(level);
+        if (labelPresent) {
+            bossSeenAt = System.currentTimeMillis();
+        } else if (boss != null && System.currentTimeMillis() - bossSeenAt > BOSS_TIMEOUT_MS) {
             releaseBoss();
         }
 
@@ -173,9 +179,36 @@ public final class WolfSlayerHelper {
             return;
         }
 
-        bossSeenAt = System.currentTimeMillis();
         refreshSummons(level);
         updateRiding();
+    }
+
+    /**
+     * Whether a locked boss is no longer part of the fight.
+     *
+     * <p>Not {@code isAlive()}: that method is only {@code !isRemoved()}, so it says whether the entity
+     * still exists on this client and nothing about whether it is alive. A boss that has just been
+     * killed keeps its entity for a while - and a cocooned one stays for six seconds before respawning -
+     * so testing liveness that way left the lock pointing at the corpse and the replacement was never
+     * discovered.
+     */
+    private static boolean isGone(Entity entity) {
+        if (entity.isRemoved()) {
+            return true;
+        }
+        return entity instanceof LivingEntity living && living.getHealth() <= 0f;
+    }
+
+    /** Whether the locked boss's label is still being sent. */
+    private static boolean hasBossLabel(ClientLevel level) {
+        if (boss == null) {
+            return false;
+        }
+        AABB area = boss.getBoundingBox().inflate(SUMMON_REACH);
+        for (Entity entity : level.getEntities(boss, area, WolfSlayerHelper::isBossLabel)) {
+            return true;
+        }
+        return false;
     }
 
     /** Finds the boss once, by its label and then its coat. */
