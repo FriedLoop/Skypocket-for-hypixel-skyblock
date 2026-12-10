@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tracks the Packmaster T5 boss and works out which of its four summons it is riding.
+ * Tracks every Packmaster T5 boss in the area and works out which summon each is riding.
  *
  * <h2>The fight</h2>
  *
@@ -40,17 +40,33 @@ import java.util.Map;
  * Boss      minecraft:snowy
  * </pre>
  *
- * <p>Every other way of finding the boss is positional and therefore flickers. Matching a label to the
+ * <p>Every other way of finding a boss is positional and therefore flickers. Matching a label to the
  * nearest qualifying mob picked up whichever of them happened to be closest that tick, which marked
  * the wrong entities - including the label stand itself, which is a {@code LivingEntity} too. The coat
- * does not move, so the boss is found once and then only followed.
+ * does not move, so a boss is found once and then only followed.
  *
- * <h2>Everything is measured from the boss, not the player</h2>
+ * <h2>Several fights at once, without grouping them</h2>
+ *
+ * <p>Two players commonly fight a T5 at the same time, and an earlier version held a single boss
+ * pointer - whichever was found first took the module and the other player's summons were never hidden.
+ * So bosses are a list now.
+ *
+ * <p>What is <em>not</em> done is grouping: pairing each boss with its four wolves. That pairing is
+ * the unreliable part - the wolves move, and with several fights overlapping, a wolf can be assigned to
+ * the wrong one and then whole groups are handled incorrectly. Instead each summon is judged against
+ * the boss nearest to <em>it</em> when deciding whether it is ridden. A nearest-neighbour comparison
+ * cannot put a wolf in a fight it is not part of, and nothing has to be stored or kept in sync.
+ *
+ * <p>That does mean one boss can be marked against another player's wolf if they overlap almost
+ * exactly. The entry threshold is therefore strict ({@link #RIDING_ENTER}) - a near-exact stack, which
+ * only happens when the boss really did take that wolf over.
+ *
+ * <h2>Everything is measured from the bosses, not the player</h2>
  *
  * <p>An earlier version scanned around the player, so every query stopped working the moment the player
- * walked away from the fight - the summons stayed visible at range and hid again on approach. Once the
- * boss is known, all the boxes are taken from it; the player's position only ever matters for the
- * initial discovery.
+ * walked away from the fight - the summons stayed visible at range and hid again on approach. Once a
+ * boss is known, its boxes are taken from it; the player's position only ever matters for the initial
+ * discovery.
  */
 public final class WolfSlayerHelper {
 
@@ -78,10 +94,15 @@ public final class WolfSlayerHelper {
      * Overlap needed to conclude the boss is riding a summon, as a fraction of the smaller box.
      *
      * <p>The boss walks onto the wolf it takes over, so the boxes end up almost coincident: for two
-     * 0.6-wide boxes, half a block of offset still overlaps 69%, a quarter only 44%. Half was chosen
-     * after the fight showed the boss does not come to a stop exactly on top.
+     * 0.6-wide boxes, 0.08 blocks of offset still overlaps 75%, a tenth only 69%.
+     *
+     * <p>0.70 rather than 0.50 for the benefit of the second boss. Several fights happen at once, and
+     * two entities merely standing near each other can overlap by half; requiring a near-exact stack is
+     * what keeps one player's boss from being read as riding another player's wolf. It is not 0.75
+     * because a moving wolf slips past that, and the release path already tolerates that with
+     * {@link #RIDING_GRACE_MS} - only the entry needs to be strict.
      */
-    private static final double RIDING_ENTER = 0.50;
+    private static final double RIDING_ENTER = 0.70;
 
     /**
      * Overlap below which riding is considered over.
@@ -101,9 +122,6 @@ public final class WolfSlayerHelper {
      */
     private static final long RIDING_GRACE_MS = 1_500L;
 
-    /** When the ridden wolf last still overlapped the boss, in milliseconds. */
-    private static long riddenSeenAt;
-
     /** How far to look for a summon's body from its label. */
     private static final double BIND_REACH = 2.0;
 
@@ -116,12 +134,30 @@ public final class WolfSlayerHelper {
     /** How long to keep a boss after its label was last seen, in milliseconds. */
     private static final long BOSS_TIMEOUT_MS = 10_000L;
 
-    /** The boss being followed, or null. Persists across scans - it is not rebuilt each tick. */
-    private static Entity boss;
-    private static long bossSeenAt;
+    /**
+     * Every boss currently in the area.
+     *
+     * <p>A list, not a single pointer: two players commonly fight a T5 at the same time, and one
+     * pointer meant whichever boss was found first took the whole module - the other player's summons
+     * were never hidden. Nothing is grouped, because grouping needs a pairing between a boss and its
+     * wolves and that pairing is exactly what goes wrong when they stand close; each summon is instead
+     * judged against its nearest boss, which is a comparison that cannot assign it to the wrong fight.
+     */
+    private static final List<Wolf> bosses = new ArrayList<>(2);
 
-    /** The summon the boss is riding, or null in the final phase and between phases. */
-    private static Entity ridden;
+    /** When each boss's label was last seen, for the keepalive. Keyed by the wolf. */
+    private static final Map<Entity, Long> bossSeenAt = new HashMap<>(4);
+
+    /**
+     * The summon each boss is riding, keyed by that boss.
+     *
+     * <p>Per boss rather than global: the ridden wolf belongs to one fight, and asking globally which
+     * single wolf is ridden would hide every other fight's wolf as soon as one boss took one over.
+     */
+    private static final Map<Entity, Entity> riddenBy = new HashMap<>(4);
+
+    /** When each ridden wolf last still overlapped, for the grace period. */
+    private static final Map<Entity, Long> riddenSeenAt = new HashMap<>(4);
 
     /** The four summons around the boss, refreshed each scan. */
     private static final List<Entity> summons = new ArrayList<>(4);
@@ -142,6 +178,7 @@ public final class WolfSlayerHelper {
     }
 
     /** Scans once per client tick. */
+    /** Scans once per client tick. */
     public static void scan() {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -156,31 +193,77 @@ public final class WolfSlayerHelper {
             return;
         }
 
-        if (boss != null && isGone(boss)) {
-            releaseBoss();
+        dropDeadBosses();
+        if (mc.player != null) {
+            discoverBosses(level, mc.player);
         }
+        keepalive(level);
 
-        // The keepalive is refreshed only when the label is actually there this tick. Refreshing it
-        // whenever a boss is locked made the timeout unreachable: the boss entity outlives the fight,
-        // so the lock survived the death and the next boss - a cocoon respawn, say - was never picked
-        // up because there was nothing to discover it with.
-        boolean labelPresent = boss != null && hasBossLabel(level);
-        if (labelPresent) {
-            bossSeenAt = System.currentTimeMillis();
-        } else if (boss != null && System.currentTimeMillis() - bossSeenAt > BOSS_TIMEOUT_MS) {
-            releaseBoss();
-        }
-
-        if (boss == null && mc.player != null) {
-            tryDiscoverBoss(level, mc.player);
-        }
-        if (boss == null) {
+        if (bosses.isEmpty()) {
             clearSummons();
             return;
         }
-
         refreshSummons(level);
         updateRiding();
+    }
+
+    /** Forgets any boss that has left the fight. */
+    private static void dropDeadBosses() {
+        bosses.removeIf(boss -> {
+            boolean gone = isGone(boss);
+            if (gone) {
+                bossSeenAt.remove(boss);
+                riddenBy.remove(boss);
+                riddenSeenAt.remove(boss);
+            }
+            return gone;
+        });
+    }
+
+    /**
+     * Re-locks every boss whose label is around.
+     *
+     * <p>Re-run every tick rather than once: a boss that was killed comes back - a cocooned one six
+     * seconds later, in the same place - and the replacement is a different entity. Refreshing the list
+     * from what is actually present means such a boss returns without any special handling.
+     */
+    private static void discoverBosses(ClientLevel level, Entity player) {
+        AABB area = player.getBoundingBox().inflate(DISCOVERY_REACH);
+        List<Wolf> found = new ArrayList<>(2);
+        for (Entity label : level.getEntities(player, area, WolfSlayerHelper::isBossLabel)) {
+            Wolf boss = bossNear(level, label);
+            if (boss != null && !found.contains(boss)) {
+                found.add(boss);
+            }
+        }
+        for (Wolf boss : found) {
+            if (!bosses.contains(boss)) {
+                LOGGER.info("boss locked: id={} variant={}", boss.getId(), BOSS_VARIANT);
+            }
+            if (!bossSeenAt.containsKey(boss)) {
+                bossSeenAt.put(boss, System.currentTimeMillis());
+            }
+        }
+        bosses.clear();
+        bosses.addAll(found);
+    }
+
+    /** Refreshes the keepalive for bosses whose label is still being sent, and drops the rest. */
+    private static void keepalive(ClientLevel level) {
+        long now = System.currentTimeMillis();
+        for (Wolf boss : new ArrayList<>(bosses)) {
+            if (hasBossLabelNear(level, boss)) {
+                bossSeenAt.put(boss, now);
+                continue;
+            }
+            Long seen = bossSeenAt.get(boss);
+            if (seen == null || now - seen > BOSS_TIMEOUT_MS) {
+                bosses.remove(boss);
+                bossSeenAt.remove(boss);
+                riddenBy.remove(boss);
+                riddenSeenAt.remove(boss);
+            }
+        }
     }
 
     /**
@@ -199,30 +282,13 @@ public final class WolfSlayerHelper {
         return entity instanceof LivingEntity living && living.getHealth() <= 0f;
     }
 
-    /** Whether the locked boss's label is still being sent. */
-    private static boolean hasBossLabel(ClientLevel level) {
-        if (boss == null) {
-            return false;
-        }
+    /** Whether a boss's own label is still within reach of it. */
+    private static boolean hasBossLabelNear(ClientLevel level, Entity boss) {
         AABB area = boss.getBoundingBox().inflate(SUMMON_REACH);
         for (Entity entity : level.getEntities(boss, area, WolfSlayerHelper::isBossLabel)) {
             return true;
         }
         return false;
-    }
-
-    /** Finds the boss once, by its label and then its coat. */
-    private static void tryDiscoverBoss(ClientLevel level, Entity player) {
-        AABB area = player.getBoundingBox().inflate(DISCOVERY_REACH);
-        for (Entity entity : level.getEntities(player, area, WolfSlayerHelper::isBossLabel)) {
-            Wolf found = bossNear(level, entity);
-            if (found != null) {
-                boss = found;
-                bossSeenAt = System.currentTimeMillis();
-                LOGGER.info("boss locked: id={} variant={}", found.getId(), BOSS_VARIANT);
-                return;
-            }
-        }
     }
 
     /** The snowy-coated wolf nearest a boss label, or null. */
@@ -246,19 +312,26 @@ public final class WolfSlayerHelper {
         return best;
     }
 
-    /** Rebuilds the summon list around the locked boss. */
+    /**
+     * Rebuilds the summon list around every boss.
+     *
+     * <p>One flat list rather than a list per boss: a summon is judged against its nearest boss when
+     * deciding whether it is ridden, so nothing here has to decide which fight it belongs to - that
+     * decision is made per comparison instead, where it cannot be wrong for longer than a tick.
+     */
     private static void refreshSummons(ClientLevel level) {
         summons.clear();
         summonLabels.clear();
         summonOwnerStands.clear();
-        AABB area = boss.getBoundingBox().inflate(SUMMON_REACH);
-        for (Entity entity : level.getEntities(boss, area, WolfSlayerHelper::isSummonLabel)) {
-            Entity body = bind(entity);
-            if (body instanceof Wolf && !summons.contains(body)) {
+        for (Wolf boss : bosses) {
+            AABB area = boss.getBoundingBox().inflate(SUMMON_REACH);
+            for (Entity entity : level.getEntities(boss, area, WolfSlayerHelper::isSummonLabel)) {
+                Entity body = bind(entity);
+                if (!(body instanceof Wolf) || summons.contains(body)) {
+                    continue;
+                }
                 summons.add(body);
                 summonLabels.put(body, entity);
-                // The owner stand sits directly above the name stand; collect it now so it can be
-                // hidden alongside without a second lookup in the render hook.
                 Entity owner = ownerStandAbove(level, entity);
                 if (owner != null) {
                     summonOwnerStands.add(owner);
@@ -283,44 +356,65 @@ public final class WolfSlayerHelper {
     }
 
     /**
-     * Decides whether the boss is riding a summon.
+     * Decides, per boss, which summon it is riding.
      *
-     * <p>Hysteresis, not a single threshold: entering uses {@link #RIDING_ENTER} and leaving
-     * {@link #RIDING_EXIT}, so a boss sitting near the boundary does not start and stop riding between
-     * ticks. A lock is also released when the ridden wolf's health reaches zero - that is how the fight
-     * ends each phase, and the wolf stays in the world afterwards.
+     * <p>Each summon is only ever compared against the boss nearest to it. That is the whole reason
+     * nothing is grouped: with several fights at once, "is any boss overlapping this wolf" lets one
+     * player's boss vouch for another player's wolf, while asking only its nearest boss does not - and
+     * a nearest-neighbour comparison cannot assign a wolf to a fight it is not part of.
+     *
+     * <p>Hysteresis and the grace period work as before, but per boss: entering uses
+     * {@link #RIDING_ENTER}, leaving {@link #RIDING_EXIT}, and a lock survives
+     * {@link #RIDING_GRACE_MS} of lost overlap so a wolf running past the boss is not dropped.
      */
     private static void updateRiding() {
-        if (ridden != null) {
-            // Out of the list or dead: the fight has moved on, release at once.
-            if (!summons.contains(ridden) || healthOf(ridden) <= 0f) {
-                ridden = null;
-                return;
+        long now = System.currentTimeMillis();
+        for (Wolf boss : bosses) {
+            Entity current = riddenBy.get(boss);
+            if (current != null) {
+                if (!summons.contains(current) || healthOf(current) <= 0f) {
+                    riddenBy.remove(boss);
+                } else if (overlaps(boss, current) >= RIDING_EXIT) {
+                    riddenSeenAt.put(boss, now);
+                } else {
+                    Long seen = riddenSeenAt.get(boss);
+                    if (seen == null || now - seen > RIDING_GRACE_MS) {
+                        riddenBy.remove(boss);
+                    }
+                }
+                continue;
             }
-            if (overlaps(boss, ridden) >= RIDING_EXIT) {
-                riddenSeenAt = System.currentTimeMillis();
-                return;
+            Entity best = null;
+            double bestShare = 0.0;
+            for (Entity summon : summons) {
+                if (nearestBoss(summon) != boss) {
+                    continue;      // belongs to another fight
+                }
+                double share = overlaps(boss, summon);
+                if (share >= RIDING_ENTER && share > bestShare) {
+                    bestShare = share;
+                    best = summon;
+                }
             }
-            // No longer overlapping, but the wolf may just be moving fast: give it a moment before
-            // concluding the boss stepped out.
-            if (System.currentTimeMillis() - riddenSeenAt < RIDING_GRACE_MS) {
-                return;
+            if (best != null) {
+                riddenBy.put(boss, best);
+                riddenSeenAt.put(boss, now);
             }
-            ridden = null;
         }
-        Entity best = null;
-        double bestOverlap = 0.0;
-        for (Entity summon : summons) {
-            double share = overlaps(boss, summon);
-            if (share >= RIDING_ENTER && share > bestOverlap) {
-                bestOverlap = share;
-                best = summon;
+    }
+
+    /** The boss nearest a summon, or null when there are none. */
+    private static Wolf nearestBoss(Entity summon) {
+        Wolf best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Wolf boss : bosses) {
+            double distance = boss.distanceToSqr(summon);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = boss;
             }
         }
-        ridden = best;
-        if (best != null) {
-            riddenSeenAt = System.currentTimeMillis();
-        }
+        return best;
     }
 
     /**
@@ -452,7 +546,7 @@ public final class WolfSlayerHelper {
      * <p>The boss is never hidden: it is the thing being marked.
      */
     public static boolean shouldHide(Entity entity) {
-        if (entity == null || boss == null) {
+        if (entity == null || bosses.isEmpty() || !summons.contains(entity)) {
             return false;
         }
         ModConfig cfg = ConfigManager.get();
@@ -460,13 +554,13 @@ public final class WolfSlayerHelper {
                 || !cfg.wolfSlayerHelperBlock.wolfHelperHideSummons) {
             return false;
         }
-        if (entity == boss) {
+        // The boss is never hidden - it is the thing being followed, and a marker is drawn on it.
+        if (bosses.contains(entity)) {
             return false;
         }
-        if (!summons.contains(entity)) {
-            return false;
-        }
-        return ridden == null || entity != ridden;
+        // Hidden unless some boss is riding it. Checked against the ridden map rather than a single
+        // value: with several fights each boss rides its own wolf, and those all have to stay visible.
+        return !riddenBy.containsValue(entity);
     }
 
     /**
@@ -486,29 +580,30 @@ public final class WolfSlayerHelper {
             return false;
         }
         // An owner line is shared by every summon of the fight, so it cannot say which wolf it belongs
-        // to - it is hidden while any summon is, and shown only when all four are, which is the phase
-        // where the boss fights alone.
+        // to - it is hidden while any summon is, and shown only when all are visible.
         if (summonOwnerStands.contains(entity)) {
-            return ridden != null || summons.size() > 1;
+            return !riddenBy.isEmpty() || summons.size() > 1;
         }
         for (Map.Entry<Entity, Entity> entry : summonLabels.entrySet()) {
             if (entry.getValue() != entity) {
                 continue;
             }
-            return ridden == null || entry.getKey() != ridden;
+            return !riddenBy.containsValue(entry.getKey());
         }
         return false;
     }
 
     /** The bosses this module is tracking, for the marker renderer. */
-    public static List<Entity> bosses() {
-        return boss == null ? List.of() : List.of(boss);
+    public static List<Entity> markedBosses() {
+        return bosses.isEmpty() ? List.of() : new ArrayList<>(bosses);
     }
 
     /** Clears the locked boss and everything derived from it. */
     private static void releaseBoss() {
-        boss = null;
-        ridden = null;
+        bosses.clear();
+        bossSeenAt.clear();
+        riddenBy.clear();
+        riddenSeenAt.clear();
         clearSummons();
     }
 
@@ -516,7 +611,8 @@ public final class WolfSlayerHelper {
         summons.clear();
         summonLabels.clear();
         summonOwnerStands.clear();
-        ridden = null;
+        riddenBy.clear();
+        riddenSeenAt.clear();
     }
 
     /** Clears all state. */

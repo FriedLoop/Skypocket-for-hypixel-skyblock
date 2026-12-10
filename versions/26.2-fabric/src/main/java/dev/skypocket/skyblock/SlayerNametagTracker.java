@@ -663,7 +663,16 @@ public final class SlayerNametagTracker {
                 if (!isBossCandidate(candidate) || !matchesBossType(candidate, bossName)) {
                     continue;
                 }
-                float delta = Math.abs(((LivingEntity) candidate).getHealth() - printed);
+                float health = ((LivingEntity) candidate).getHealth();
+                float delta = Math.abs(health - printed);
+                // For Sven the closest candidate is not automatically the right one: boss and summons
+                // are all wolves, and the boss may sit further from the label than a wolf does. A
+                // candidate whose pool is far off is rejected outright rather than merely losing the
+                // comparison - with the boss at 42M and a summon at 8M, "closest" would still have been
+                // the summon if it happened to be the only one in range.
+                if (isSven(bossName) && printed > 0f && delta / printed > SVEN_HEALTH_TOLERANCE) {
+                    continue;
+                }
                 if (delta < bestDelta) {
                     bestDelta = delta;
                     best = candidate;
@@ -736,12 +745,72 @@ public final class SlayerNametagTracker {
             case "Revenant Horror" -> entity instanceof net.minecraft.world.entity.monster.zombie.Zombie;
             case "Tarantula Broodfather", "Conjoined Brood" ->
                     entity instanceof net.minecraft.world.entity.monster.spider.Spider;
-            case "Sven Packmaster", "Packmaster Soul" ->
-                    entity instanceof net.minecraft.world.entity.animal.wolf.Wolf;
+            case "Sven Packmaster", "Packmaster Soul" -> isSvenBoss(entity);
             case "Voidgloom Seraph" -> entity instanceof net.minecraft.world.entity.monster.EnderMan;
             case "Inferno Demonlord" -> entity instanceof net.minecraft.world.entity.monster.Blaze;
             default -> false;
         };
+    }
+
+    /** Whether a boss name belongs to the Sven fight, where boss and summons share an entity type. */
+    private static boolean isSven(String bossName) {
+        return "Sven Packmaster".equals(bossName) || "Packmaster Soul".equals(bossName);
+    }
+
+    /**
+     * The coat a Packmaster T5 boss wears, and the four its summons wear.
+     *
+     * <p>The Sven fight is the one where the entity type alone is not enough: the boss and its four
+     * wolves are all plain wolves, and up to five of them stand within a block of each other. Taking
+     * any {@code Wolf} as a candidate let the health comparison pick a summon - every summon has 8M and
+     * some of them sit closer to the label than the boss does - so the card showed a wolf's health
+     * instead of the boss's. The coats are what separates them.
+     */
+    private static final String SVEN_BOSS_VARIANT = "minecraft:snowy";
+
+    /** The summon coats. Any wolf wearing one of these is never the boss. */
+    private static final java.util.Set<String> SVEN_SUMMON_VARIANTS = java.util.Set.of(
+            "minecraft:striped", "minecraft:rusty", "minecraft:spotted", "minecraft:black");
+
+    /**
+     * How far a candidate's health may sit from the printed pool before it is rejected, as a fraction.
+     *
+     * <p>Only applied to Sven, where the boss and its summons share an entity type and a wrong pick is
+     * otherwise indistinguishable. A boss at 42M and a summon at 8M are far apart, so this rejects the
+     * mistaken candidate outright rather than merely preferring the better one.
+     */
+    private static final float SVEN_HEALTH_TOLERANCE = 0.30f;
+
+    /**
+     * Whether an entity is a Sven boss rather than one of its summons.
+     *
+     * <p>The snowy coat is the boss's; the four summons wear the other coats. Checked by coat rather
+     * than by exclusion - a wolf with an unrecognised coat is not accepted either, because being wrong
+     * here is worse than drawing no card.
+     */
+    private static boolean isSvenBoss(Entity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf)) {
+            return false;
+        }
+        return SVEN_BOSS_VARIANT.equals(wolfVariantOf(wolf));
+    }
+
+    /** A wolf's variant as a registry key, or null when it cannot be read. */
+    private static String wolfVariantOf(net.minecraft.world.entity.animal.wolf.Wolf wolf) {
+        try {
+            net.minecraft.core.Holder<net.minecraft.world.entity.animal.wolf.WolfVariant> holder =
+                    ((dev.skypocket.mixin.WolfVariantAccessor) wolf).sky$getVariant();
+            ClientLevel level = Minecraft.getInstance().level;
+            if (holder == null || level == null) {
+                return null;
+            }
+            net.minecraft.resources.Identifier key = level.registryAccess()
+                    .lookupOrThrow(net.minecraft.core.registries.Registries.WOLF_VARIANT)
+                    .getKey(holder.value());
+            return key == null ? null : key.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Every candidate in range that is both a boss-shaped mob and of this boss's entity type. */

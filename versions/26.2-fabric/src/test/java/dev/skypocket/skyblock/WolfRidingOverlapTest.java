@@ -48,20 +48,23 @@ class WolfRidingOverlapTest {
     }
 
     /**
-     * The threshold is half, not three quarters.
+     * The entry threshold is 0.70 - a near-exact stack, not merely "close".
      *
-     * <p>Measured on two 0.6-wide boxes: no offset is 100%, a tenth of a block is 69%, a fifth is 44%.
-     * The boss walks onto its wolf rather than appearing exactly on it, so a threshold that only
-     * accepts a near-exact stack rejected the real thing.
+     * <p>Measured on two 0.6-wide boxes: no offset is 100%, 0.08 blocks is 75%, a tenth 69%.
+     *
+     * <p>It is strict because several fights run at once: two entities merely standing near each other
+     * overlap by half, and accepting that let one player's boss be read as riding another player's wolf.
+     * It is not 0.75 because a wolf on the move slips past that, and the release path already tolerates
+     * that with its grace period - only entry needs to be exact.
      */
     @Test
-    void halfAThresholdAcceptsATenthOfABlockOfDrift() {
-        assertTrue(shareAtOffset(0.10) >= 0.50, "share=" + shareAtOffset(0.10));
+    void theEntryThresholdAcceptsATinyDrift() {
+        assertTrue(shareAtOffset(0.05) >= 0.70, "share=" + shareAtOffset(0.05));
     }
 
     @Test
-    void aFifthOfABlockIsAlreadyTooFar() {
-        assertTrue(shareAtOffset(0.20) < 0.50, "share=" + shareAtOffset(0.20));
+    void aTenthOfABlockIsAlreadyBelowEntry() {
+        assertTrue(shareAtOffset(0.10) < 0.70, "share=" + shareAtOffset(0.10));
     }
 
     /**
@@ -72,11 +75,11 @@ class WolfRidingOverlapTest {
      */
     @Test
     void theHysteresisBandIsWideEnoughToMatter() {
-        double enter = 0.50;
+        double enter = 0.70;
         double exit = 0.35;
-        // Measured: 0.18 blocks off centre is 49%, 0.24 is 36% - both inside the band, so the exit
-        // threshold is reachable without the entry one being.
-        for (double offset : new double[] {0.18, 0.20, 0.22, 0.24}) {
+        // Measured: 0.12 blocks off centre is 64%, 0.24 is 36% - both inside the band, so a wolf that
+        // has drifted keeps its lock without the entry test being loosened to match.
+        for (double offset : new double[] {0.12, 0.16, 0.20, 0.24}) {
             double inBand = shareAtOffset(offset);
             assertTrue(inBand > exit && inBand < enter,
                     "offset " + offset + " should sit inside the band, was " + inBand);

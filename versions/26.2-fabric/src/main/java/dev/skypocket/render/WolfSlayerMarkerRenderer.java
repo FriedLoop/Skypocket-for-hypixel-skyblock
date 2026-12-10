@@ -73,7 +73,7 @@ public final class WolfSlayerMarkerRenderer {
         if (mc.level == null) {
             return;
         }
-        List<Entity> bosses = WolfSlayerHelper.bosses();
+        List<Entity> bosses = WolfSlayerHelper.markedBosses();
         if (bosses.isEmpty()) {
             return;
         }
