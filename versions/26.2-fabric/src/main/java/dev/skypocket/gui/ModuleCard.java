@@ -7,11 +7,14 @@ import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.mc.McUiPainter;
+import dev.skypocket.ui.TextWrap;
 import dev.skypocket.ui.widget.Control;
 import dev.skypocket.ui.widget.WidgetPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+
+import java.util.List;
 
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_W;
@@ -23,6 +26,7 @@ import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_X;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_Y;
+import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_LINES;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_X;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_Y;
@@ -135,9 +139,14 @@ final class ModuleCard extends Control {
         float titleMax = feature.skyBlockOnly()
                 ? markerX - (bounds().x() + CARD_TITLE_X) - 3f
                 : CARD_TITLE_MAX_W;
-        painter.text(fitTitle(feature.name(), titleMax),
-                bounds().x() + CARD_TITLE_X, bounds().y() + CARD_TITLE_Y,
-                ClickGuiStyle.text());
+        // Wrapped rather than truncated: a title that does not fit the column continues on the next
+        // line, so the reader still sees the whole name. See wrapTitle for the budget and the split
+        // rules.
+        float titleY = bounds().y() + CARD_TITLE_Y;
+        for (String line : wrapTitle(feature.name(), titleMax)) {
+            painter.text(line, bounds().x() + CARD_TITLE_X, titleY, ClickGuiStyle.text());
+            titleY += painter.lineHeight();
+        }
         if (feature.skyBlockOnly()) {
             Identifier marker = ModuleIcon.marker();
             if (!Minecraft.getInstance().getResourceManager().getResourceStack(marker).isEmpty()) {
@@ -176,15 +185,21 @@ final class ModuleCard extends Control {
                 stY + 7f, feature.isEnabled() ? ClickGuiStyle.text() : ClickGuiStyle.textMuted());
     }
 
-    private static String fitTitle(String text, float maxWidth) {
-        if (ClickGuiFonts.width(text) <= maxWidth) {
-            return text;
-        }
-        String ellipsis = "...";
-        int end = text.length();
-        while (end > 1 && ClickGuiFonts.width(text.substring(0, end) + ellipsis) > maxWidth) {
-            end--;
-        }
-        return text.substring(0, end) + ellipsis;
+    /**
+     * The card's title, wrapped to the space the card actually has.
+     *
+     * <p>This replaced an ellipsis truncation. Truncation made a long name indistinguishable from a
+     * short one - "Bottomless Cylinder (Side)" and "Bottomless Cylinder (Sid..." are the same string to
+     * a reader - and the card has the vertical room for it: the title column runs from
+     * {@code CARD_TITLE_Y} (32) to the options button at {@code CARD_BTN_Y} (92), which at
+     * {@link dev.skypocket.render.ClickGuiFonts#lineHeight()} = 18 is three lines that clear the button
+     * (the third ends at 86). The longest shipped name needs three, so that is the budget
+     * ({@link PanelGeometry#CARD_TITLE_MAX_LINES}) and only a longer name falls back to an ellipsis.
+     *
+     * <p>The break rules live in {@link TextWrap}, which is pure string arithmetic and therefore
+     * testable; this method only supplies the font's width function and the budget.
+     */
+    private static List<String> wrapTitle(String text, float maxWidth) {
+        return TextWrap.wrap(text, maxWidth, ClickGuiFonts::width, CARD_TITLE_MAX_LINES);
     }
 }
