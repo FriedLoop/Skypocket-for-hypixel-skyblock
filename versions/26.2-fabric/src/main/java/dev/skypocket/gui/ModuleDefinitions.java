@@ -48,7 +48,7 @@ final class ModuleDefinitions {
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.MiningBreakPredictFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.CommissionsFeature());
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.PostProcessFeature());
-        dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.HandItemFeature());
+        dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.ItemModelFeature());
         // Phase 2: these two also own a HUD element, so their HudSpec replaces the editor's
         // hand-written entry for that target.
         dev.skypocket.feature.ModuleAdapter.register(new dev.skypocket.feature.modules.ClockFeature());

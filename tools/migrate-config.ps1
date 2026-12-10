@@ -3024,6 +3024,145 @@ $steps = @(
             return $touched
         }
     }
+    # handItemBlock -> itemModelBlock, and every handItem* field -> itemModel*.
+    #
+    # The block was named after the module's old id and its display name; both are now Item
+    # Model, so the field names described a feature that no longer exists under that name.
+    # `swingIgnoreHaste` and `swingSpeed` keep their names: the block name already says whose
+    # they are, and they never carried the stale prefix.
+    #
+    # Written as one step rather than a rename plus ten field steps because the block key and
+    # the fields inside it move together - a half-applied version would leave the block under
+    # one name with fields under the other, which is exactly the state this is leaving.
+    @{
+        Name = 'handItemBlock -> itemModelBlock'
+        Apply = {
+            param($json)
+            $touched = $false
+            $old = $null
+            if ($json.PSObject.Properties.Name -contains 'handItemBlock') {
+                $old = $json.handItemBlock
+                $touched = $true
+            }
+            # A file already migrated, or one written by a build that only had the flat fields.
+            # The flat case is handled by the older 'hand_item -> handItemBlock' step, which
+            # runs first and leaves the values under handItemBlock for this step to pick up.
+            if ($json.PSObject.Properties.Name -contains 'itemModelBlock') {
+                $block = $json.itemModelBlock
+            } else {
+                $block = [PSCustomObject]@{}
+                $json | Add-Member -NotePropertyName 'itemModelBlock' -NotePropertyValue $block
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemDisableReequip') {
+                $value = $old.handItemDisableReequip
+                if ($block.PSObject.Properties.Name -contains 'itemModelDisableReequip') {
+                    $block.itemModelDisableReequip = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelDisableReequip' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemDisableSwing') {
+                $value = $old.handItemDisableSwing
+                if ($block.PSObject.Properties.Name -contains 'itemModelDisableSwing') {
+                    $block.itemModelDisableSwing = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelDisableSwing' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemEnabled') {
+                $value = $old.handItemEnabled
+                if ($block.PSObject.Properties.Name -contains 'itemModelEnabled') {
+                    $block.itemModelEnabled = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelEnabled' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemOffsetX') {
+                $value = $old.handItemOffsetX
+                if ($block.PSObject.Properties.Name -contains 'itemModelOffsetX') {
+                    $block.itemModelOffsetX = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelOffsetX' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemOffsetY') {
+                $value = $old.handItemOffsetY
+                if ($block.PSObject.Properties.Name -contains 'itemModelOffsetY') {
+                    $block.itemModelOffsetY = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelOffsetY' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemOffsetZ') {
+                $value = $old.handItemOffsetZ
+                if ($block.PSObject.Properties.Name -contains 'itemModelOffsetZ') {
+                    $block.itemModelOffsetZ = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelOffsetZ' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemRotateX') {
+                $value = $old.handItemRotateX
+                if ($block.PSObject.Properties.Name -contains 'itemModelRotateX') {
+                    $block.itemModelRotateX = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelRotateX' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemRotateY') {
+                $value = $old.handItemRotateY
+                if ($block.PSObject.Properties.Name -contains 'itemModelRotateY') {
+                    $block.itemModelRotateY = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelRotateY' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemRotateZ') {
+                $value = $old.handItemRotateZ
+                if ($block.PSObject.Properties.Name -contains 'itemModelRotateZ') {
+                    $block.itemModelRotateZ = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelRotateZ' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            if ($null -ne $old -and $old.PSObject.Properties.Name -contains 'handItemScale') {
+                $value = $old.handItemScale
+                if ($block.PSObject.Properties.Name -contains 'itemModelScale') {
+                    $block.itemModelScale = $value
+                } else {
+                    $block | Add-Member -NotePropertyName 'itemModelScale' -NotePropertyValue $value
+                }
+                $touched = $true
+            }
+            # These two never carried the stale prefix, so they are copied under their own names.
+            # They still have to be copied: the old block is removed whole, and a field left behind
+            # would be dropped along with it.
+            foreach ($keep in @('swingIgnoreHaste', 'swingSpeed')) {
+                if ($null -ne $old -and $old.PSObject.Properties.Name -contains $keep) {
+                    $value = $old.$keep
+                    if ($block.PSObject.Properties.Name -contains $keep) {
+                        $block.$keep = $value
+                    } else {
+                        $block | Add-Member -NotePropertyName $keep -NotePropertyValue $value
+                    }
+                    $touched = $true
+                }
+            }
+            if ($null -ne $old) {
+                $json.PSObject.Properties.Remove('handItemBlock')
+            }
+            return $touched
+        }
+    }
 # <<generated by apply-config-blocks.ps1>>
 )
 

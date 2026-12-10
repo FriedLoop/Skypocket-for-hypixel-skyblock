@@ -479,7 +479,7 @@ public class ModConfig {
         wolfSlayerHelperBlock.sanitize();
         fishingHotspotOverlayBlock.sanitize();
         fpsTpsPingBlock.sanitize();
-        handItemBlock.sanitize();
+        itemModelBlock.sanitize();
         heldItemNameBlock.sanitize();
         hideGrassBlock.sanitize();
         hidePlayersBlock.sanitize();
@@ -522,7 +522,7 @@ public class ModConfig {
     public dev.skypocket.feature.config.WolfSlayerHelperConfig wolfSlayerHelperBlock = new dev.skypocket.feature.config.WolfSlayerHelperConfig();
     public dev.skypocket.feature.config.FishingHotspotOverlayConfig fishingHotspotOverlayBlock = new dev.skypocket.feature.config.FishingHotspotOverlayConfig();
     public dev.skypocket.feature.config.FpsTpsPingConfig fpsTpsPingBlock = new dev.skypocket.feature.config.FpsTpsPingConfig();
-    public dev.skypocket.feature.config.HandItemConfig handItemBlock = new dev.skypocket.feature.config.HandItemConfig();
+    public dev.skypocket.feature.config.ItemModelConfig itemModelBlock = new dev.skypocket.feature.config.ItemModelConfig();
     public dev.skypocket.feature.config.HeldItemNameConfig heldItemNameBlock = new dev.skypocket.feature.config.HeldItemNameConfig();
     public dev.skypocket.feature.config.HideOtherPlayersPresentsConfig hideOtherPlayersPresentsBlock = new dev.skypocket.feature.config.HideOtherPlayersPresentsConfig();
     public dev.skypocket.feature.config.HidePlayersConfig hidePlayersBlock = new dev.skypocket.feature.config.HidePlayersConfig();

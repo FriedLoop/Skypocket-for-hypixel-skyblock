@@ -33,7 +33,7 @@ public abstract class ItemInHandRendererMixin {
     @Inject(method = "swingArm", at = @At("HEAD"), cancellable = true, require = 0)
     private void sky$removeSwingThrust(float attack, PoseStack poseStack, int invert, HumanoidArm arm, CallbackInfo ci) {
         ModConfig config = ConfigManager.get();
-        if (!config.handItemBlock.handItemEnabled || !config.handItemBlock.handItemDisableSwing) {
+        if (!config.itemModelBlock.itemModelEnabled || !config.itemModelBlock.itemModelDisableSwing) {
             return;
         }
         ci.cancel();
@@ -60,23 +60,23 @@ public abstract class ItemInHandRendererMixin {
      * <p>Vanilla {@code applyItemArmTransform} translates Y by {@code -0.52 +
      * inverseArmHeight * -0.6}; the {@code inverseArmHeight} term is the item-switch
      * "reequip" bob ({@code mainHandHeight}/{@code offHandHeight}). Cancelling it is
-     * driven by the dedicated {@code handItemDisableReequip} toggle, independent of the
+     * driven by the dedicated {@code itemModelDisableReequip} toggle, independent of the
      * swing toggle.
      */
     @Inject(method = "applyItemArmTransform", at = @At("TAIL"), require = 0)
     private void sky$applyHandTransform(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
         ModConfig config = ConfigManager.get();
-        if (!config.handItemBlock.handItemEnabled) {
+        if (!config.itemModelBlock.itemModelEnabled) {
             return;
         }
-        if (config.handItemBlock.handItemDisableReequip) {
+        if (config.itemModelBlock.itemModelDisableReequip) {
             poseStack.translate(0.0f, 0.6f * inverseArmHeight, 0.0f);
         }
-        poseStack.translate(config.handItemBlock.handItemOffsetX, config.handItemBlock.handItemOffsetY, config.handItemBlock.handItemOffsetZ);
-        rotate(poseStack, Axis.XP, config.handItemBlock.handItemRotateX);
-        rotate(poseStack, Axis.YP, config.handItemBlock.handItemRotateY);
-        rotate(poseStack, Axis.ZP, config.handItemBlock.handItemRotateZ);
-        float s = Math.max(0.01f, config.handItemBlock.handItemScale);
+        poseStack.translate(config.itemModelBlock.itemModelOffsetX, config.itemModelBlock.itemModelOffsetY, config.itemModelBlock.itemModelOffsetZ);
+        rotate(poseStack, Axis.XP, config.itemModelBlock.itemModelRotateX);
+        rotate(poseStack, Axis.YP, config.itemModelBlock.itemModelRotateY);
+        rotate(poseStack, Axis.ZP, config.itemModelBlock.itemModelRotateZ);
+        float s = Math.max(0.01f, config.itemModelBlock.itemModelScale);
         poseStack.scale(s, s, s);
     }
     /**

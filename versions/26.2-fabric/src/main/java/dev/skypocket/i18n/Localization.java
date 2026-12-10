@@ -516,7 +516,7 @@ public final class Localization {
         EN.put("干草", "Dry Grass");
         EN.put("灌木", "Bushes");
         EN.put("范围", "Range");
-        EN.put("手持物品动画", "Hand Item");
+        EN.put("物品模型", "Item Model");
         EN.put("滚动提示框", "Scrollable Tooltips");
         EN.put("始终可滚动", "Always Scrollable");
         EN.put("滚动灵敏度", "Scroll Sensitivity");

@@ -23,17 +23,17 @@ final class ModuleIconIds {
             "drill_fuel_bar",                           // 9
             "fishing_hotspot_overlay",                  // 10
             "fps_tps_ping",                             // 11
-            "hand_item",                                // 12
-            "held_item_name",                           // 13
-            "hide_grass",                               // 14
-            "hide_landed_arrows",                       // 15
-            "hide_other_players_presents",              // 16
-            "hide_players",                             // 17
-            "hide_players_near_npcs",                   // 18
-            "hide_spawn_point_players",                 // 19
-            "hide_stuck_arrows",                        // 20
-            "hitbox",                                   // 21
-            "item_glow",                                // 22
+            "held_item_name",                           // 12
+            "hide_grass",                               // 13
+            "hide_landed_arrows",                       // 14
+            "hide_other_players_presents",              // 15
+            "hide_players",                             // 16
+            "hide_players_near_npcs",                   // 17
+            "hide_spawn_point_players",                 // 18
+            "hide_stuck_arrows",                        // 19
+            "hitbox",                                   // 20
+            "item_glow",                                // 21
+            "item_model",                               // 22
             "item_pickup_log",                          // 23
             "legendary_sea_creature_warning",           // 24
             "mention_alert",                            // 25
