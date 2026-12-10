@@ -727,7 +727,23 @@ public final class Localization {
         ModConfig cfg = ConfigManager.get();
         String lang = cfg.language;
         if (lang == null || "system".equals(lang)) {
-            String code = Minecraft.getInstance().options.languageCode;
+            Minecraft mc = Minecraft.getInstance();
+            // `Minecraft.options` is still null while `Minecraft.<init>` runs, and the client
+            // initialiser is invoked from inside that constructor (`Hooks.startClient`). Anything the
+            // initialiser translates eagerly - registering features does, because a HudSpec's label is
+            // resolved when the spec is built - would therefore dereference a null `options` and take
+            // the whole entrypoint down with it. The same window is already guarded for in
+            // ClickGuiBlur, ThirdPersonCamera and EntityMixin.
+            //
+            // Falling back to "not English" is the answer that stays correct later: tr() then returns
+            // the Chinese key untouched, which is exactly the form the panel expects to re-translate at
+            // draw time (see HudPositionEditorScreen.label). Answering "English" here would bake
+            // English labels into the specs on a Chinese client, and no later call could undo it
+            // because tr() skips strings without CJK.
+            if (mc == null || mc.options == null) {
+                return false;
+            }
+            String code = mc.options.languageCode;
             return code == null || !code.startsWith("zh");
         }
         return "en_us".equals(lang);
