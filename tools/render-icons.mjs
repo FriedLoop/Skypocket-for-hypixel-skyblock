@@ -122,9 +122,10 @@ const SMALL = {
     { name: 'RADAR', file: 'radar' },
     { name: 'WIRE_CUBE', file: 'box' },
     { name: 'BELL', file: 'bell' },
-    { name: 'ARROWS', file: 'move' },
+    { name: 'RUNNING', file: 'person-running' },
     { name: 'MONITOR', file: 'monitor' },
     { name: 'LAYERS', file: 'layers' },
+    { name: 'MOVE', file: 'move' },
   ],
 };
 
@@ -153,7 +154,7 @@ const LARGE = {
   // was originally meant to fix; that trade is settled elsewhere.
   cell: 186,
   oversample: 4,
-  // 8 columns -> 64 cells. The set has 35 icons; the spare room is deliberate, because a grid atlas
+  // 8 columns -> 64 cells. The set has 38 icons; the spare room is deliberate, because a grid atlas
   // wastes whatever does not fit the grid and growing 36 -> 64 costs 4MB anyway. Going past 64 means
   // either a second atlas or a packing algorithm, which is a different order of complexity - see the
   // capacity check in build().
@@ -172,8 +173,9 @@ const LARGE = {
     { name: 'drill_fuel_bar', file: 'fuel' },
     { name: 'fishing_hotspot_overlay', file: 'fish' },
     { name: 'fps_tps_ping', file: 'activity' },
-    { name: 'hand_item', file: 'hand' },
+    { name: 'hand_item', file: 'file-box' },
     { name: 'held_item_name', file: 'tag' },
+    { name: 'hide_grass', file: 'sprout' },
     { name: 'hide_landed_arrows', file: 'arrow-down-to-line' },
     { name: 'hide_other_players_presents', file: 'gift' },
     { name: 'hide_players', file: 'user-x' },
@@ -192,9 +194,11 @@ const LARGE = {
     { name: 'post_process', file: 'sliders-horizontal' },
     { name: 'scrollable_tooltips', file: 'mouse-pointer-2' },
     { name: 'skill_display', file: 'graduation-cap' },
+    { name: 'slayer_nametag', file: 'tags' },
     { name: 'stats_display', file: 'gauge' },
     { name: 'third_person', file: 'eye' },
     { name: 'thunder_bottle', file: 'flask-conical' },
+    { name: 'wolf_slayer_helper', file: 'paw-print' },
   ],
 };
 

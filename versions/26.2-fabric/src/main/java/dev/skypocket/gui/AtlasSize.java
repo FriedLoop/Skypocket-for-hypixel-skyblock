@@ -38,6 +38,7 @@ final class AtlasSize {
      */
     static final int SMALL_ICON = 72;
     static final int SMALL_COLUMNS = 6;
+    /** 11 icons over 6 columns still fills two rows; the renderer derives rows the same way. */
     static final int SMALL_ROWS = 2;
 
     /** Large set: module cards. 186 = 62 x 3, for the reason above. */

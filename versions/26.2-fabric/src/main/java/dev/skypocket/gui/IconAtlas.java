@@ -16,8 +16,9 @@ import net.minecraft.resources.Identifier;
  * painter has.
  *
  * <p>The sources are Lucide icons (ISC licence - see {@code tools/ICON-LICENSES.md}), rasterised by
- * {@code tools/render-icons.mjs} at 128px per cell and drawn here at 24px. The reduction from 128 is
- * what produces the antialiasing; drawing them at 24 and scaling up would be blurry.
+ * {@code tools/render-icons.mjs} into 72px cells and drawn here at 24px. The renderer oversamples and
+ * reduces in software so the cell arrives carrying its own antialiasing; see {@link AtlasSize} for why
+ * the ratio is an integer.
  *
  * <p>Icons are white with alpha; the colour comes from the tint applied at the call site, so a theme
  * change needs no re-render.
@@ -32,9 +33,12 @@ final class IconAtlas {
         RADAR,
         WIRE_CUBE,
         BELL,
-        ARROWS,
+        /** The Movement category row - a running figure. */
+        RUNNING,
         MONITOR,
         LAYERS,
+        /** The footer's HUD position button. */
+        MOVE,
     }
 
     private static final int CELL = AtlasSize.smallCell();
@@ -77,7 +81,7 @@ final class IconAtlas {
         int w = Math.max(1, Math.round(side));
         int h = Math.max(1, Math.round(side));
         // The last two size arguments are the atlas dimensions, not the cell's. Passing CELL for both
-        // normalises the u/v against a 128x128 texture instead of the real 768x256 one, which samples
+        // normalises the u/v against a cell-sized texture instead of the real 480x160 one, which samples
         // the whole atlas into the destination: the icon came out as scrambled pixels.
         // Drawn with the atlas already carrying its antialiasing - see render-icons.mjs. The
         // linear-sampler overload exists but does not take effect here, so the edges are softened

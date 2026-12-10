@@ -79,8 +79,17 @@ public final class PanelRenderer {
         painter.surface(new Rect(FOOTER_BTN_X, btnY, FOOTER_BTN_W, FOOTER_BTN_H),
                 ClickGuiStyle.controlRadius(),
                 hudHover ? ClickGuiStyle.buttonHover() : ClickGuiStyle.button(), 0);
+        // Icon + label are centred as one group rather than the label alone being centred. Centring
+        // the text on its own would shift it right by half the icon's width as soon as the glyph was
+        // added, which reads as the label having drifted.
         String hud = Localization.tr("HUD 位置调整");
-        painter.text(hud, FOOTER_BTN_X + (FOOTER_BTN_W - painter.textWidth(hud)) / 2f,
+        float iconSide = FOOTER_BTN_H - FOOTER_BTN_INSET * 2;
+        float labelW = painter.textWidth(hud);
+        float groupX = FOOTER_BTN_X + (FOOTER_BTN_W - (iconSide + FOOTER_BTN_ICON_GAP + labelW)) / 2f;
+        IconAtlas.paint(painter, IconAtlas.Icon.MOVE,
+                new Rect(groupX, btnY + FOOTER_BTN_INSET, iconSide, iconSide),
+                ClickGuiStyle.text());
+        painter.text(hud, groupX + iconSide + FOOTER_BTN_ICON_GAP,
                 btnY + (FOOTER_BTN_H - painter.lineHeight()) / 2f, ClickGuiStyle.text());
 
         boolean gearHover = mouseX >= FOOTER_GEAR_X && mouseX <= FOOTER_GEAR_X + FOOTER_GEAR_SIZE

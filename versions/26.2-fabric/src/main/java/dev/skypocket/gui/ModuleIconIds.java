@@ -25,27 +25,30 @@ final class ModuleIconIds {
             "fps_tps_ping",                             // 11
             "hand_item",                                // 12
             "held_item_name",                           // 13
-            "hide_landed_arrows",                       // 14
-            "hide_other_players_presents",              // 15
-            "hide_players",                             // 16
-            "hide_players_near_npcs",                   // 17
-            "hide_spawn_point_players",                 // 18
-            "hide_stuck_arrows",                        // 19
-            "hitbox",                                   // 20
-            "item_glow",                                // 21
-            "item_pickup_log",                          // 22
-            "legendary_sea_creature_warning",           // 23
-            "mention_alert",                            // 24
-            "mining_ability_reminder",                  // 25
-            "mining_break_predict",                     // 26
-            "no_hurt_camera",                           // 27
-            "player_glow",                              // 28
-            "post_process",                             // 29
-            "scrollable_tooltips",                      // 30
-            "skill_display",                            // 31
-            "stats_display",                            // 32
-            "third_person",                             // 33
-            "thunder_bottle",                           // 34
+            "hide_grass",                               // 14
+            "hide_landed_arrows",                       // 15
+            "hide_other_players_presents",              // 16
+            "hide_players",                             // 17
+            "hide_players_near_npcs",                   // 18
+            "hide_spawn_point_players",                 // 19
+            "hide_stuck_arrows",                        // 20
+            "hitbox",                                   // 21
+            "item_glow",                                // 22
+            "item_pickup_log",                          // 23
+            "legendary_sea_creature_warning",           // 24
+            "mention_alert",                            // 25
+            "mining_ability_reminder",                  // 26
+            "mining_break_predict",                     // 27
+            "no_hurt_camera",                           // 28
+            "player_glow",                              // 29
+            "post_process",                             // 30
+            "scrollable_tooltips",                      // 31
+            "skill_display",                            // 32
+            "slayer_nametag",                           // 33
+            "stats_display",                            // 34
+            "third_person",                             // 35
+            "thunder_bottle",                           // 36
+            "wolf_slayer_helper",                       // 37
     };
 
     /** Cells in the atlas; larger than CELLS.length, which only covers what is used. */

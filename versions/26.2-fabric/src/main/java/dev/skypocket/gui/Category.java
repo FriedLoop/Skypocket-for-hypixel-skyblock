@@ -34,7 +34,7 @@ public final class Category {
     public static final Category ESP = new Category("ESP", IconAtlas.Icon.RADAR);
     public static final Category RENDER = new Category("渲染", IconAtlas.Icon.WIRE_CUBE);
     public static final Category NOTIFICATION = new Category("通知", IconAtlas.Icon.BELL);
-    public static final Category MOVEMENT = new Category("移动", IconAtlas.Icon.ARROWS);
+    public static final Category MOVEMENT = new Category("移动", IconAtlas.Icon.RUNNING);
 
     private Category(String label, IconAtlas.Icon icon, Category... children) {
         this.label = label;
