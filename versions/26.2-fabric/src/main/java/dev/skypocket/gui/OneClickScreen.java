@@ -134,6 +134,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * depend on when the resource manager finished loading.
      */
     private static final String PROJECT_URL = "https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock";
+    /** The footer Modrinth button's destination: the mod's Modrinth listing. */
+    private static final String MODRINTH_URL =
+            "https://modrinth.com/mod/skypocket-for-hypixel-skyblock-friedloop";
     private String search = "";
     private Category selected = null;
     private Feature viewingFeature;
@@ -1239,6 +1242,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 openProjectPage();
                 return true;
             }
+            case FOOTER_MODRINTH -> {
+                openModrinthPage();
+                return true;
+            }
             case NONE -> {
             }
         }
@@ -1279,6 +1286,16 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      */
     private void openProjectPage() {
         ConfirmLinkScreen.confirmLinkNow(this, URI.create(PROJECT_URL));
+    }
+
+    /**
+     * Opens the mod's Modrinth listing, through the same confirmation as the GitHub button.
+     *
+     * <p>Separate from {@link #openProjectPage()} only in its URL; both exist so a click's
+     * destination is named at the call site rather than passed as a bare string.
+     */
+    private void openModrinthPage() {
+        ConfirmLinkScreen.confirmLinkNow(this, URI.create(MODRINTH_URL));
     }
 
     @Override

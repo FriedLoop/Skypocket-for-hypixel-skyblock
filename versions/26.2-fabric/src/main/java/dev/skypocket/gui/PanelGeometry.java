@@ -171,6 +171,17 @@ public final class PanelGeometry {
     public static final int FOOTER_GITHUB_SIZE = FOOTER_BTN_H;
     public static final int FOOTER_GITHUB_X = PANEL_W - FOOTER_ROW_LEFT - FOOTER_GITHUB_SIZE;
 
+    /**
+     * The Modrinth button, immediately left of the GitHub one.
+     *
+     * <p>Derived from {@link #FOOTER_GITHUB_X} backwards through {@link #FOOTER_BTN_GAP} rather than
+     * from {@link #PANEL_W} directly, so the two brand buttons stay {@code FOOTER_BTN_GAP} apart
+     * whatever the panel width becomes - the same gap the sidebar's two buttons use.
+     */
+    public static final int FOOTER_MODRINTH_SIZE = FOOTER_BTN_H;
+    public static final int FOOTER_MODRINTH_X =
+            FOOTER_GITHUB_X - FOOTER_MODRINTH_SIZE - FOOTER_BTN_GAP;
+
     private PanelGeometry() {
     }
 

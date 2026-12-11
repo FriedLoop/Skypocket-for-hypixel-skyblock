@@ -41,6 +41,8 @@ final class IconAtlas {
         MOVE,
         /** The footer's GitHub button. Sourced from Octicons, not Lucide - see render-icons.mjs. */
         GITHUB,
+        /** The footer's Modrinth button. Sourced from Simple Icons - see render-icons.mjs. */
+        MODRINTH,
     }
 
     private static final int CELL = AtlasSize.smallCell();

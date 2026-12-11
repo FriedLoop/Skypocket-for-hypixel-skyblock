@@ -1,7 +1,7 @@
 # Third-party icon licences
 
-Two sources. Lucide supplies the GUI's icon set; Primer Octicons supplies the one brand mark Lucide
-no longer carries.
+Three sources. Lucide supplies the GUI's icon set; Primer Octicons and Simple Icons supply the two
+brand marks Lucide no longer carries.
 
 ## Lucide
 
@@ -118,6 +118,27 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Simple Icons
+
+The footer's Modrinth button uses the Modrinth mark from [Simple Icons](https://simpleicons.org),
+whose SVGs are released under CC0 1.0.
+
+- **Version:** 13.0.0 (`simple-icons`)
+- **Files:** `tools/simple-icons-svg/modrinth.svg` — an unmodified copy, fetched by
+  `tools/fetch-simple-icons.mjs`
+- **Used for:** the footer's Modrinth link
+- **Why not the official brand pack:** Modrinth publishes no standalone SVG bundle. The obvious
+  paths (`modrinth.com/favicon.svg`, `cdn.modrinth.com/branding/*`) return 404, and the community
+  art repositories are unmaintained. Simple Icons carries the mark on a 24-unit grid, the same grid
+  Lucide uses, so it reaches the 24px display size without scaling.
+- **Modification:** none to the file. The renderer bakes a white `fill` on the root element so the
+  atlas can be tinted at draw time, the same step the Octicons mark needs and for the same reason:
+  Simple Icons draws with a filled path rather than a stroked `currentColor`.
+
+**Trademark.** CC0 covers the SVG files, not the marks they depict. The Modrinth logo is a
+trademark of Modrinth; this mod uses it to link to its own Modrinth listing, which is the use the
+mark exists for. The same applies to the GitHub mark above.
 
 ## What is not third-party
 

@@ -92,7 +92,7 @@ const BLUR = 1.0;
  * invalidates every v coordinate, and the only symptom is icons drawn squashed or from the wrong
  * cell. Failing the render is louder and happens once, at the change.
  */
-const SMALL_EXPECTED = '480x160';
+const SMALL_EXPECTED = '480x240';
 const LARGE_EXPECTED = '1552x970';
 /** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
 const MARKER_EXPECTED = '120x120';
@@ -128,6 +128,9 @@ const SMALL = {
     // The footer's GitHub button. Not Lucide - see SVG_SOURCES; brand logos were dropped from
     // that set, so this one comes from Primer Octicons.
     { name: 'GITHUB', file: 'mark-github-16', source: 'octicons' },
+    // The footer's Modrinth button. Simple Icons rather than Octicons: Modrinth publishes no SVG
+    // brand pack, and this is the one maintained source carrying the mark on a 24-unit grid.
+    { name: 'MODRINTH', file: 'modrinth', source: 'simple-icons' },
   ],
 };
 
@@ -255,6 +258,7 @@ function prepare(svg) {
 const SVG_SOURCES = {
   lucide: join(here, 'lucide-svg'),
   octicons: join(here, 'octicons-svg'),
+  'simple-icons': join(here, 'simple-icons-svg'),
 };
 
 /**

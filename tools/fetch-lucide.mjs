@@ -51,8 +51,8 @@ function iconNames() {
   const src = readFileSync(join(here, 'render-icons.mjs'), 'utf8');
   const names = new Set();
   // Only entries that do not name another source family. The renderer gained a `source` field when
-  // the GitHub mark arrived from Octicons, and without this filter the fetch would ask unpkg for a
-  // Lucide icon that does not exist and fail on every run.
+  // the GitHub mark arrived from Octicons and the Modrinth mark from Simple Icons; without this
+  // filter the fetch would ask unpkg for Lucide icons that do not exist and fail on every run.
   for (const m of src.matchAll(/\{ name: '[^']+', file: '([^']+)'(, source: '([^']+)')? \}/g)) {
     const [, file, , source] = m;
     if (source && source !== 'lucide') {

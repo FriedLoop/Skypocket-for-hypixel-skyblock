@@ -106,18 +106,32 @@ public final class PanelRenderer {
                         gearBox.height() - FOOTER_GEAR_INSET * 2),
                 ClickGuiStyle.text());
 
-        // The GitHub button, at the opposite edge of the footer. Same surface and inset as the gear
-        // so the row reads as one band across the panel rather than two unrelated controls.
-        boolean githubHover = mouseX >= FOOTER_GITHUB_X
-                && mouseX <= FOOTER_GITHUB_X + FOOTER_GITHUB_SIZE
-                && mouseY >= btnY && mouseY <= btnY + FOOTER_GITHUB_SIZE;
-        Rect githubBox = new Rect(FOOTER_GITHUB_X, btnY, FOOTER_GITHUB_SIZE, FOOTER_GITHUB_SIZE);
-        painter.surface(githubBox, ClickGuiStyle.controlRadius(),
-                githubHover ? ClickGuiStyle.buttonHover() : ClickGuiStyle.button(), 0);
-        IconAtlas.paint(painter, IconAtlas.Icon.GITHUB,
-                new Rect(githubBox.x() + FOOTER_GEAR_INSET, githubBox.y() + FOOTER_GEAR_INSET,
-                        githubBox.width() - FOOTER_GEAR_INSET * 2,
-                        githubBox.height() - FOOTER_GEAR_INSET * 2),
+        // The two brand buttons at the opposite edge of the footer. Same surface and inset as the
+        // gear so the row reads as one band across the panel rather than unrelated controls.
+        drawBrandButton(painter, IconAtlas.Icon.MODRINTH,
+                FOOTER_MODRINTH_X, FOOTER_MODRINTH_SIZE, btnY, mouseX, mouseY);
+        drawBrandButton(painter, IconAtlas.Icon.GITHUB,
+                FOOTER_GITHUB_X, FOOTER_GITHUB_SIZE, btnY, mouseX, mouseY);
+    }
+
+    /**
+     * One square footer button carrying a brand mark.
+     *
+     * <p>Extracted because the GitHub and Modrinth buttons differ only in their constant and glyph;
+     * painting them twice would put the hover test and the inset arithmetic in two places, and the
+     * inset is what keeps the two marks the same visual size.
+     */
+    private static void drawBrandButton(McUiPainter painter, IconAtlas.Icon icon,
+                                        int x, int size, int y, int mouseX, int mouseY) {
+        boolean hover = mouseX >= x && mouseX <= x + size
+                && mouseY >= y && mouseY <= y + size;
+        Rect box = new Rect(x, y, size, size);
+        painter.surface(box, ClickGuiStyle.controlRadius(),
+                hover ? ClickGuiStyle.buttonHover() : ClickGuiStyle.button(), 0);
+        IconAtlas.paint(painter, icon,
+                new Rect(box.x() + FOOTER_GEAR_INSET, box.y() + FOOTER_GEAR_INSET,
+                        box.width() - FOOTER_GEAR_INSET * 2,
+                        box.height() - FOOTER_GEAR_INSET * 2),
                 ClickGuiStyle.text());
     }
 

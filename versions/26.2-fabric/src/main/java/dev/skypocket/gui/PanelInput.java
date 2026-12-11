@@ -7,6 +7,8 @@ import static dev.skypocket.gui.PanelGeometry.FOOTER_GEAR_SIZE;
 import static dev.skypocket.gui.PanelGeometry.FOOTER_GEAR_X;
 import static dev.skypocket.gui.PanelGeometry.FOOTER_GITHUB_SIZE;
 import static dev.skypocket.gui.PanelGeometry.FOOTER_GITHUB_X;
+import static dev.skypocket.gui.PanelGeometry.FOOTER_MODRINTH_SIZE;
+import static dev.skypocket.gui.PanelGeometry.FOOTER_MODRINTH_X;
 import static dev.skypocket.gui.PanelGeometry.footerBtnY;
 import static dev.skypocket.gui.PanelGeometry.inPanel;
 
@@ -32,7 +34,9 @@ public final class PanelInput {
         /** The footer's settings entry. */
         FOOTER_SETTINGS,
         /** The footer's GitHub link, at the panel's right edge. */
-        FOOTER_GITHUB
+        FOOTER_GITHUB,
+        /** The footer's Modrinth link, immediately left of the GitHub one. */
+        FOOTER_MODRINTH
     }
 
     /** A click's intent. */
@@ -58,6 +62,9 @@ public final class PanelInput {
             }
             if (lx >= FOOTER_GITHUB_X && lx <= FOOTER_GITHUB_X + FOOTER_GITHUB_SIZE) {
                 return new Hit(Kind.FOOTER_GITHUB);
+            }
+            if (lx >= FOOTER_MODRINTH_X && lx <= FOOTER_MODRINTH_X + FOOTER_MODRINTH_SIZE) {
+                return new Hit(Kind.FOOTER_MODRINTH);
             }
         }
         return Hit.NONE;
