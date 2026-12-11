@@ -22,6 +22,7 @@
     "ItemEntityRendererMixin",
     "EntityRendererMixin",
     "EntityRendererNameTagMixin",
+    "EntityRendererBlankNameTagMixin",
     "TextDisplayNameTagMixin",
     "AbstractArrowAccessor",
     "StuckInBodyLayerMixin",

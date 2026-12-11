@@ -20,14 +20,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@code return stand.isCustomNameVisible()}, the narrowest possible decision. It did not hide
  * anything in practice.
  *
- * <p>Clearing {@code EntityRenderState.nameTag} in {@code extractNameTags} was the second. That also
- * did nothing - the state field is filled after the decision to draw has already been taken.
+ * <p>Clearing {@code EntityRenderState.nameTag} in {@code extractNameTags} was the second, and it
+ * appeared to do nothing - but that attempt cleared the field before vanilla wrote it, so the value was
+ * overwritten a few instructions later. Done at {@code RETURN} it works, and that is what
+ * {@link EntityRendererBlankNameTagMixin} does.
  *
  * <p>{@code getNameTag} is where the text itself comes from, and it is defined once on
  * {@code EntityRenderer} (armour stands do not override it), so returning an empty component removes
- * the text for any carrier while leaving the entity and everything else about it alone. An empty
- * component draws nothing, which is the point - returning null is not an option because the caller
- * dereferences the result.
+ * the text for any carrier while leaving the entity and everything else about it alone.
+ *
+ * <p>Empty rather than null, though null would also stop the draw: an empty component is what every
+ * other mod hooking this method expects to be able to read. The visible half - the background plate
+ * that an empty component still paints - is handled separately by
+ * {@link EntityRendererBlankNameTagMixin}, which drops the emptied field so vanilla skips the
+ * submission outright.
  *
  * <p>{@code require = 0}: a renamed target has to disable the hiding rather than abort mixin
  * application, which would stop the game loading.
