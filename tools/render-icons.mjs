@@ -52,7 +52,6 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
-const SVG_DIR = join(here, 'lucide-svg');
 const TEX_DIR = join(repo, 'versions', '26.2-fabric', 'src', 'main', 'resources',
   'assets', 'skypocket', 'textures', 'gui', 'sprites', 'ui');
 
@@ -126,6 +125,9 @@ const SMALL = {
     { name: 'MONITOR', file: 'monitor' },
     { name: 'LAYERS', file: 'layers' },
     { name: 'MOVE', file: 'move' },
+    // The footer's GitHub button. Not Lucide - see SVG_SOURCES; brand logos were dropped from
+    // that set, so this one comes from Primer Octicons.
+    { name: 'GITHUB', file: 'mark-github-16', source: 'octicons' },
   ],
 };
 
@@ -226,14 +228,34 @@ const MARKER = {
   ],
 };
 
-/** Recolours a Lucide SVG to solid white at the stroke width this set uses. */
+/**
+ * Recolours an SVG to solid white so the atlas can be tinted at draw time.
+ *
+ * <p>Two source families, two mechanisms. Lucide draws with a stroked `currentColor`, which a
+ * texture cannot inherit, so the stroke colour is baked in. Octicons (the GitHub mark) is a filled
+ * path with no stroke at all - recolouring only the stroke left it rendering black, which is
+ * invisible on the panel's dark background. A fill on the root element covers that case and is
+ * ignored by the stroked icons, whose paths carry their own `fill="none"`.
+ */
 function prepare(svg) {
   return svg
-    // Lucide inherits currentColor from CSS; a texture cannot, so it is baked in as white and
-    // tinted at draw time.
+    .replace(/<svg /, '<svg fill="#FFFFFF" ')
     .replace(/stroke="currentColor"/g, 'stroke="#FFFFFF"')
     .replace(/stroke-width="2"/g, `stroke-width="${STROKE}"`);
 }
+
+/**
+ * The directory each icon's source lives in, keyed by the family a table entry names.
+ *
+ * <p>Two families rather than one directory because the GitHub mark is not a Lucide icon - Lucide
+ * dropped brand logos, so `github` does not exist there. Keeping the Octicons apart also keeps the
+ * licence boundary visible: everything under `lucide-svg/` is one pinned ISC/MIT release, and the
+ * Octicons file is a different project under its own MIT.
+ */
+const SVG_SOURCES = {
+  lucide: join(here, 'lucide-svg'),
+  octicons: join(here, 'octicons-svg'),
+};
 
 /**
  * Rasterises one cell: oversample, then reduce in software.
@@ -286,9 +308,12 @@ async function build(sharp, set, label) {
 
   for (let i = 0; i < icons.length; i++) {
     const icon = icons[i];
-    const file = join(SVG_DIR, `${icon.file}.svg`);
+    // An entry may name its source family; anything else is a Lucide icon, which is every entry
+    // except the GitHub mark.
+    const dir = SVG_SOURCES[icon.source ?? 'lucide'];
+    const file = join(dir, `${icon.file}.svg`);
     if (!existsSync(file)) {
-      missing.push(`${icon.name} (${icon.file}.svg)`);
+      missing.push(`${icon.name} (${icon.file}.svg in ${icon.source ?? 'lucide'})`);
       continue;
     }
     const svg = prepare(readFileSync(file, 'utf8'));

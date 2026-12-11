@@ -1,5 +1,8 @@
 # Third-party icon licences
 
+Two sources. Lucide supplies the GUI's icon set; Primer Octicons supplies the one brand mark Lucide
+no longer carries.
+
 ## Lucide
 
 The ClickGUI's icon set is drawn from [Lucide](https://lucide.dev), used under the ISC licence.
@@ -57,6 +60,45 @@ The MIT text, which applies to the seven icons listed above:
 The MIT License (MIT)
 
 Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Primer Octicons
+
+The footer's GitHub button uses GitHub's own mark, from [Primer
+Octicons](https://primer.style/octicons/), under the MIT licence.
+
+- **Version:** 19.8.0 (`@primer/octicons`)
+- **Files:** `tools/octicons-svg/mark-github-16.svg` — an unmodified copy, fetched by
+  `tools/fetch-octicons.mjs`
+- **Used for:** the footer's GitHub link
+- **Why not Lucide:** Lucide removed its brand logos, so there is no `github` icon there to use. The
+  mark is GitHub's own artwork, which is the point — it is the logo a player recognises.
+- **Modification:** none to the file. The renderer bakes a white `fill` on the root element so the
+  atlas can be tinted at draw time; Octicons draws with a filled path rather than Lucide's stroked
+  `currentColor`, which is why that step differs from the Lucide icons.
+
+```
+MIT License
+
+Copyright (c) GitHub, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

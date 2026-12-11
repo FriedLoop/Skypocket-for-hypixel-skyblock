@@ -53,6 +53,7 @@ import dev.skypocket.util.MouseButtons;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.skypocket.util.Easing;
 import dev.skypocket.util.MouseButtons;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import dev.skypocket.util.Easing;
 import dev.skypocket.util.MouseButtons;
@@ -72,6 +73,7 @@ import org.joml.Matrix3x2fStack;
 
 import dev.skypocket.util.Easing;
 import dev.skypocket.util.MouseButtons;
+import java.net.URI;
 import java.util.List;
 
 import dev.skypocket.util.Easing;
@@ -124,6 +126,14 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private int scrollY;
     /** Id of the synthetic feature that carries the panel-wide settings page. */
     private static final String PANEL_SETTINGS_ID = "__settings";
+    /**
+     * The footer GitHub button's destination.
+     *
+     * <p>Kept equal to {@code fabric.mod.json}'s {@code contact.homepage}. Duplicated rather than
+     * read from the metadata because that lookup is asynchronous and would make a click's behaviour
+     * depend on when the resource manager finished loading.
+     */
+    private static final String PROJECT_URL = "https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock";
     private String search = "";
     private Category selected = null;
     private Feature viewingFeature;
@@ -1225,6 +1235,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 showSettings();
                 return true;
             }
+            case FOOTER_GITHUB -> {
+                openProjectPage();
+                return true;
+            }
             case NONE -> {
             }
         }
@@ -1250,6 +1264,21 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         backStack.push(currentId());
         forwardStack.clear();
         applyNavigation(PANEL_SETTINGS_ID);
+    }
+
+    /**
+     * Opens the project's GitHub page behind vanilla's link confirmation.
+     *
+     * <p>Through {@link ConfirmLinkScreen} rather than straight to the OS so the player sees the
+     * full URL before anything opens - the screen prints it as the message body and offers copy and
+     * cancel alongside. That is the same path vanilla uses for chat links, and it means the mod
+     * never launches a browser on a bare click.
+     *
+     * <p>{@code confirmLinkNow} restores this screen on either answer, so cancelling lands back in
+     * the ClickGUI rather than closing it.
+     */
+    private void openProjectPage() {
+        ConfirmLinkScreen.confirmLinkNow(this, URI.create(PROJECT_URL));
     }
 
     @Override

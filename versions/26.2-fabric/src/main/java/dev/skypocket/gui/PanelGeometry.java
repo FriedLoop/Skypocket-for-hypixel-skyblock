@@ -157,6 +157,20 @@ public final class PanelGeometry {
     public static final int FOOTER_BTN_X = FOOTER_ROW_LEFT;
     public static final int FOOTER_GEAR_X = FOOTER_BTN_X + FOOTER_BTN_W + FOOTER_BTN_GAP;
 
+    /**
+     * The GitHub button, pinned to the footer's right edge.
+     *
+     * <p>Deliberately not derived from {@link #FOOTER_ROW_WIDTH}: that span is measured from
+     * {@code SIDEBAR_W} and describes the sidebar column the other two buttons align to. This one
+     * belongs to the opposite edge of the panel, so it is measured from {@link #PANEL_W} - sharing
+     * the arithmetic would tie it to a width it has nothing to do with.
+     *
+     * <p>Same size as the gear so the two read as one row, and inset by the same
+     * {@link #FOOTER_ROW_LEFT} the left side uses, which makes the two margins mirror each other.
+     */
+    public static final int FOOTER_GITHUB_SIZE = FOOTER_BTN_H;
+    public static final int FOOTER_GITHUB_X = PANEL_W - FOOTER_ROW_LEFT - FOOTER_GITHUB_SIZE;
+
     private PanelGeometry() {
     }
 

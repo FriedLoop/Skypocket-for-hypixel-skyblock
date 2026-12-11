@@ -39,6 +39,8 @@ final class IconAtlas {
         LAYERS,
         /** The footer's HUD position button. */
         MOVE,
+        /** The footer's GitHub button. Sourced from Octicons, not Lucide - see render-icons.mjs. */
+        GITHUB,
     }
 
     private static final int CELL = AtlasSize.smallCell();

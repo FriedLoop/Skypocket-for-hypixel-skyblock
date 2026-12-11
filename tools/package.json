@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Development-time scripts. Not part of the mod build or the shipped jar.",
   "scripts": {
-    "fetch-icons": "node fetch-lucide.mjs",
+    "fetch-icons": "node fetch-lucide.mjs && node fetch-octicons.mjs",
     "render-icons": "node render-icons.mjs"
   },
   "dependencies": {

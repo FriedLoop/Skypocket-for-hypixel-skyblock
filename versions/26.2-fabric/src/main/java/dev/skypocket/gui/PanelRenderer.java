@@ -105,6 +105,20 @@ public final class PanelRenderer {
                         gearBox.width() - FOOTER_GEAR_INSET * 2,
                         gearBox.height() - FOOTER_GEAR_INSET * 2),
                 ClickGuiStyle.text());
+
+        // The GitHub button, at the opposite edge of the footer. Same surface and inset as the gear
+        // so the row reads as one band across the panel rather than two unrelated controls.
+        boolean githubHover = mouseX >= FOOTER_GITHUB_X
+                && mouseX <= FOOTER_GITHUB_X + FOOTER_GITHUB_SIZE
+                && mouseY >= btnY && mouseY <= btnY + FOOTER_GITHUB_SIZE;
+        Rect githubBox = new Rect(FOOTER_GITHUB_X, btnY, FOOTER_GITHUB_SIZE, FOOTER_GITHUB_SIZE);
+        painter.surface(githubBox, ClickGuiStyle.controlRadius(),
+                githubHover ? ClickGuiStyle.buttonHover() : ClickGuiStyle.button(), 0);
+        IconAtlas.paint(painter, IconAtlas.Icon.GITHUB,
+                new Rect(githubBox.x() + FOOTER_GEAR_INSET, githubBox.y() + FOOTER_GEAR_INSET,
+                        githubBox.width() - FOOTER_GEAR_INSET * 2,
+                        githubBox.height() - FOOTER_GEAR_INSET * 2),
+                ClickGuiStyle.text());
     }
 
     // ---- internals -------------------------------------------------------------------------
