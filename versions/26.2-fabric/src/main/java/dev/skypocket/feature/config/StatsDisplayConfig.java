@@ -12,22 +12,22 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class StatsDisplayConfig {
-    public int statsAbsorptionColor = dev.skypocket.config.ColorDefaults.STATS_ABSORPTION;
+    public int statsAbsorptionColor = -171;
     public boolean statsAirBarEnabled = true;
     public float statsAirBarScale = 1.0f;
     public int statsAirBarX = 171;
     public int statsAirBarY = 186;
-    public int statsAirColor = dev.skypocket.config.ColorDefaults.STATS_AIR;
+    public int statsAirColor = -11141121;
     public int statsBarHeight = 20;
-    public int[] statsBarHeights = new int[6];
+    public int[] statsBarHeights = {0,0,0,0,0,0};
     public boolean statsBarShowValues = true;
     public int statsBarWidth = 160;
-    public int[] statsBarWidths = new int[6];
+    public int[] statsBarWidths = {0,0,0,0,0,0};
     public boolean statsDefenseBarEnabled = true;
     public float statsDefenseBarScale = 1.0f;
     public int statsDefenseBarX = 171;
     public int statsDefenseBarY = 213;
-    public int statsDefenseColor = dev.skypocket.config.ColorDefaults.STATS_DEFENSE;
+    public int statsDefenseColor = -11141291;
     public boolean statsDefenseEnabled = true;
     public float statsDefenseScale = 1.0f;
     public int statsDefenseX = 10;
@@ -37,7 +37,7 @@ public final class StatsDisplayConfig {
     public float statsHealthBarScale = 1.0f;
     public int statsHealthBarX = 171;
     public int statsHealthBarY = 231;
-    public int statsHealthColor = dev.skypocket.config.ColorDefaults.STATS_HEALTH;
+    public int statsHealthColor = -43691;
     public boolean statsHealthTextEnabled = true;
     public float statsHealthTextScale = 1.0f;
     public int statsHealthTextX = 100;
@@ -51,18 +51,18 @@ public final class StatsDisplayConfig {
     public int statsManaBarX = 171;
     public int statsManaBarY = 222;
     public boolean statsManaBlink = true;
-    public int statsManaColor = dev.skypocket.config.ColorDefaults.STATS_MANA;
+    public int statsManaColor = -11184641;
     public boolean statsManaTextEnabled = true;
     public float statsManaTextScale = 1.0f;
     public int statsManaTextX = 335;
     public int statsManaTextY = 221;
     public boolean statsModernStyle = false;
-    public int statsOverflowColor = dev.skypocket.config.ColorDefaults.STATS_OVERFLOW;
+    public int statsOverflowColor = -16733526;
     public boolean statsSpeedBarEnabled = true;
     public float statsSpeedBarScale = 1.0f;
     public int statsSpeedBarX = 171;
     public int statsSpeedBarY = 204;
-    public int statsSpeedColor = dev.skypocket.config.ColorDefaults.STATS_SPEED;
+    public int statsSpeedColor = -1;
     public boolean statsSpeedEnabled = true;
     public float statsSpeedScale = 1.0f;
     public int statsSpeedX = 10;
@@ -71,7 +71,7 @@ public final class StatsDisplayConfig {
     public float statsVitalityBarScale = 1.0f;
     public int statsVitalityBarX = 171;
     public int statsVitalityBarY = 195;
-    public int statsVitalityColor = dev.skypocket.config.ColorDefaults.STATS_VITALITY;
+    public int statsVitalityColor = -5636096;
     public boolean statsVitalityEnabled = true;
     public float statsVitalityScale = 1.0f;
     public int statsVitalityX = 10;

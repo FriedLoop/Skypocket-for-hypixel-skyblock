@@ -10,8 +10,8 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class MiningAbilityReminderConfig {
-    public int miningAbilityAvailableColor = ColorUtil.argb(255, 0, 255, 0);
-    public int miningAbilityNameColor = ColorUtil.argb(255, 255, 255, 0);
+    public int miningAbilityAvailableColor = -16711936;
+    public int miningAbilityNameColor = -256;
     public boolean miningAbilityReminderEnabled = false;
     public float miningAbilityReminderPitch = 1.0f;
     public String miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";

@@ -26,7 +26,7 @@ public final class WolfSlayerHelperConfig {
     public float wolfHelperMarkerHeightOffset = 0.25f;
 
     /** Marker tint. */
-    public int wolfHelperMarkerColor = ColorUtil.argb(255, 255, 255, 255);
+    public int wolfHelperMarkerColor = -1;
 
     /** How far the marker drifts up and down, in blocks. Zero disables the motion. */
     public float wolfHelperMarkerBob = 0.1f;

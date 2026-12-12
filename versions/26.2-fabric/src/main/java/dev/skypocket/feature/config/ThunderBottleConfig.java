@@ -10,7 +10,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class ThunderBottleConfig {
-    public int thunderBottleColor = ColorUtil.argb(255, 0xAA, 0x00, 0xAA);
+    public int thunderBottleColor = -5635926;
     public boolean thunderBottleEnabled = false;
     public float thunderBottleScale = 1.0f;
     public int thunderBottleX = 10;

@@ -11,12 +11,12 @@ import dev.skypocket.render.HotspotOverlayStyle;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class FishingHotspotOverlayConfig {
-    public int hotspotColorDoubleHook = ColorUtil.argb(70, 0x55, 0x55, 0xFF);
-    public int hotspotColorFishingSpeed = ColorUtil.argb(70, 0x55, 0xFF, 0xFF);
-    public int hotspotColorSeaCreature = ColorUtil.argb(70, 0x00, 0xAA, 0xAA);
-    public int hotspotColorTreasure = ColorUtil.argb(70, 0xFF, 0x8C, 0x00);
-    public int hotspotColorTrophy = ColorUtil.argb(70, 0xFF, 0xAA, 0x00);
-    public int hotspotOverlayColor = ColorUtil.argb(60, 0, 220, 255);
+    public int hotspotColorDoubleHook = 1179997695;
+    public int hotspotColorFishingSpeed = 1180041215;
+    public int hotspotColorSeaCreature = 1174448810;
+    public int hotspotColorTreasure = 1191152640;
+    public int hotspotColorTrophy = 1191160320;
+    public int hotspotOverlayColor = 1006689535;
     public boolean hotspotOverlayEnabled = false;
     public float hotspotOverlayHeight = 1.0f;
     public float hotspotOverlayLineWidth = 2.0f;

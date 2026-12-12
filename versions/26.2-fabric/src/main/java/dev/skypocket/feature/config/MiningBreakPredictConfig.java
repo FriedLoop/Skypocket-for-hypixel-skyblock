@@ -18,7 +18,7 @@ public final class MiningBreakPredictConfig {
     public boolean miningAutoScale = true;
     public int miningBreakBiasTicks = 1;
     public boolean miningBreakDebugHud = false;
-    public int miningBreakOutlineColor = ColorUtil.argb(210, 255, 255, 255);
+    public int miningBreakOutlineColor = -754974721;
     public boolean miningBreakOutlineEnabled = true;
     public boolean miningBreakPredictEnabled = false;
     public String miningBreakSound = "minecraft:entity.experience_orb.pickup";

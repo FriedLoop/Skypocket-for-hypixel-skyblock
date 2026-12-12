@@ -10,7 +10,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class ClockConfig {
-    public boolean clockEnabled = true;
+    public boolean clockEnabled = false;
     public boolean clockFormat24h = true;
     public float clockScale = 1.0f;
     public int clockX = 10;

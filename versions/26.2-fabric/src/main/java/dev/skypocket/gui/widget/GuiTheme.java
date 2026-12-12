@@ -26,13 +26,13 @@ public record GuiTheme(int window, int chrome, int surface, int control,
             0xFF3A3A3A,   // buttons, normal controls, list rows
             0xFF1C1C1C,   // input fields
             0xFF141414,   // value box inside a field
-            0xFF3A9E5F,   // primary fill
-            0xFF4BC27A,   // primary fill hover
+            0xFF00C8FF,   // primary fill
+            0xFF2FB1B1,   // primary fill hover
             0xFFFFFFFF,   // foreground on primary
             0xFFFFFFFF,   // primary text
             0xFFBBBBBB,   // secondary text / descriptions
             0xFF666666,   // muted text / disabled text
-            0xFF2F7F4C,   // switch track on
+            0xFF00C8FF,   // switch track on
             0xFF232323);  // switch track off
 
     /** A light palette with the same semantic roles. */

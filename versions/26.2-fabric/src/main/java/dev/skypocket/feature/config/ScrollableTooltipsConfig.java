@@ -11,7 +11,7 @@ import dev.skypocket.util.ColorUtil;
  */
 public final class ScrollableTooltipsConfig {
     public boolean scrollableTooltipsAlwaysScroll = false;
-    public boolean scrollableTooltipsEnabled = true;
+    public boolean scrollableTooltipsEnabled = false;
     public float scrollableTooltipsSensitivity = 1.0f;
     /**
 

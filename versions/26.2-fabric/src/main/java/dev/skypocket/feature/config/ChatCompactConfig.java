@@ -7,6 +7,6 @@ package dev.skypocket.feature.config;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class ChatCompactConfig {
-    public boolean chatCompactEnabled = true;
+    public boolean chatCompactEnabled = false;
     public int chatCompactTimeoutSeconds = 30;
 }

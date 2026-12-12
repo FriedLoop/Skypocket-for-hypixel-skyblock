@@ -12,7 +12,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class HitboxConfig {
-    public int hitboxColor = dev.skypocket.config.ColorDefaults.HITBOX;
+    public int hitboxColor = -1;
     public boolean hitboxEnabled = false;
     public float hitboxLineWidth = 2.0f;
     public float hitboxRange = 16.0f;
@@ -24,7 +24,7 @@ public final class HitboxConfig {
     public boolean hitboxShowPlayer = true;
     public boolean hitboxShowProjectile = true;
     public boolean hitboxUnlimitedRange = false;
-    public int lookRayColor = dev.skypocket.config.ColorDefaults.LOOK_RAY;
+    public int lookRayColor = -43691;
     public float lookRayLength = 8.0f;
     /**
 

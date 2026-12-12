@@ -14,18 +14,18 @@ import dev.skypocket.util.ColorUtil;
 public final class CrosshairConfig {
     public int crosshairAlpha = 255;
     public int crosshairBlue = 255;
-    public int crosshairContainerColor = ColorUtil.argb(255, 0, 255, 255);
-    public boolean crosshairEnabled = true;
+    public int crosshairContainerColor = -16711681;
+    public boolean crosshairEnabled = false;
     public boolean crosshairEntityColorEnabled = false;
-    public int crosshairFriendlyColor = ColorUtil.argb(255, 0, 255, 0);
+    public int crosshairFriendlyColor = -16711936;
     public int crosshairGreen = 255;
-    public boolean[] crosshairGrid = ModConfig.defaultCrosshair();
-    public int crosshairHostileColor = ColorUtil.argb(255, 255, 0, 0);
-    public int crosshairNeutralColor = ColorUtil.argb(255, 255, 255, 0);
-    public float crosshairPixelSize = 3.0f;
+    public boolean[] crosshairGrid = {false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+    public int crosshairHostileColor = -65536;
+    public int crosshairNeutralColor = -256;
+    public float crosshairPixelSize = 1.0f;
     public int crosshairRed = 255;
-    public float crosshairScale = 1.0f;
-    public boolean crosshairStroke = false;
+    public float crosshairScale = 0.5f;
+    public boolean crosshairStroke = true;
     public float crosshairStrokeWidth = 1.0f;
     /**
 

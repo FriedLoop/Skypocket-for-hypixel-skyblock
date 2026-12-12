@@ -15,22 +15,22 @@ public final class PostProcessConfig {
     public boolean antialiasingEnabled = false;
     public float antialiasingSharpen = 0.0f;
     public boolean antialiasingSkipScreens = true;
-    public String antialiasingStrength = AntialiasingRenderer.STANDARD;
+    public String antialiasingStrength = "standard";
     public boolean antialiasingWithShaders = true;
     public boolean bloomEnabled = false;
-    public float bloomRadius = 28f;
+    public float bloomRadius = 28.0f;
     public float bloomStrength = 1.0f;
-    public float bloomThreshold = 0.70f;
+    public float bloomThreshold = 0.7f;
     public float colorGradeContrast = 1.12f;
     public boolean colorGradeEnabled = false;
     public float colorGradeExposure = 1.05f;
     public float colorGradeGamma = 0.98f;
     public float colorGradeLift = 0.005f;
-    public String colorGradePreset = ColorGradeRenderer.STANDARD;
-    public float colorGradeSaturation = 1.10f;
+    public String colorGradePreset = "standard";
+    public float colorGradeSaturation = 1.1f;
     public boolean colorGradeSkipScreens = false;
-    public float colorGradeTemperature = 0.50f;
-    public float colorGradeVignette = 0.30f;
+    public float colorGradeTemperature = 0.5f;
+    public float colorGradeVignette = 0.3f;
     public boolean motionBlurDebug = false;
     /**
      * Rotation-only blur: the per-pixel parallax term is switched off, so every pixel of the frame
@@ -43,11 +43,11 @@ public final class PostProcessConfig {
      */
     public boolean motionBlurRotationOnly = false;
     public boolean motionBlurEnabled = false;
-    public float motionBlurExposureMs = 16f;
-    public float motionBlurMaxRadius = 32f;
+    public float motionBlurExposureMs = 16.0f;
+    public float motionBlurMaxRadius = 32.0f;
     public boolean motionBlurSkipScreens = true;
     public float motionBlurStrength = 0.65f;
-    public boolean postProcessEnabled = true;
+    public boolean postProcessEnabled = false;
     /**
 
      * Clamps and repairs this block's fields after load.

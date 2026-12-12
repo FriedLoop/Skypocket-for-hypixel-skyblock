@@ -11,7 +11,7 @@ import dev.skypocket.util.ColorUtil;
  */
 public final class LegendarySeaCreatureWarningConfig {
     public boolean legendarySeaCreatureWarning = false;
-    public int legendaryWarningColor = ColorUtil.argb(255, 255, 60, 60);
+    public int legendaryWarningColor = -50116;
     public int legendaryWarningDurationMs = 4000;
     /**
 

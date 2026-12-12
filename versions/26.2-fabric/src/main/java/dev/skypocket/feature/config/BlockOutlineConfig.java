@@ -12,7 +12,7 @@ import dev.skypocket.util.ColorUtil;
 public final class BlockOutlineConfig {
     public int blockOutlineAlpha = 160;
     public int blockOutlineBlue = 0;
-    public boolean blockOutlineEnabled = true;
+    public boolean blockOutlineEnabled = false;
     public int blockOutlineFaceAlpha = 60;
     public int blockOutlineFaceBlue = 255;
     public int blockOutlineFaceGreen = 160;

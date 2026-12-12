@@ -7,6 +7,6 @@ package dev.skypocket.feature.config;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class DragonGlowConfig {
-    public int dragonGlowColor = dev.skypocket.config.ColorDefaults.DRAGON_GLOW;
+    public int dragonGlowColor = -1;
     public boolean dragonGlowEnabled = false;
 }

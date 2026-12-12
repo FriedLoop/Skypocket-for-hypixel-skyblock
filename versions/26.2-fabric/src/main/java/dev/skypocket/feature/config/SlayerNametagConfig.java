@@ -43,13 +43,13 @@ public final class SlayerNametagConfig {
     public float slayerNametagScale = 1.0f;
 
     /** Colours per line, ARGB. Flat rather than styled: each line is a single run. */
-    public int slayerNametagNameColor = ColorUtil.argb(255, 255, 85, 85);
-    public int slayerNametagHealthColor = ColorUtil.argb(255, 255, 85, 85);
-    public int slayerNametagHitsColor = ColorUtil.argb(255, 85, 255, 255);
-    public int slayerNametagTimerColor = ColorUtil.argb(255, 85, 255, 255);
-    public int slayerNametagVulnerableColor = ColorUtil.argb(255, 255, 85, 85);
-    public int slayerNametagProtectedColor = ColorUtil.argb(255, 85, 85, 255);
-    public int slayerNametagPhaseColor = ColorUtil.argb(255, 255, 255, 85);
+    public int slayerNametagNameColor = -43691;
+    public int slayerNametagHealthColor = -43691;
+    public int slayerNametagHitsColor = -11141121;
+    public int slayerNametagTimerColor = -11141121;
+    public int slayerNametagVulnerableColor = -43691;
+    public int slayerNametagProtectedColor = -11184641;
+    public int slayerNametagPhaseColor = -171;
 
     public void sanitize() {
         slayerNametagScale = Math.max(0.25f, Math.min(4.0f, slayerNametagScale));

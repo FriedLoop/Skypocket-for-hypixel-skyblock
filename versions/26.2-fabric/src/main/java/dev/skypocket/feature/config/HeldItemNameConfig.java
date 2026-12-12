@@ -10,7 +10,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class HeldItemNameConfig {
-    public boolean heldItemNameEnabled = true;
+    public boolean heldItemNameEnabled = false;
     public int heldItemNameOffsetX = 0;
     public int heldItemNameOffsetY = 0;
     public float heldItemNameScale = 1.0f;

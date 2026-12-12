@@ -10,7 +10,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class SkillDisplayConfig {
-    public int skillDisplayColor = 0xFFFFFFFF;
+    public int skillDisplayColor = -1;
     public int skillDisplayDurationMs = 4000;
     public boolean skillDisplayEnabled = false;
     public boolean skillDisplayPercentageOnly = false;

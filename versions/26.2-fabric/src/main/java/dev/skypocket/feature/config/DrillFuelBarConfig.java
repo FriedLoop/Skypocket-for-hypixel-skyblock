@@ -10,7 +10,7 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class DrillFuelBarConfig {
-    public int drillFuelBarColor = ColorUtil.argb(255, 0, 170, 0);
+    public int drillFuelBarColor = -16733696;
     public boolean drillFuelBarEnabled = false;
     public int drillFuelBarHeight = 20;
     public float drillFuelBarScale = 1.0f;

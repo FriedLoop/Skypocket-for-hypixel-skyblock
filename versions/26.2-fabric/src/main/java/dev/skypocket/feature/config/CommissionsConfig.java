@@ -10,13 +10,13 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class CommissionsConfig {
-    public int commissionsDoneColor = ColorUtil.argb(255, 85, 255, 85);
+    public int commissionsDoneColor = -11141291;
     public boolean commissionsEnabled = false;
-    public int commissionsHeaderColor = ColorUtil.argb(255, 85, 85, 255);
+    public int commissionsHeaderColor = -11184641;
     public boolean commissionsHideDone = false;
     public boolean commissionsPendingFirst = false;
     public float commissionsScale = 1.0f;
-    public int commissionsStartColor = ColorUtil.argb(255, 255, 85, 85);
+    public int commissionsStartColor = -43691;
     public int commissionsX = 10;
     public int commissionsY = 120;
     /**

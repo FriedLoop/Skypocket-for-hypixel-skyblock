@@ -7,6 +7,6 @@ package dev.skypocket.feature.config;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class PlayerGlowConfig {
-    public int playerGlowColor = dev.skypocket.config.ColorDefaults.PLAYER_GLOW;
+    public int playerGlowColor = -1;
     public boolean playerGlowEnabled = false;
 }
