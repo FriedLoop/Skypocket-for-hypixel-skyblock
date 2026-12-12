@@ -52,8 +52,11 @@ public final class FishingHotspotOverlayFeature implements FeatureModule {
         var cfg = ConfigManager.get();
         List<Setting> settings = new ArrayList<>();
         settings.add(new Setting.Header("显示", "调整热点样式、颜色、高度、线宽与显示距离"));
+        // The screen works in labels; the config holds ids. Translating at this boundary keeps the
+        // stored value independent of the wording, which is the point of having ids at all.
         settings.add(new Setting.DropdownSetting("样式", HotspotOverlayStyle::labels,
-                () -> cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle, v -> cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle = v));
+                () -> HotspotOverlayStyle.labelOf(cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle),
+                v -> cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle = HotspotOverlayStyle.byId(v).id()));
         // One colour per hotspot type, generated from the enum: adding a type adds its setting.
         // `label` is a public field on HotspotType, not a method.
         for (HotspotType t : HotspotType.values()) {
@@ -66,7 +69,7 @@ public final class FishingHotspotOverlayFeature implements FeatureModule {
         settings.add(new Setting.SliderSetting("高度", 0.25, 256.0,
                         () -> cfg.fishingHotspotOverlayBlock.hotspotOverlayHeight,
                         v -> cfg.fishingHotspotOverlayBlock.hotspotOverlayHeight = (float) v, "%.2f", 0.05)
-                .visibleWhen(() -> HotspotOverlayStyle.byLabel(cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle).isCylinder()));
+                .visibleWhen(() -> HotspotOverlayStyle.byId(cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle).isCylinder()));
         settings.add(new Setting.SliderSetting("线宽", 0.5, 4.0,
                 () -> cfg.fishingHotspotOverlayBlock.hotspotOverlayLineWidth,
                 v -> cfg.fishingHotspotOverlayBlock.hotspotOverlayLineWidth = (float) v, "%.1f", 0.5));

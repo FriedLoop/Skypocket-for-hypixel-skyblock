@@ -58,7 +58,7 @@ public final class HotspotOverlayRenderer {
         PoseStack poseStack = context.poseStack();
         Vec3 camera = context.levelState().cameraRenderState.pos;
 
-        HotspotOverlayStyle style = HotspotOverlayStyle.byLabel(cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle);
+        HotspotOverlayStyle style = HotspotOverlayStyle.byId(cfg.fishingHotspotOverlayBlock.hotspotOverlayStyle);
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
         for (HotspotTracker.Hotspot h : hotspots) {

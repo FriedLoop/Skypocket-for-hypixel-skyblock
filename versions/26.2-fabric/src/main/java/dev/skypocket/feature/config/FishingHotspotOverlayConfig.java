@@ -21,7 +21,7 @@ public final class FishingHotspotOverlayConfig {
     public float hotspotOverlayHeight = 1.0f;
     public float hotspotOverlayLineWidth = 2.0f;
     public float hotspotOverlayRange = 64.0f;
-    public String hotspotOverlayStyle = "无底圆柱（侧面）";
+    public String hotspotOverlayStyle = "cylinder";
     /**
 
      * Clamps and repairs this block's fields after load.
@@ -31,10 +31,13 @@ public final class FishingHotspotOverlayConfig {
      * ModConfig.sanitize(), which stays the single entry point.
      */
     public void sanitize() {
-        hotspotOverlayStyle = dev.skypocket.render.HotspotOverlayStyle
-                .byLabel(hotspotOverlayStyle).label();
-        hotspotOverlayHeight = ColorUtil.clamp(hotspotOverlayHeight, 0.25f, 256f);
-        hotspotOverlayLineWidth = ColorUtil.clamp(hotspotOverlayLineWidth, 0.5f, 4f);
+        hotspotOverlayStyle = dev.skypocket.render.HotspotOverlayStyle
+                .byId(hotspotOverlayStyle).id();
+
+        hotspotOverlayHeight = ColorUtil.clamp(hotspotOverlayHeight, 0.25f, 256f);
+
+        hotspotOverlayLineWidth = ColorUtil.clamp(hotspotOverlayLineWidth, 0.5f, 4f);
+
         hotspotOverlayRange = ColorUtil.clamp(hotspotOverlayRange, 8f, 256f);
     }
 }
