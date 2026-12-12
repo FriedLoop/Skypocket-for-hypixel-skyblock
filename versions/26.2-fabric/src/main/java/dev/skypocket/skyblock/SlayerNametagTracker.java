@@ -71,6 +71,9 @@ public final class SlayerNametagTracker {
      */
     private static final List<String> BOSS_NAMES = List.of(
             "Revenant Horror",
+            // Revenant T5 is renamed, the same way Packmaster Soul and Conjoined Brood are. The card
+            // never appeared for it because the name was not in this list at all.
+            "Atoned Horror",
             "Tarantula Broodfather",
             // The tarantula's second phase renames itself. Without this the phase-2 card was never
             // recognised, so the fight lost its redraw halfway through and the vanilla text stayed.
@@ -81,6 +84,15 @@ public final class SlayerNametagTracker {
             "Packmaster Soul",
             "Voidgloom Seraph",
             "Inferno Demonlord");
+
+    /**
+     * The names tier five uses instead of its own.
+     *
+     * <p>Each rework so far renamed the boss rather than numbering it, so these lines carry no roman
+     * numeral at all - see {@link #tierOf}.
+     */
+    private static final java.util.Set<String> TIER_FIVE_NAMES = java.util.Set.of(
+            "Packmaster Soul", "Atoned Horror", "Conjoined Brood");
 
     /** The tier suffix on the name line: {@code Lv} followed by a roman numeral. */
     /**
@@ -444,7 +456,7 @@ public final class SlayerNametagTracker {
             // which does not come from a line at all.
             ClockLine clock = parseClockLine(stripped);
             if (clock.present()) {
-                Tracked owner = nearestTracked(entity);
+                Tracked owner = trackForClock(entity);
                 if (owner != null) {
                     owner.countdown = clock.seconds();
                     owner.countdownAt = System.currentTimeMillis();
@@ -613,6 +625,28 @@ public final class SlayerNametagTracker {
     }
 
     /**
+     * Whether a candidate is already the boss of a different name stand.
+     *
+     * <p>Two fights at the same spot - the same boss summoned twice, or two players' bosses overlapping
+     * - put two name stands over the same pair of entities. Without this, both stands ran the same
+     * nearest-match and both picked the same entity, so one boss had two cards and the other had none:
+     * the count of cards did not match the count of stands.
+     *
+     * <p>Only boss stands count as an occupation. A countdown line or an owner line binds to a stand
+     * that is not a name line, and excluding on those would let them block a name stand's only
+     * candidate.
+     */
+    private static boolean isBoundToAnother(Entity candidate, Entity stand) {
+        Tracked held = TRACKED.get(candidate);
+        if (held == null || held.stand == null || held.stand == stand) {
+            return false;
+        }
+        // A stand still bound to a different entity is the case to avoid; one whose binding has since
+        // gone is stale and should not block anything.
+        return !held.stand.isRemoved();
+    }
+
+    /**
      * Finds the entity a stand belongs to, given the text on that stand.
      *
      * @param stripped the stand's colour-stripped text, used to read the health to match against
@@ -631,6 +665,9 @@ public final class SlayerNametagTracker {
 
         for (Entity candidate : level.getEntities(stand, box)) {
             if (!isBossCandidate(candidate) || !matchesBossType(candidate, bossName)) {
+                continue;
+            }
+            if (isBoundToAnother(candidate, stand)) {
                 continue;
             }
             double distance = candidate.distanceToSqr(stand);
@@ -661,6 +698,9 @@ public final class SlayerNametagTracker {
             float bestDelta = Float.MAX_VALUE;
             for (Entity candidate : level.getEntities(stand, box)) {
                 if (!isBossCandidate(candidate) || !matchesBossType(candidate, bossName)) {
+                    continue;
+                }
+                if (isBoundToAnother(candidate, stand)) {
                     continue;
                 }
                 float health = ((LivingEntity) candidate).getHealth();
@@ -714,6 +754,49 @@ public final class SlayerNametagTracker {
      * with nothing but a time on it. Distance is enough here because a countdown only has to be near
      * one boss to be that boss's.
      */
+    /**
+     * The boss a countdown line belongs to, avoiding one that already has a countdown of its own.
+     *
+     * <p>Two bosses can appear at the same spot - two summons of the same slayer, or two players'
+     * fights overlapping - and then two countdown lines sit over the same pair of entities. Picking the
+     * nearest for both made the second overwrite the first, so one card showed a countdown that jumped
+     * between two fights and the other showed none. The count is what has to match, not which line went
+     * where: both are the same length, having started together.
+     *
+     * <p>A stand keeps the boss it was already assigned to, so a line does not migrate between cards as
+     * the two drift apart.
+     */
+    private static Tracked trackForClock(Entity stand) {
+        Tracked claimed = null;
+        Tracked best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Tracked tracked : TRACKED.values()) {
+            if (tracked.boss.isRemoved()) {
+                continue;
+            }
+            if (tracked.countdownSourceId == stand.getId()) {
+                claimed = tracked;      // this line already feeds this boss
+                break;
+            }
+            double distance = tracked.boss.distanceToSqr(stand);
+            if (distance <= SCAN_RANGE * SCAN_RANGE && distance < bestDistance) {
+                // Skip a boss whose countdown came from a stand that is still present.
+                if (tracked.countdownSourceId != -1 && stillPresent(tracked.countdownSourceId)) {
+                    continue;
+                }
+                bestDistance = distance;
+                best = tracked;
+            }
+        }
+        return claimed != null ? claimed : best;
+    }
+
+    /** Whether an entity with this id is still in the level. */
+    private static boolean stillPresent(int entityId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.getEntity(entityId) != null;
+    }
+
     private static Tracked nearestTracked(Entity near) {
         Tracked best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -740,12 +823,60 @@ public final class SlayerNametagTracker {
      * <p>Matched by class rather than by {@code EntityType}: the tarantula's parts are a spider and a
      * cave spider, both of which are {@code Spider} subclasses, and the check has to see through that.
      */
+    /**
+     * The smallest {@code scale} a slayer entity carries.
+     *
+     * <p>Hypixel scales every slayer boss up through the vanilla {@code scale} attribute, and leaves
+     * ordinary mobs at 1.0. Measured across all five slayers and two tiers each:
+     *
+     * <pre>
+     * Sven, Horror                1.25
+     * Voidgloom, Tarantula, Inferno   1.50
+     * ordinary mobs               1.00
+     * </pre>
+     *
+     * <p>Two values, not five, and constant across tiers - so one threshold fits every fight. 1.1 sits
+     * between them with room on both sides, which matters because this test is what tells a boss from
+     * an identically-typed mob of the same coat: the tier-one-to-four Sven and the area's wolves are
+     * both {@code pale}, and neither has a name or health reading that separates them at spawn.
+     */
+    private static final double SLAYER_SCALE = 1.1;
+
+    /**
+     * Whether an entity is scaled up the way a slayer boss is.
+     *
+     * <p>The one test that works for every slayer. Coats separate Sven's summons from its boss and
+     * nothing else; this separates a boss from the ordinary mobs standing around it, for all five.
+     *
+     * <p>It cannot separate a boss from its own summons, which are scaled identically - a fact measured
+     * rather than assumed. Those are told apart by coat (T5) or by being babies (T1-T4).
+     */
+    private static boolean isSlayerScaled(Entity entity) {
+        if (!(entity instanceof LivingEntity living)) {
+            return false;
+        }
+        return living.getAttributeValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.SCALE) >= SLAYER_SCALE;
+    }
+
     private static boolean matchesBossType(Entity entity, String bossName) {
+        // Applies to every slayer, not just Sven: without it a plain mob of the boss's entity type is a
+        // candidate, and for Sven T1-T4 - where boss and the area's wolves share the `pale` coat and no
+        // health has synced yet - it would win on distance about half the time.
+        if (!isSlayerScaled(entity)) {
+            return false;
+        }
         return switch (bossName) {
-            case "Revenant Horror" -> entity instanceof net.minecraft.world.entity.monster.zombie.Zombie;
+            case "Revenant Horror", "Atoned Horror" ->
+                    entity instanceof net.minecraft.world.entity.monster.zombie.Zombie;
             case "Tarantula Broodfather", "Conjoined Brood" ->
                     entity instanceof net.minecraft.world.entity.monster.spider.Spider;
-            case "Sven Packmaster", "Packmaster Soul" -> isSvenBoss(entity);
+            // T1-T4 have their own summons, and they are babies of the same coat as the boss. The
+            // tier has no ridden wolf to work out, it just needs the boss's card, so the size test above
+            // handles the ordinary mobs and being adult handles the summons.
+            case "Sven Packmaster" -> entity instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf
+                    && !wolf.isBaby();
+            case "Packmaster Soul" -> isT5Boss(entity);
             case "Voidgloom Seraph" -> entity instanceof net.minecraft.world.entity.monster.EnderMan;
             case "Inferno Demonlord" -> entity instanceof net.minecraft.world.entity.monster.Blaze;
             default -> false;
@@ -758,17 +889,20 @@ public final class SlayerNametagTracker {
     }
 
     /**
-     * The coat a Packmaster T5 boss wears, and the four its summons wear.
+     * The coat Packmaster T5's boss wears.
      *
-     * <p>The Sven fight is the one where the entity type alone is not enough: the boss and its four
-     * wolves are all plain wolves, and up to five of them stand within a block of each other. Taking
-     * any {@code Wolf} as a candidate let the health comparison pick a summon - every summon has 8M and
-     * some of them sit closer to the label than the boss does - so the card showed a wolf's health
-     * instead of the boss's. The coats are what separates them.
+     * <p>Only T5 tests a coat at all. It is the one tier with summons: the boss and four wolves all
+     * share an entity type and stand within a block of each other, and every summon carries 8M, so
+     * without the coat the health comparison picks a wolf and the card shows its health instead of the
+     * boss's.
+     *
+     * <p>T1-T4 wear {@code pale} and have no summons, so they are matched on type alone. Applying this
+     * test there was what silently stopped every lower tier from being redrawn - and their coat could
+     * not be used even in principle, since the area's ordinary wolves wear it too.
      */
     private static final String SVEN_BOSS_VARIANT = "minecraft:snowy";
 
-    /** The summon coats. Any wolf wearing one of these is never the boss. */
+    /** The four coats a Packmaster T5's summons wear. None of them is ever the boss. */
     private static final java.util.Set<String> SVEN_SUMMON_VARIANTS = java.util.Set.of(
             "minecraft:striped", "minecraft:rusty", "minecraft:spotted", "minecraft:black");
 
@@ -782,13 +916,13 @@ public final class SlayerNametagTracker {
     private static final float SVEN_HEALTH_TOLERANCE = 0.30f;
 
     /**
-     * Whether an entity is a Sven boss rather than one of its summons.
+     * Whether an entity is Packmaster T5's boss rather than one of its summons.
      *
-     * <p>The snowy coat is the boss's; the four summons wear the other coats. Checked by coat rather
-     * than by exclusion - a wolf with an unrecognised coat is not accepted either, because being wrong
-     * here is worse than drawing no card.
+     * <p>The boss wears {@link #SVEN_BOSS_VARIANT} and the summons wear the other four. Checked by
+     * equality with the boss coat rather than by exclusion of the summons' - exclusion would let a
+     * {@code pale} area wolf stand in as the boss, which is the one mistake this is here to prevent.
      */
-    private static boolean isSvenBoss(Entity entity) {
+    private static boolean isT5Boss(Entity entity) {
         if (!(entity instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf)) {
             return false;
         }
@@ -905,7 +1039,7 @@ public final class SlayerNametagTracker {
         if (name == null) {
             return null;
         }
-        int tier = parseTier(stripped);
+        int tier = tierOf(name, stripped);
 
         String owner = ownerOf(stand);
         if (!cfg.slayerNametagBlock.slayerNametagOthersEnabled && owner != null && !isLocalPlayer(owner)) {
@@ -1103,6 +1237,25 @@ public final class SlayerNametagTracker {
     }
 
     /** The slayer tier from a nametag line, or 0 when it could not be read. */
+    /**
+     * The tier of a fight, from the line's roman numeral or from the name when there is none.
+     *
+     * <p>Every tier-five rework so far has replaced the boss's name with one that carries no numeral -
+     * {@code Packmaster Soul}, {@code Atoned Horror}, {@code Conjoined Brood} - so those lines parse as
+     * tier zero. The card then had no tier to print, and anything keyed on the tier saw "unknown" for
+     * exactly the fights that matter most.
+     *
+     * <p>Keyed on the name rather than a default, so a lower tier that happens to be missing its
+     * numeral is not silently promoted to five.
+     */
+    static int tierOf(String bossName, String stripped) {
+        int parsed = parseTier(stripped);
+        if (parsed > 0) {
+            return parsed;
+        }
+        return TIER_FIVE_NAMES.contains(bossName) ? 5 : 0;
+    }
+
     static int parseTier(String stripped) {
         Matcher m = TIER.matcher(stripped);
         return m.find() ? romanToInt(m.group("tier")) : 0;

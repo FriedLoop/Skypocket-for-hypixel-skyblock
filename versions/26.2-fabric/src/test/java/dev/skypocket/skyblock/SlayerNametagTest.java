@@ -77,10 +77,49 @@ class SlayerNametagTest {
                 stripped("[Lv396] " + S + "c Conjoined Brood 16.4M/20M\u2764")));
     }
 
+    /**
+     * The T5s are renamed, one slayer at a time.
+     *
+     * <p>{@code Atoned Horror} was listed here as out of scope when the card was first written, and
+     * that was simply wrong - it is Revenant T5's name, so its fight lost the redraw entirely. Each
+     * tier-five rework has brought a new name so far: Atoned Horror, Conjoined Brood, Packmaster Soul.
+     * Voidgloom and Inferno have no T5 yet, which is why they are still listed under their original
+     * names.
+     */
     @Test
-    void minibossesAndDemonsAreNotMatched() {
-        // Explicitly out of scope: only the five bosses are redrawn.
-        assertFalse(SlayerNametagTracker.isSlayerText("Atoned Horror 500\u2764"));
+    void theRenamedTierFivesAreBossLines() {
+        assertTrue(SlayerNametagTracker.isSlayerText(
+                stripped("[Lv377] " + S + "c Atoned Horror 10M/10M\u2764")));
+    }
+
+    /**
+     * Tier five carries no roman numeral, so its tier comes from the name.
+     *
+     * <p>Every tier-five rework renamed the boss instead of numbering it. Parsing the numeral alone
+     * gave tier zero for exactly the fights the card exists for, and the card had no tier to print.
+     */
+    @Test
+    void tierFiveIsReadFromItsRenamedName() {
+        assertEquals(5, SlayerNametagTracker.tierOf("Packmaster Soul", "Packmaster Soul 60M/60M"));
+        assertEquals(5, SlayerNametagTracker.tierOf("Atoned Horror", "Atoned Horror 10M/10M"));
+        assertEquals(5, SlayerNametagTracker.tierOf("Conjoined Brood", "Conjoined Brood 16.4M/20M"));
+    }
+
+    /** A numeral still wins where one is present, including on a tier-five name. */
+    @Test
+    void anExplicitNumeralIsPreferred() {
+        assertEquals(3, SlayerNametagTracker.tierOf("Revenant Horror", "Revenant Horror III"));
+        assertEquals(4, SlayerNametagTracker.tierOf("Sven Packmaster", "Sven Packmaster IV"));
+    }
+
+    /** A name with neither a numeral nor a tier-five identity is unknown, not five. */
+    @Test
+    void anUnnumberedLowerTierIsNotPromoted() {
+        assertEquals(0, SlayerNametagTracker.tierOf("Revenant Horror", "Revenant Horror 400k/400k"));
+    }
+
+    @Test
+    void minibossesAreNotBossLines() {
         assertFalse(SlayerNametagTracker.isSlayerText("Revenant Sycophant 100\u2764"));
     }
 
