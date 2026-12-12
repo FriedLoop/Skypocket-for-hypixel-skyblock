@@ -67,6 +67,24 @@ import net.minecraft.resources.Identifier;
 public final class SkyPocketMod implements ClientModInitializer {
     public static final String MOD_ID = "skypocket";
 
+    /**
+     * The running build's version, as `v0.3.0-beta.6`.
+     *
+     * <p>Read from Fabric's metadata rather than a compiled-in constant: `fabric.mod.json` declares
+     * `${version}` and the build substitutes {@code gradle.properties}' {@code mod_version}, so the
+     * jar and this string cannot disagree. A hard-coded copy would be one bump away from lying.
+     *
+     * <p>Never null. Fabric is what loaded this class, so its own container is always present; the
+     * fallback only exists so a broken metadata file shows something in the UI instead of throwing
+     * while drawing the title.
+     */
+    public static String version() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getModContainer(MOD_ID)
+                .map(c -> "v" + c.getMetadata().getVersion().getFriendlyString())
+                .orElse("v?");
+    }
+
     private static KeyMapping clickGuiKey;
 
     @Override

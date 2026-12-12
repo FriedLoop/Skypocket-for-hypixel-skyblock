@@ -137,6 +137,24 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     /** The footer Modrinth button's destination: the mod's Modrinth listing. */
     private static final String MODRINTH_URL =
             "https://modrinth.com/mod/skypocket-for-hypixel-skyblock-friedloop";
+
+    // ---- title block ----
+    /** The logo's size and origin; the title block centres on its vertical midpoint. */
+    private static final int LOGO_SIZE = 46;
+    private static final int LOGO_X = 24;
+    private static final int LOGO_Y = 16;
+    /** Gap between the logo's right edge and the first text column. */
+    private static final int TITLE_LOGO_GAP = 12;
+    /**
+     * The version line's scale.
+     *
+     * <p>0.82 is what the settings page uses for the description under a group header, and the
+     * version line is the same kind of text: a quieter second line under a bold first one. Sharing
+     * the number keeps the two reading as one typography rather than two that happen to be small.
+     */
+    private static final float VERSION_SCALE = 0.82f;
+    /** Space between the title's and the version's text boxes. Matches the settings page's gap. */
+    private static final float TITLE_VERSION_GAP = 2f;
     private String search = "";
     private Category selected = null;
     private Feature viewingFeature;
@@ -928,20 +946,35 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         paintPaneLayer(graphics, topBarLayer);
 
         // Title sits above the cached shell; the footer is part of the shell slot.
-        int logoSource = ClickGuiMetrics.nearestLogoSample(46);
+        int logoSource = ClickGuiMetrics.nearestLogoSample(LOGO_SIZE);
         net.minecraft.resources.Identifier logo = ModuleIcon.logo(logoSource);
         boolean hasLogo = !Minecraft.getInstance().getResourceManager()
                 .getResourceStack(logo).isEmpty();
         int titleX = 32;
         if (hasLogo) {
             graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, logo,
-                    24, 16, 0, 0, 46, 46, logoSource, logoSource, logoSource, logoSource,
-                    0xFFFFFFFF);
-            titleX = 82;
+                    LOGO_X, LOGO_Y, 0, 0, LOGO_SIZE, LOGO_SIZE, logoSource, logoSource,
+                    logoSource, logoSource, 0xFFFFFFFF);
+            titleX = LOGO_X + LOGO_SIZE + TITLE_LOGO_GAP;
         }
-        ClickGuiFonts.drawTextWeighted(graphics, "SkyPocket", titleX, 26,
+        // The title and the version are laid out as one block centred on the logo's vertical
+        // midpoint, so the pair reads as belonging to the mark rather than the title alone being
+        // positioned and the version tacked on below it.
+        // lineHeight() is the design size, which is what a scale multiplies.
+        float titleLine = ClickGuiFonts.lineHeight() * ClickGuiFonts.HEADING_SCALE;
+        float versionLine = ClickGuiFonts.lineHeight() * VERSION_SCALE;
+        float blockTop = LOGO_Y + LOGO_SIZE / 2f
+                - (titleLine + TITLE_VERSION_GAP + versionLine) / 2f;
+        ClickGuiFonts.drawTextWeighted(graphics, "SkyPocket", titleX, blockTop,
                 dev.skypocket.gui.widget.ClickGuiStyle.text(), true,
                 ClickGuiFonts.HEADING_SCALE, dev.skypocket.render.FontLab.Weight.SEMIBOLD);
+        // The version line mirrors the settings page's description rows: same scale, same REGULAR
+        // weight, same textSecondary colour token. In ClickGuiStyle that token is named
+        // description(), which is exactly the role this line plays under the title.
+        ClickGuiFonts.drawTextWeighted(graphics, SkyPocketMod.version(), titleX,
+                blockTop + titleLine + TITLE_VERSION_GAP,
+                dev.skypocket.gui.widget.ClickGuiStyle.description(), true,
+                VERSION_SCALE, dev.skypocket.render.FontLab.Weight.REGULAR);
     }
 
     /** The theme editor drawer (replaces the old studio screen; see {@link DevDrawer}). */
