@@ -64,6 +64,17 @@ public interface FeatureModule {
     }
 
     /**
+     * Whether the feature is still being worked on; drives the WIP badge on its card.
+     *
+     * <p>Like {@link #skyBlockOnly()}, this is a declaration the UI reads, not a switch: marking a
+     * feature WIP does not disable it or change its behaviour. It is how a half-finished feature
+     * ships without pretending to be finished.
+     */
+    default boolean wip() {
+        return false;
+    }
+
+    /**
      * The feature's own config block, or {@code null} when it has no persisted state.
      *
      * <p>Returning a dedicated object instead of adding fields to {@code ModConfig} is the point:

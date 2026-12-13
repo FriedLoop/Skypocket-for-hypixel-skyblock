@@ -54,6 +54,11 @@ public final class CrosshairFeature implements FeatureModule {
     public Category category() {
         return Category.RENDER;
     }
+
+    @Override
+    public boolean wip() {
+        return true;
+    }
     @Override
     public Object config() {
         return ConfigManager.get().crosshairBlock;

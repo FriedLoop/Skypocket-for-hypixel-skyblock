@@ -49,18 +49,54 @@ public final class PanelGeometry {
      */
     public static final int CARD_PAD = 20;
     public static final int CARD_TITLE_X = CARD_PAD + ICON_SIZE + CARD_PAD;
-    public static final int CARD_TITLE_Y = 32;
     /** Title width: up to the card's right padding. */
     public static final int CARD_TITLE_MAX_W = CARD_W - CARD_TITLE_X - CARD_PAD;
     /**
      * Lines a card title may wrap to before it is ellipsised.
      *
-     * <p>Derived from the room between the title's top and the options button: {@code CARD_TITLE_Y}
-     * (32) to {@code CARD_BTN_Y} (92) fits three lines of 18 - the third ends at 86 - and a fourth
-     * would overlap the button. A long name wraps instead of truncating; only a name that needs more
-     * than this many lines falls back to an ellipsis.
+     * <p>A long name wraps instead of truncating; only a name that needs more than this many lines
+     * falls back to an ellipsis.
+     *
+     * <p>The title block is centred on {@link ICON_SIZE}'s midpoint rather than pinned to a top
+     * offset, so this budget is a block height, not a coordinate: three lines is 54px, which is also
+     * what two lines plus the tag row below measure, so the two cases share one centre.
      */
     public static final int CARD_TITLE_MAX_LINES = 3;
+
+    // ---- card tags ----
+    /**
+     * The tag row under a card's title.
+     *
+     * <p>A row of its own rather than something beside the title, because three tags cost about
+     * 116px of the title column's 186 - they would leave a title too narrow to read. On their own
+     * row the title keeps its full width and the tags cost only vertical space.
+     *
+     * <p>There is no {@code CARD_TAG_ROW_Y}: the row's top is derived at paint time from the
+     * measured line height, so the title-plus-tags block stays centred on the icon even if the font's
+     * line height changes. See {@code ModuleCard.paint}.
+     */
+    public static final int CARD_TAG_H = 16;
+    /** Space between the last title line and the tag row. */
+    public static final int CARD_TAG_ROW_GAP = 2;
+    /** Horizontal padding inside a tag, on each side. */
+    public static final int CARD_TAG_PAD_X = 5;
+    /** Space between two tags. */
+    public static final int CARD_TAG_GAP = 4;
+    /** Corner radius of a tag's outline. */
+    public static final float CARD_TAG_RADIUS = 4f;
+    /**
+     * Tag text scale. Smaller than the 0.82 used for body secondary text: a tag is three capitals in
+     * a 16px pill, and at 0.82 the letters crowd the outline.
+     */
+    public static final float CARD_TAG_SCALE = 0.72f;
+    /**
+     * Lines a title may use while the tag row is present.
+     *
+     * <p>Two instead of three: the tag row occupies the height of the third line ({@code 2 + 16} =
+     * one 18px line), so the block stays the same height and the same centre either way. A card with
+     * no tags keeps {@link #CARD_TITLE_MAX_LINES}.
+     */
+    public static final int CARD_TITLE_MAX_LINES_WITH_TAGS = 2;
     public static final int CARD_BTN_X = CARD_PAD;
     public static final int CARD_BTN_Y = 92;
     public static final int CARD_BTN_W = CARD_W - CARD_PAD * 2;

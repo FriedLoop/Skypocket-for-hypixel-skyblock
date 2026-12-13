@@ -74,6 +74,9 @@ public final class ModuleAdapter {
         if (feature.skyBlockOnly()) {
             module.markSkyBlockOnly();
         }
+        if (feature.wip()) {
+            module.markWip();
+        }
         return module;
     }
 }

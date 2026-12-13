@@ -29,6 +29,11 @@ public final class MiningBreakPredictFeature implements FeatureModule {
     public Category category() {
         return Category.MINING;
     }
+
+    @Override
+    public boolean wip() {
+        return true;
+    }
     @Override
     public Object config() {
         return ConfigManager.get().miningBreakPredictBlock;

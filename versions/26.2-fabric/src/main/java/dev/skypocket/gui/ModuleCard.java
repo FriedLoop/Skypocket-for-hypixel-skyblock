@@ -2,11 +2,13 @@ package dev.skypocket.gui;
 
 import dev.skypocket.gui.widget.ClickGuiStyle;
 import dev.skypocket.render.ClickGuiFonts;
+import dev.skypocket.render.FontLab;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.mc.McUiPainter;
+import dev.skypocket.ui.TextWeight;
 import dev.skypocket.ui.TextWrap;
 import dev.skypocket.ui.widget.Control;
 import dev.skypocket.ui.widget.WidgetPalette;
@@ -14,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_H;
@@ -26,10 +29,16 @@ import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_X;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_Y;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_GAP;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_H;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_PAD_X;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_RADIUS;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_ROW_GAP;
+import static dev.skypocket.gui.PanelGeometry.CARD_TAG_SCALE;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_LINES;
+import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_LINES_WITH_TAGS;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_X;
-import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_Y;
 import static dev.skypocket.gui.PanelGeometry.CARD_W;
 import static dev.skypocket.gui.PanelGeometry.ICON_SIZE;
 import dev.skypocket.util.GuiMetrics;
@@ -94,8 +103,6 @@ final class ModuleCard extends Control {
         return lx >= rx && lx < rx + rw && ly >= ry && ly < ry + rh;
     }
 
-    private static final int MARKER_SIZE = 40;
-
     @Override
     public void paint(UiPainter painter) {
         McUiPainter mc = (McUiPainter) painter;
@@ -134,31 +141,34 @@ final class ModuleCard extends Control {
             }
         }
 
-        float markerX = bounds().x() + CARD_W - CARD_PAD - MARKER_SIZE;
-        float markerY = bounds().y() + CARD_TITLE_Y - (MARKER_SIZE - painter.lineHeight()) / 2f;
-        float titleMax = feature.skyBlockOnly()
-                ? markerX - (bounds().x() + CARD_TITLE_X) - 3f
-                : CARD_TITLE_MAX_W;
+        // Tags sit on their own row under the title, not beside it: three of them would take more
+        // than half the title column and leave the name unreadable. On their own row the title keeps
+        // the full card width and the tags cost only vertical space.
+        //
+        // The title and the tag row are one block centred on the icon's vertical midpoint, so the
+        // name reads as belonging to the artwork rather than floating above it.
+        //
+        // The height comes from the lines actually wrapped, not from the line budget: a one-line
+        // name that reserved two would leave a 20px hole between itself and the tags, and the block
+        // would no longer look like one unit.
+        List<Tag> tags = tags(feature);
+        int lineBudget = tags.isEmpty() ? CARD_TITLE_MAX_LINES : CARD_TITLE_MAX_LINES_WITH_TAGS;
         // Wrapped rather than truncated: a title that does not fit the column continues on the next
-        // line, so the reader still sees the whole name. See wrapTitle for the budget and the split
-        // rules.
-        float titleY = bounds().y() + CARD_TITLE_Y;
-        for (String line : wrapTitle(feature.name(), titleMax)) {
+        // line, so the reader still sees the whole name.
+        List<String> titleLines = wrapTitle(feature.name(), CARD_TITLE_MAX_W, lineBudget);
+        float lineHeight = painter.lineHeight();
+        float tagBlock = tags.isEmpty() ? 0f : CARD_TAG_ROW_GAP + CARD_TAG_H;
+        float blockHeight = titleLines.size() * lineHeight + tagBlock;
+        // Absolute: bounds().y() is included here so the two callers below do not add it again.
+        float blockTop = bounds().y() + CARD_PAD + ICON_SIZE / 2f - blockHeight / 2f;
+
+        float titleY = blockTop;
+        for (String line : titleLines) {
             painter.text(line, bounds().x() + CARD_TITLE_X, titleY, ClickGuiStyle.text());
-            titleY += painter.lineHeight();
+            titleY += lineHeight;
         }
-        if (feature.skyBlockOnly()) {
-            Identifier marker = ModuleIcon.marker();
-            if (!Minecraft.getInstance().getResourceManager().getResourceStack(marker).isEmpty()) {
-                mc.graphics().blit(RenderPipelines.GUI_TEXTURED, marker,
-                        (int) markerX, (int) markerY, 0, 0,
-                        MARKER_SIZE, MARKER_SIZE, MARKER_SIZE, MARKER_SIZE);
-            } else {
-                painter.text("SB", markerX + (MARKER_SIZE - painter.textWidth("SB")) / 2f,
-                        markerY + (MARKER_SIZE - painter.lineHeight()) / 2f,
-                        ClickGuiStyle.accent());
-            }
-        }
+        paintTags(painter, tags, blockTop + titleLines.size() * lineHeight + CARD_TAG_ROW_GAP,
+                cardColor);
 
         float btnX = bounds().x() + CARD_BTN_X;
         float btnY = bounds().y() + CARD_BTN_Y;
@@ -190,16 +200,89 @@ final class ModuleCard extends Control {
      *
      * <p>This replaced an ellipsis truncation. Truncation made a long name indistinguishable from a
      * short one - "Bottomless Cylinder (Side)" and "Bottomless Cylinder (Sid..." are the same string to
-     * a reader - and the card has the vertical room for it: the title column runs from
-     * {@code CARD_TITLE_Y} (32) to the options button at {@code CARD_BTN_Y} (92), which at
-     * {@link dev.skypocket.render.ClickGuiFonts#lineHeight()} = 18 is three lines that clear the button
-     * (the third ends at 86). The longest shipped name needs three, so that is the budget
-     * ({@link PanelGeometry#CARD_TITLE_MAX_LINES}) and only a longer name falls back to an ellipsis.
+     * a reader - and the card has the vertical room for it: the title block is centred on the icon
+     * and, at {@link dev.skypocket.render.ClickGuiFonts#lineHeight()} = 18, is 54px tall either as
+     * three lines or as two plus the tag row. The longest shipped name needs three, so that is the
+     * budget ({@link PanelGeometry#CARD_TITLE_MAX_LINES}) and only a longer name falls back to an
+     * ellipsis.
      *
      * <p>The break rules live in {@link TextWrap}, which is pure string arithmetic and therefore
      * testable; this method only supplies the font's width function and the budget.
      */
-    private static List<String> wrapTitle(String text, float maxWidth) {
-        return TextWrap.wrap(text, maxWidth, ClickGuiFonts::width, CARD_TITLE_MAX_LINES);
+    private static List<String> wrapTitle(String text, float maxWidth, int maxLines) {
+        return TextWrap.wrap(text, maxWidth, ClickGuiFonts::width, maxLines);
+    }
+
+    /**
+     * One three-letter card tag and the colour it is outlined in.
+     *
+     * <p>The colour goes with the kind rather than being looked up from it later: the three kinds
+     * have fixed meanings (SkyBlock scope, unfinished, activity domain) that the reader learns once,
+     * so the pairing belongs where the tag is created.
+     */
+    private record Tag(String text, int color) {
+    }
+
+    /**
+     * The tags this feature's card should show, in priority order.
+     *
+     * <p>Scope and status lead; the category comes last because it is the least surprising - the
+     * sidebar has already told the reader which domain they are looking at. All three are limited to
+     * three characters so the row keeps a steady rhythm and fits without wrapping.
+     */
+    private static List<Tag> tags(Feature feature) {
+        List<Tag> tags = new ArrayList<>(3);
+        if (feature.skyBlockOnly()) {
+            tags.add(new Tag("SKB", ClickGuiStyle.tagSkyblock()));
+        }
+        if (feature.wip()) {
+            tags.add(new Tag("WIP", ClickGuiStyle.tagWip()));
+        }
+        String code = feature.category().code();
+        if (!code.isEmpty()) {
+            tags.add(new Tag(code, ClickGuiStyle.accent()));
+        }
+        return tags;
+    }
+
+    /**
+     * Paints the tag row left to right from the title's column.
+     *
+     * <p>Each tag is a hollow pill sized to its text: a one-design-unit ring in the tag's colour
+     * with the label centred inside.
+     *
+     * <p>The ring is drawn as two rounded fills - the tag colour outside, the card colour inside -
+     * rather than through {@code strokeRounded}. That matters for how it looks: {@code strokeRounded}
+     * reaches {@code GuiPixels.strokeRoundedRect}, which builds the outline from whole-pixel rows and
+     * floors the corner arc's inset per row, so its edges carry no fractional coverage and read as
+     * staircases. Both fills here go through {@code fillRoundedDevice}, which blits the pre-baked
+     * anti-aliased corner mask, so the ring is smooth on both its outer and inner edge. The interior
+     * is painted in the card's own colour, which is exact because the card behind it is a flat fill.
+     *
+     * @param rowY      the row's top edge, in screen units; the caller derives it from the centred block
+     * @param cardColor the colour to paint the ring's interior with, so the tag reads as hollow
+     */
+    private void paintTags(UiPainter painter, List<Tag> tags, float rowY, int cardColor) {
+        if (tags.isEmpty()) {
+            return;
+        }
+        float x = bounds().x() + CARD_TITLE_X;
+        float y = rowY;
+        // The scale shrinks both the glyphs and their advance, so the measured width is the
+        // unscaled width multiplied by the same factor. Measured at the same weight it is drawn at,
+        // so the ring hugs the text whatever the global weight setting is.
+        float lineHeight = painter.lineHeight() * CARD_TAG_SCALE;
+        for (Tag tag : tags) {
+            float textWidth = ClickGuiFonts.widthWeighted(tag.text(), FontLab.Weight.MEDIUM)
+                    * CARD_TAG_SCALE;
+            float tagWidth = textWidth + CARD_TAG_PAD_X * 2f;
+            Rect box = new Rect(x, y, tagWidth, CARD_TAG_H);
+            painter.surface(box, CARD_TAG_RADIUS, cardColor, tag.color());
+            painter.textWeighted(tag.text(),
+                    x + CARD_TAG_PAD_X,
+                    y + (CARD_TAG_H - lineHeight) / 2f,
+                    tag.color(), CARD_TAG_SCALE, TextWeight.MEDIUM);
+            x += tagWidth + CARD_TAG_GAP;
+        }
     }
 }

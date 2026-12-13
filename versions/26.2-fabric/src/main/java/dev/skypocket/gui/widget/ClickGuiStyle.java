@@ -156,6 +156,24 @@ public final class ClickGuiStyle {
         return GuiTheme.current().textSecondary();
     }
 
+    /**
+     * The card tag for a SkyBlock-only module.
+     *
+     * <p>Green rather than the theme's accent: the three tag kinds have to be told apart at a glance
+     * in a grid of cards, and two of them cannot borrow the accent. These two are fixed rather than
+     * theme tokens because adding fields to {@link GuiTheme} would change the record, every theme
+     * instance and its serialisation for two colours that read correctly on both palettes anyway.
+     * The category tag does use the accent, which is already cyan.
+     */
+    public static int tagSkyblock() {
+        return 0xFF5BD85B;
+    }
+
+    /** The card tag for a work-in-progress module. See {@link #tagSkyblock()} for why it is fixed. */
+    public static int tagWip() {
+        return 0xFFF0A030;
+    }
+
     public static int selection() {
         return alpha(GuiTheme.current().primary(), 0x66);
     }

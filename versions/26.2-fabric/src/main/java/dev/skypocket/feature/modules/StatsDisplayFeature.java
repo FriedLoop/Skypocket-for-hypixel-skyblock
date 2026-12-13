@@ -55,6 +55,11 @@ public final class StatsDisplayFeature implements FeatureModule {
     }
 
     @Override
+    public boolean wip() {
+        return true;
+    }
+
+    @Override
     public boolean isEnabled() {
         return ConfigManager.get().statsDisplayBlock.statsEnabled;
     }

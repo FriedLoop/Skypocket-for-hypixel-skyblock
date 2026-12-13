@@ -25,6 +25,7 @@ public final class Module implements Feature {
     private final Consumer<Boolean> setEnabled;
     private final List<Setting> settings;
     private boolean skyBlockOnly;
+    private boolean wip;
 
     public Module(String id, String name, Category category, BooleanSupplier enabled, Consumer<Boolean> setEnabled, List<Setting> settings) {
         this.id = id;
@@ -64,6 +65,16 @@ public final class Module implements Feature {
 
     @Override public boolean skyBlockOnly() {
         return skyBlockOnly;
+    }
+
+    /** Marks this module as a work in progress and returns it for fluent registration. */
+    public Module markWip() {
+        this.wip = true;
+        return this;
+    }
+
+    @Override public boolean wip() {
+        return wip;
     }
 
     @Override public boolean isEnabled() {

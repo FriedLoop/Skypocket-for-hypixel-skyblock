@@ -35,6 +35,16 @@ public interface Feature {
         return false;
     }
 
+    /**
+     * Whether the feature is still being worked on; used for the WIP badge.
+     *
+     * <p>A declaration, not a behaviour switch: nothing gates on this. It exists so a card can say
+     * "this is not finished" instead of a player discovering it.
+     */
+    default boolean wip() {
+        return false;
+    }
+
     boolean isEnabled();
 
     void setEnabled(boolean value);
