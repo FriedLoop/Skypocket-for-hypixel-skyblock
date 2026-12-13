@@ -344,8 +344,14 @@ public final class ColorPickerPanel extends Control {
                     && mouseY >= presetY(i) && mouseY < presetY(i) + PRESET_H;
             int border = selected ? palette.accent() : hovered ? 0xFFFFFFFF : 0;
             if (border != 0) {
-                painter.strokeRounded(new Rect(bx + presetX(i), by + presetY(i),
-                        PRESET_W, PRESET_H), PRESET_RADIUS, border);
+                // ring, drawn as a bordered fill rather than with strokeRounded. strokeRounded
+                // reaches GuiPixels.strokeRoundedRect, whose outline is built from whole-pixel rows
+                // with a floored corner inset, so the rounded ends staircase. Re-filling the swatch
+                // here is safe: the preset colours are opaque and this repaints the same colour the
+                // base layer already baked, while the ring itself comes from the anti-aliased mask.
+                painter.surface(new Rect(bx + presetX(i), by + presetY(i),
+                        PRESET_W, PRESET_H), PRESET_RADIUS,
+                        0xFF000000 | PRESETS[i], border);
             }
         }
     }

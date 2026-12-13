@@ -324,11 +324,16 @@ public final class TextField extends Control {
         // disappear from the baked texture.
         int border = focused && !neutralPaint() ? palette.focus()
                 : hovered ? palette.text() : 0;
-        // Fill with the smooth mask, then overlay the independent 2px device-space ring.
-        painter.surface(field, palette.radius(), palette.field(), 0);
-        if (border != 0) {
-            painter.strokeRounded(field, palette.radius(), border);
-        }
+        // One call draws the fill and, when there is a border, the ring around it. The ring is the
+        // outer rounded fill in the border colour with the field colour painted back inside, so both
+        // of its edges come from the pre-baked anti-aliased corner mask.
+        //
+        // It used to be a fill followed by strokeRounded, which reaches
+        // GuiPixels.strokeRoundedRect: that builds the outline from whole-pixel rows and floors the
+        // corner arc per row, so it has no fractional coverage and showed visible staircases on the
+        // rounded ends. Control draws its focus ring this same way, which is why the settings page
+        // looked smooth while this field did not.
+        painter.surface(field, palette.radius(), palette.field(), border);
         String shown = value.toString();
         float textY = field.y() + (field.height() - painter.lineHeight()) / 2f;
         float textX = field.x() + 11f;
