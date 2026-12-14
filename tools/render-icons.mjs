@@ -136,6 +136,7 @@ const SMALL = {
     // The top bar's back/forward navigation buttons.
     { name: 'CHEVRON_LEFT', file: 'chevron-left' },
     { name: 'CHEVRON_RIGHT', file: 'chevron-right' },
+    { name: 'SEARCH', file: 'search' },
   ],
 };
 

@@ -16,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_H;
@@ -151,7 +150,7 @@ final class ModuleCard extends Control {
         // The height comes from the lines actually wrapped, not from the line budget: a one-line
         // name that reserved two would leave a 20px hole between itself and the tags, and the block
         // would no longer look like one unit.
-        List<Tag> tags = tags(feature);
+        List<FeatureTags.Tag> tags = FeatureTags.of(feature);
         int lineBudget = tags.isEmpty() ? CARD_TITLE_MAX_LINES : CARD_TITLE_MAX_LINES_WITH_TAGS;
         // Wrapped rather than truncated: a title that does not fit the column continues on the next
         // line, so the reader still sees the whole name.
@@ -214,38 +213,6 @@ final class ModuleCard extends Control {
     }
 
     /**
-     * One three-letter card tag and the colour it is outlined in.
-     *
-     * <p>The colour goes with the kind rather than being looked up from it later: the three kinds
-     * have fixed meanings (SkyBlock scope, unfinished, activity domain) that the reader learns once,
-     * so the pairing belongs where the tag is created.
-     */
-    private record Tag(String text, int color) {
-    }
-
-    /**
-     * The tags this feature's card should show, in priority order.
-     *
-     * <p>Scope and status lead; the category comes last because it is the least surprising - the
-     * sidebar has already told the reader which domain they are looking at. All three are limited to
-     * three characters so the row keeps a steady rhythm and fits without wrapping.
-     */
-    private static List<Tag> tags(Feature feature) {
-        List<Tag> tags = new ArrayList<>(3);
-        if (feature.skyBlockOnly()) {
-            tags.add(new Tag("SKB", ClickGuiStyle.tagSkyblock()));
-        }
-        if (feature.wip()) {
-            tags.add(new Tag("WIP", ClickGuiStyle.tagWip()));
-        }
-        String code = feature.category().code();
-        if (!code.isEmpty()) {
-            tags.add(new Tag(code, ClickGuiStyle.accent()));
-        }
-        return tags;
-    }
-
-    /**
      * Paints the tag row left to right from the title's column.
      *
      * <p>Each tag is a hollow pill sized to its text: a one-design-unit ring in the tag's colour
@@ -262,7 +229,8 @@ final class ModuleCard extends Control {
      * @param rowY      the row's top edge, in screen units; the caller derives it from the centred block
      * @param cardColor the colour to paint the ring's interior with, so the tag reads as hollow
      */
-    private void paintTags(UiPainter painter, List<Tag> tags, float rowY, int cardColor) {
+    private void paintTags(UiPainter painter, List<FeatureTags.Tag> tags, float rowY,
+                           int cardColor) {
         if (tags.isEmpty()) {
             return;
         }
@@ -272,7 +240,7 @@ final class ModuleCard extends Control {
         // unscaled width multiplied by the same factor. Measured at the same weight it is drawn at,
         // so the ring hugs the text whatever the global weight setting is.
         float lineHeight = painter.lineHeight() * CARD_TAG_SCALE;
-        for (Tag tag : tags) {
+        for (FeatureTags.Tag tag : tags) {
             float textWidth = ClickGuiFonts.widthWeighted(tag.text(), FontLab.Weight.MEDIUM)
                     * CARD_TAG_SCALE;
             float tagWidth = textWidth + CARD_TAG_PAD_X * 2f;

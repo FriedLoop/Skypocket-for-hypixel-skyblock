@@ -73,6 +73,11 @@ public interface Feature {
         return false;
     }
 
+    /** Whether any card tag (SKB / WIP / category code) matches the query. */
+    default boolean matchesTag(String query) {
+        return FeatureTags.matches(this, query);
+    }
+
     /** Total expanded height in px, derived from the settings list. */
     default int settingsHeight() {
         int h = 0;

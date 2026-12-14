@@ -48,6 +48,8 @@ final class IconAtlas {
         /** The top bar's back/forward navigation buttons. */
         CHEVRON_LEFT,
         CHEVRON_RIGHT,
+        /** The search field's leading hint icon. */
+        SEARCH,
     }
 
     private static final int CELL = AtlasSize.smallCell();

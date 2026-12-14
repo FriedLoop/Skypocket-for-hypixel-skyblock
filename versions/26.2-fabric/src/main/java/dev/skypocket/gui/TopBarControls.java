@@ -4,6 +4,7 @@ import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.LayoutEngine;
 import dev.skypocket.ui.PaintPass;
+import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Size;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextMeasurer;
@@ -70,6 +71,7 @@ final class TopBarControls implements PaneLayer.Pane {
                         .left(PanelGeometry.SEARCH_X).top(PanelGeometry.SEARCH_Y)
                         .width(PanelGeometry.SEARCH_W).height(PanelGeometry.SEARCH_H).build(),
                 palette);
+        search.leadingInset(PanelGeometry.SEARCH_ICON_SIZE + PanelGeometry.SEARCH_ICON_GAP);
         search.text(host.search());
         search.onChange(host::setSearch);
         root.add(search);
@@ -99,6 +101,14 @@ final class TopBarControls implements PaneLayer.Pane {
         // of the panel (visible as jagged, asymmetric corners).
         McUiPainter painter = new McUiPainter(graphics);
         PaintPass.paintStatic(painter, root);
+        // The hint icon is deliberately outside the field's widget tree: it must not take clicks or
+        // focus, and TopBarControls draws it directly over the reserved leading inset.
+        Rect field = search.bounds();
+        float iconX = field.x() + PanelGeometry.SEARCH_ICON_INSET;
+        float iconY = field.y() + (field.height() - PanelGeometry.SEARCH_ICON_SIZE) / 2f;
+        IconAtlas.paint(painter, IconAtlas.Icon.SEARCH,
+                new Rect(iconX, iconY, PanelGeometry.SEARCH_ICON_SIZE, PanelGeometry.SEARCH_ICON_SIZE),
+                palette.muted());
     }
 
     // ---- input ---------------------------------------------------------------------------

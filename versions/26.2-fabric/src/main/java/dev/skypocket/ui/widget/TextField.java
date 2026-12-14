@@ -18,6 +18,8 @@ public final class TextField extends Control {
     private final String placeholder;
     private final String label;
     private boolean labelOutside;
+    /** Horizontal space reserved at the start of the field for a caller-drawn leading icon. */
+    private float leadingInset;
     private final StringBuilder value = new StringBuilder();
     private int cursor;
     private int anchor;
@@ -48,6 +50,17 @@ public final class TextField extends Control {
     /** Draws the label on the left and confines the editable field to the right side. */
     public TextField labelOutside(boolean value) {
         labelOutside = value;
+        return this;
+    }
+
+    /**
+     * Reserves horizontal space at the start of the field for a leading icon drawn by the caller.
+     *
+     * <p>The inset moves the inline label, text, placeholder, caret, selection and click-to-caret
+     * mapping together; the field itself does not know what the icon is.
+     */
+    public TextField leadingInset(float value) {
+        leadingInset = Math.max(0f, value);
         return this;
     }
 
@@ -137,7 +150,7 @@ public final class TextField extends Control {
 
     private float textStartX() {
         if (!labelOutside) {
-            float x = bounds().x() + 11f;
+            float x = bounds().x() + 11f + leadingInset;
             if (label != null && !label.isEmpty()) {
                 x += dev.skypocket.ui.UiPlatform.textWidth(label) + 3f;
             }
@@ -145,7 +158,7 @@ public final class TextField extends Control {
         }
         float labelWidth = label == null || label.isEmpty()
                 ? 0f : dev.skypocket.ui.UiPlatform.textWidth(label);
-        return outsideFieldBounds(labelWidth).x() + 11f;
+        return outsideFieldBounds(labelWidth).x() + 11f + leadingInset;
     }
 
     @Override
@@ -336,7 +349,7 @@ public final class TextField extends Control {
         painter.surface(field, palette.radius(), palette.field(), border);
         String shown = value.toString();
         float textY = field.y() + (field.height() - painter.lineHeight()) / 2f;
-        float textX = field.x() + 11f;
+        float textX = field.x() + 11f + leadingInset;
         if (labelOutside && label != null && !label.isEmpty()) {
             painter.text(label, bounds().x() + 11f,
                     bounds().y() + (bounds().height() - painter.lineHeight()) / 2f, palette.text());

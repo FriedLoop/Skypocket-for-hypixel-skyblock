@@ -139,6 +139,11 @@ public final class PanelGeometry {
     public static final int NAV_X = SIDEBAR_W + 32;
     public static final int SEARCH_X = NAV_X + (NAV_SIZE + NAV_GAP) * 2;
     public static final int SEARCH_W = PANEL_W - SIDEBAR_W - 64 - (NAV_SIZE + NAV_GAP) * 2;
+    /** Leading search icon inside the search field: 18px glyph, 11px from the left edge. */
+    public static final int SEARCH_ICON_INSET = 11;
+    public static final int SEARCH_ICON_SIZE = 18;
+    /** Gap between the search icon and the placeholder/text. */
+    public static final int SEARCH_ICON_GAP = 8;
 
     /**
      * Top of the content area.
@@ -318,7 +323,8 @@ public final class PanelGeometry {
         List<Feature> result = new ArrayList<>();
         for (Feature f : view.features()) {
             boolean matchCategory = view.selected() == null || view.selected().contains(f.category());
-            boolean matchSearch = q.isEmpty() || f.matchesName(q) || f.matchesAnySetting(q);
+            boolean matchSearch = q.isEmpty() || f.matchesName(q) || f.matchesAnySetting(q)
+                    || f.matchesTag(q);
             if (matchCategory && matchSearch) {
                 result.add(f);
             }
