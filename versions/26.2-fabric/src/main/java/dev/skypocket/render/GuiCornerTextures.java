@@ -38,8 +38,14 @@ public final class GuiCornerTextures {
 
     /** Sub-samples per axis when rasterizing the arc (coverage steps of 1/16). */
     private static final int SUB = 4;
-    /** Masks kept at once; dragging the panel-scale slider walks through radii. */
-    private static final int MAX_CACHED = 12;
+    /**
+     * Masks kept at once; dragging the panel-scale slider walks through radii.
+     *
+     * <p>Raised from 12 because the ClickGUI now prewarms the whole radius range for its theme and
+     * scale: the prewarm queue itself would have evicted the masks it just baked if the cache could
+     * not hold the range.
+     */
+    private static final int MAX_CACHED = 64;
 
     /** Access-ordered so the oldest entry is the least recently used one. */
     private static final Map<Integer, Mask> CACHE = new LinkedHashMap<>(16, 0.75f, true);
@@ -70,6 +76,33 @@ public final class GuiCornerTextures {
             // this frame; the next tick bakes the mask once.
             PENDING.add(radius);
             return null;
+        }
+    }
+
+    /**
+     * Queues every radius in {@code [1, maxRadius]} whose mask is missing or stale.
+     *
+     * <p>Called from a safe point before the panel is painted. The actual bake happens on the next
+     * {@link #tick()}, which is why this only queues.
+     */
+    public static void prewarmUpTo(int maxRadius) {
+        if (disabled || maxRadius < 1) {
+            return;
+        }
+        synchronized (CACHE) {
+            for (int radius = 1; radius <= maxRadius; radius++) {
+                Mask cached = CACHE.get(radius);
+                if (cached == null || !isLive(cached)) {
+                    PENDING.add(radius);
+                }
+            }
+        }
+    }
+
+    /** True while at least one requested mask has not been baked yet. */
+    public static boolean hasPending() {
+        synchronized (CACHE) {
+            return !PENDING.isEmpty();
         }
     }
 

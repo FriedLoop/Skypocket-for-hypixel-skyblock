@@ -94,8 +94,9 @@ public final class GuiPanelCache {
             }
             // Reuse does not depend on `animating`: a page that slides or scales still has an
             // up-to-date texture, and blitting it inside whatever pose the caller pushed is far
-            // cheaper than re-recording the page. `animating` now only suppresses *baking*, since
-            // spending a bake on a frame that is about to be replaced is wasted work.
+            // cheaper than re-recording the page. Recording and baking are allowed while animating
+            // too: a page's first appearance happens during a slide, and refusing to cache it kept
+            // it live for the whole animation - the heavier the page, the worse the stutter.
             boolean usable = target != null && sampler != null && bakedKey == key;
             if (usable && cachedFrames >= MAX_CACHED_FRAMES) {
                 recordedKey = Long.MIN_VALUE;
@@ -133,11 +134,11 @@ public final class GuiPanelCache {
                     return false;
                 }
             }
-            if (ConfigManager.get().clickGuiPanelCache && !animating && recordedValid
+            if (ConfigManager.get().clickGuiPanelCache && recordedValid
                     && key == recordedKey && bakedKey != key && !pendingBake) {
                 pendingBake = true;
             }
-            if (ConfigManager.get().clickGuiPanelCache && !animating
+            if (ConfigManager.get().clickGuiPanelCache
                     && key == lastKey && key != recordedKey) {
                 record(key, panelWidth, panelHeight, scaleX, scaleY, content, mouseX, mouseY, delta);
             }

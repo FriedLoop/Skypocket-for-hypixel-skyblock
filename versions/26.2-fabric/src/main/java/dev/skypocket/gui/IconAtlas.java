@@ -43,6 +43,11 @@ final class IconAtlas {
         GITHUB,
         /** The footer's Modrinth button. Sourced from Simple Icons - see render-icons.mjs. */
         MODRINTH,
+        /** The ClickGUI first-open loading spinner; rotated at draw time. */
+        LOADER,
+        /** The top bar's back/forward navigation buttons. */
+        CHEVRON_LEFT,
+        CHEVRON_RIGHT,
     }
 
     private static final int CELL = AtlasSize.smallCell();

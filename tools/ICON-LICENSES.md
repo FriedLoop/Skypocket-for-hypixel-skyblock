@@ -9,7 +9,8 @@ The ClickGUI's icon set is drawn from [Lucide](https://lucide.dev), used under t
 
 - **Version:** 1.85.0 (`lucide-static`)
 - **Files:** `tools/lucide-svg/*.svg` — unmodified copies, fetched by `tools/fetch-lucide.mjs`
-- **Used for:** the footer buttons, the sidebar category icons, and the module-card icons
+- **Used for:** the footer buttons, the top bar back/forward buttons, the sidebar category icons,
+  and the module-card icons
 - **Modification:** the renderer (`tools/render-icons.mjs`) recolours the stroke from
   `currentColor` to white so it can be tinted at draw time. The stroke width is left at Lucide's
   own 2, and the shapes are untouched. The recolouring is applied at render time; the SVG files in
@@ -44,7 +45,8 @@ A subset of Lucide's icons are themselves derived from [Feather](https://feather
 MIT licensed rather than ISC. Lucide's licence page lists them individually. Of the icons used here,
 the following appear in that subset and are therefore MIT (Copyright (c) 2013-present Cole Bemis):
 
-`move`, `monitor`, `clock`, `crosshair`, `at-sign`, `chevrons-down`, `arrow-down`
+`move`, `monitor`, `clock`, `crosshair`, `at-sign`, `chevrons-down`, `arrow-down`,
+`chevron-left`, `chevron-right`
 
 The remainder are original Lucide work under ISC. The module glyphs added for cards that had none -
 `sprout`, `tags`, `paw-print`, `person-running` and `file-box` - are all original Lucide.
@@ -54,7 +56,7 @@ The remainder are original Lucide work under ISC. The module glyphs added for ca
 `fetch-lucide.mjs` reports it as unused, because it is still a legitimate Lucide file and removing
 it would make this document describe a tree that no longer matches.
 
-The MIT text, which applies to the seven icons listed above:
+The MIT text, which applies to the nine icons listed above:
 
 ```
 The MIT License (MIT)

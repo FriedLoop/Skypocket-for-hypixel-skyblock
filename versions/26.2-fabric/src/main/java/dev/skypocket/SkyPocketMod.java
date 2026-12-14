@@ -177,6 +177,9 @@ public final class SkyPocketMod implements ClientModInitializer {
         // also covers a proxy's /server transfer, where the client swaps network handlers without
         // disconnecting - see ClientSession.
         dev.skypocket.net.ClientSession.init();
+        // Arms the one-per-launch ClickGUI loading animation; later joins stay silent.
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> dev.skypocket.gui.ClickGuiStartup.onWorldJoin());
         registerCommands();
         registerClickGuiKey();
         ClientTickEvents.END_CLIENT_TICK.register(client -> StatsBarTexture.ensureRegistered());
@@ -185,6 +188,8 @@ public final class SkyPocketMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(PingMonitor::onClientTick);
         // Pre-build Click GUI fonts in the background so opening the GUI never stalls.
         ClientTickEvents.END_CLIENT_TICK.register(client -> ClickGuiFonts.tick());
+        // Before GuiCornerTextures.tick: queues any changed radius range so this tick bakes it.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.gui.ClickGuiPrewarm.tickWhileOpen());
         ClientTickEvents.END_CLIENT_TICK.register(client -> GuiCornerTextures.tick());
         ClientTickEvents.END_CLIENT_TICK.register(SkyBlockNpcTracker::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ThunderBottleTracker::tick);

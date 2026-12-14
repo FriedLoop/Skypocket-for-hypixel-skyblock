@@ -18,7 +18,6 @@ import dev.skypocket.ui.input.PreeditEvent;
 import dev.skypocket.ui.input.TextInputEvent;
 import dev.skypocket.ui.widget.TextField;
 import dev.skypocket.ui.widget.WidgetPalette;
-import dev.skypocket.render.ClickGuiMetrics;
 import dev.skypocket.ui.mc.McUiPainter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -58,10 +57,10 @@ final class TopBarControls implements PaneLayer.Pane {
                 .height(Dimension.points(PanelGeometry.TAB_BAR_H))
                 .build());
 
-        back = new NavButton("\u2190", host::canGoBack, host::goBack, palette,
+        back = new NavButton(IconAtlas.Icon.CHEVRON_LEFT, host::canGoBack, host::goBack, palette,
                 PanelGeometry.NAV_X, PanelGeometry.SEARCH_Y);
-        forward = new NavButton("\u2192", host::canGoForward, host::goForward, palette,
-                PanelGeometry.NAV_X + PanelGeometry.NAV_SIZE + PanelGeometry.NAV_GAP,
+        forward = new NavButton(IconAtlas.Icon.CHEVRON_RIGHT, host::canGoForward, host::goForward,
+                palette, PanelGeometry.NAV_X + PanelGeometry.NAV_SIZE + PanelGeometry.NAV_GAP,
                 PanelGeometry.SEARCH_Y);
         root.add(back);
         root.add(forward);
@@ -94,17 +93,12 @@ final class TopBarControls implements PaneLayer.Pane {
     }
 
     void draw(GuiGraphicsExtractor graphics) {
-        // The bar draws at panel coordinates with no page transform, and the panel scale is already
-        // applied by the caller. Rasterisation scale is pinned for the same reason DevDrawer pins it:
-        // these glyphs are placed 1:1, so the atlas has to be built at 1:1.
-        float previous = ClickGuiMetrics.effectiveScale();
-        ClickGuiMetrics.setEffectiveScale(1f);
-        try {
-            McUiPainter painter = new McUiPainter(graphics);
-            PaintPass.paintStatic(painter, root);
-        } finally {
-            ClickGuiMetrics.setEffectiveScale(previous);
-        }
+        // The bar draws at panel coordinates under the panel's own pose. Do not pin the render
+        // scale to 1 here: that changes GuiPixels.deviceStep() as well as the glyph atlas, making
+        // the navigation/search corner masks use a different radius and resolution than the rest
+        // of the panel (visible as jagged, asymmetric corners).
+        McUiPainter painter = new McUiPainter(graphics);
+        PaintPass.paintStatic(painter, root);
     }
 
     // ---- input ---------------------------------------------------------------------------

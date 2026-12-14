@@ -131,6 +131,11 @@ const SMALL = {
     // The footer's Modrinth button. Simple Icons rather than Octicons: Modrinth publishes no SVG
     // brand pack, and this is the one maintained source carrying the mark on a 24-unit grid.
     { name: 'MODRINTH', file: 'modrinth', source: 'simple-icons' },
+    // The ClickGUI first-open loading spinner. Rotated at draw time.
+    { name: 'LOADER', file: 'loader-circle' },
+    // The top bar's back/forward navigation buttons.
+    { name: 'CHEVRON_LEFT', file: 'chevron-left' },
+    { name: 'CHEVRON_RIGHT', file: 'chevron-right' },
   ],
 };
 

@@ -179,6 +179,21 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     /** Last theme/metric generation the cached page objects were built for. */
     private int builtThemeGeneration = -1;
 
+    /**
+     * True while the one-per-launch first-open loading animation is on screen. The panel itself is
+     * not painted during this time: the masks baked by the client tick are what the first real
+     * frame needs, and painting before they exist is exactly the 440ms stall being avoided.
+     */
+    private boolean loading;
+    private boolean loadingDecided;
+    /** The one-time offscreen first paint has run during the loading screen. */
+    private boolean loadingWarmDone;
+    /** The spinner is fading out over the panel's opening animation. */
+    private boolean spinnerFading;
+    private long loadingStartMs;
+    private static final long LOADING_MIN_MS = 200L;
+    private static final long LOADING_SPIN_PERIOD_MS = 600L;
+
     public OneClickScreen() {
         super(Component.literal("SkyPocket"));
         // Already registered during client init (see SkyPocketMod); this is a no-op that keeps the
@@ -200,11 +215,23 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     @Override
     protected void init() {
         ClickGuiBlur.apply();
+        if (!loadingDecided) {
+            loadingDecided = true;
+            loading = ClickGuiStartup.takeLoadingAnimation();
+            if (loading) {
+                loadingStartMs = System.currentTimeMillis();
+            }
+        }
         layout();
         rebuildSettingsWidgets();
+        // The first animated open queues its masks and lets the tick handler bake them while the
+        // spinner is on screen. Every later open/silent re-warm bakes immediately here, before the
+        // panel's first frame, so new radii never hit the slow fallback.
+        ClickGuiPrewarm.ensure(!loading);
         minecraft.onTextInputFocusChange(this, true);
-        // Start the open animation once (init also runs on window resize).
-        if (animStartMs == 0) {
+        // Start the open animation once (init also runs on window resize). The loading animation
+        // owns the opening moment; the panel's own scale-in starts when loading ends.
+        if (!loading && animStartMs == 0) {
             animStartMs = System.currentTimeMillis();
         }
         closing = false;
@@ -456,7 +483,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     private void ensureStatsPage() {
         if (!statsPageActive()) {
-            // Keep the page through the 180 ms slide-out so drawPane can animate the outgoing side.
+            // Keep the page through the 120 ms slide-out so drawPane can animate the outgoing side.
             return;
         }
         Feature target = viewingFeature;
@@ -696,6 +723,78 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     /**
+     * Draws the one-per-launch loading animation: the mod name and a rotating loader icon.
+     *
+     * <p>Deliberately uses no rounded rectangles. A rounded rect here would request a corner mask
+     * before the prewarm has finished and reintroduce the fallback this screen exists to avoid.
+     * The clockwise rotation is JOML's positive angle in screen coordinates (y grows down).
+     * {@code alpha} scales both colours so the same drawing can fade out with the panel's opening
+     * animation.
+     */
+    private void drawSpinner(GuiGraphicsExtractor graphics, long nowMs, float alpha) {
+        if (alpha <= 0f) {
+            return;
+        }
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(offX, offY);
+        pose.scale(scaleX, scaleY);
+        final String label = "SkyPocket";
+        float textWidth = ClickGuiFonts.width(label);
+        float lineHeight = ClickGuiFonts.lineHeight();
+        float iconSize = 28f;
+        float gap = 10f;
+        float total = iconSize + gap + textWidth;
+        float x = PANEL_W / 2f - total / 2f;
+        float y = PANEL_H / 2f - iconSize / 2f;
+        long elapsed = Math.max(0L, nowMs - loadingStartMs);
+        float angle = (elapsed % LOADING_SPIN_PERIOD_MS) / (float) LOADING_SPIN_PERIOD_MS
+                * (float) (Math.PI * 2.0);
+        float iconCx = x + iconSize / 2f;
+        float iconCy = y + iconSize / 2f;
+        pose.pushMatrix();
+        pose.translate(iconCx, iconCy);
+        pose.rotate(angle);
+        pose.translate(-iconCx, -iconCy);
+        IconAtlas.paint(new dev.skypocket.ui.mc.McUiPainter(graphics), IconAtlas.Icon.LOADER,
+                new dev.skypocket.ui.Rect(x, y, iconSize, iconSize),
+                withAlpha(dev.skypocket.gui.widget.ClickGuiStyle.accent(), alpha));
+        pose.popMatrix();
+        ClickGuiFonts.drawText(graphics, label, x + iconSize + gap,
+                PANEL_H / 2f - lineHeight / 2f,
+                withAlpha(dev.skypocket.gui.widget.ClickGuiStyle.text(), alpha), true);
+        pose.popMatrix();
+    }
+
+    private static int withAlpha(int color, float alpha) {
+        int a = Math.round(((color >>> 24) & 0xFF) * alpha);
+        return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
+    }
+
+    /**
+     * Offscreen first paint of the panel while the loading animation is on screen.
+     *
+     * <p>Building the page tree, rasterising the panel text into AtlasText, loading the icon
+     * atlases and class-initialising the draw path are the remaining one-time costs of the first
+     * real frame. Running the same draw code against a throwaway render state pays them here
+     * instead, while the spinner is visible.
+     */
+    private void prewarmPanelFirstPaint() {
+        refreshThemePagesIfNeeded();
+        layout();
+        net.minecraft.client.renderer.state.gui.GuiRenderState scratchState =
+                new net.minecraft.client.renderer.state.gui.GuiRenderState();
+        GuiGraphicsExtractor scratch = new GuiGraphicsExtractor(Minecraft.getInstance(),
+                scratchState, 0, 0);
+        Matrix3x2fStack pose = scratch.pose();
+        pose.pushMatrix();
+        pose.translate(offX, offY);
+        pose.scale(scaleX, scaleY);
+        drawPanel(scratch, -1, -1, 0f);
+        pose.popMatrix();
+    }
+
+    /**
      * Paints the whole panel at the current animation and scale.
      *
      * <p>Takes the pointer because several parts of the shell resolve hover parametrically rather
@@ -703,6 +802,27 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      */
     private void paintPanel(GuiGraphicsExtractor graphics, double mouseX, double mouseY, float delta) {
         dev.skypocket.render.ScissorTracker.reset(graphics);
+        if (loading) {
+            long nowMs = System.currentTimeMillis();
+            if (!dev.skypocket.render.GuiCornerTextures.hasPending() && !loadingWarmDone) {
+                // Masks are baked: rehearse the panel's first paint off screen while the spinner is
+                // on screen, warming AtlasText glyphs, icon atlases and the draw path.
+                prewarmPanelFirstPaint();
+                loadingWarmDone = true;
+            }
+            nowMs = System.currentTimeMillis();
+            if (loadingWarmDone && nowMs - loadingStartMs >= LOADING_MIN_MS) {
+                // Masks are baked, the first paint is warm and the spinner has been visible long
+                // enough: reveal the panel. The spinner then fades out with the panel's own opening
+                // animation instead of vanishing at the hand-off.
+                loading = false;
+                animStartMs = nowMs;
+                spinnerFading = true;
+            } else {
+                drawSpinner(graphics, nowMs, 1f);
+                return;
+            }
+        }
         // Finish the close animation (then actually leave the screen).
         if (closing && animFinished()) {
             closing = false;
@@ -733,13 +853,32 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         // The theme drawer is drawn last, in screen space: it floats above the panel and is never part
         // of the panel's cached image.
         devDrawer.draw(graphics, (int) mouseX, (int) mouseY, width, height);
+
+        if (spinnerFading) {
+            fadeOutSpinner(graphics);
+        }
+    }
+
+    /** Fades the first-open spinner out over the panel's own opening animation. */
+    private void fadeOutSpinner(GuiGraphicsExtractor graphics) {
+        int duration = ConfigManager.get().clickGuiAnimDuration;
+        long now = System.currentTimeMillis();
+        float t = duration <= 0 ? 1f
+                : Math.max(0f, Math.min(1f, (now - animStartMs) / (float) duration));
+        float eased = Easing.byId(ConfigManager.get().clickGuiEasing).apply(t);
+        float alpha = Math.max(0f, Math.min(1f, 1f - eased));
+        if (closing || t >= 1f || alpha <= 0.001f) {
+            spinnerFading = false;
+            return;
+        }
+        drawSpinner(graphics, now, alpha);
     }
 
 
     /** Draws the shell, v2 chrome and page content in panel-local coordinates. */
 
     /** Duration of the card-pane slide, ms. */
-    private static final int TRANSITION_MS = 180;
+    private static final int TRANSITION_MS = 120;
 
     /** The view that was showing before the last navigation, drawn sliding out. */
     private Feature transitionFrom;
@@ -754,7 +893,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             return 1f;
         }
         float t = Math.min(1f, (System.currentTimeMillis() - transitionStartMs) / (float) TRANSITION_MS);
-        return Easing.EASE_OUT.apply(t);
+        // CUBIC_OUT, not the enum's EASE_OUT: the latter is only quadratic (1-(1-t)^2), which
+        // reads as almost linear over a short slide. Cubic gives the deceleration a clear curve.
+        return Easing.CUBIC_OUT.apply(t);
     }
 
     /**
@@ -762,7 +903,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * module's settings.
      *
      * <p>Widgets are not drawn here: MC hands them absolute coordinates, so they cannot slide with the
-     * pane and are simply left out for the ~180 ms the animation runs.
+     * pane and are simply left out for the ~120 ms the animation runs.
      */
     private void drawPane(GuiGraphicsExtractor graphics, Feature feature, int paneScroll, int dx,
                           int lmx, int lmy) {
@@ -1239,6 +1380,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (loading) {
+            return false;
+        }
         if (closing) {
             return false;
         }
@@ -1333,6 +1477,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (loading) {
+            return false;
+        }
         // The drawer floats above the layers and is not one of them, so it is asked first - the
         // same order mouseClicked uses. Asking the host first meant a drag started inside the drawer
         // was delivered to the page underneath, and the drawer never saw its own drag.
@@ -1354,6 +1501,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (loading) {
+            return false;
+        }
         // Released before the host, and unconditionally: the drawer's router clears its pressed
         // state here. Letting the host consume the release first left the drawer believing the
         // button was still down, so the next press on it did nothing.
@@ -1370,6 +1520,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (loading) {
+            return false;
+        }
         // Drawer first, for the same reason as the press: it is above every layer.
         if (devDrawer.mouseScrolled(mouseX, mouseY, verticalAmount, width, height)) {
             return true;
@@ -1406,6 +1559,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
+        if (loading) {
+            return;
+        }
         super.mouseMoved(mouseX, mouseY);
         // Every page is a layer and the host gave the move to whichever one is under the pointer.
         // The drawer is the last holdout, and it floats above everything, so it gets the move after
@@ -1418,6 +1574,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean keyReleased(KeyEvent event) {
+        if (loading) {
+            return false;
+        }
         if (super.keyReleased(event)) {
             return true;
         }
@@ -1437,6 +1596,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (loading) {
+            return false;
+        }
         if (super.keyPressed(event)) {
             return true;
         }
@@ -1470,6 +1632,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (loading) {
+            return false;
+        }
         if (super.charTyped(event)) {
             return true;
         }
@@ -1490,6 +1655,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean preeditUpdated(net.minecraft.client.input.PreeditEvent event) {
+        if (loading) {
+            return false;
+        }
         if (super.preeditUpdated(event)) {
             return true;
         }
@@ -1499,9 +1667,13 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void onClose() {
+        if (loading) {
+            return;
+        }
         if (closing) {
             return;
         }
+        spinnerFading = false;
         ConfigManager.save();
         minecraft.onTextInputFocusChange(this, false);
         // Play the close animation, then actually leave the screen.

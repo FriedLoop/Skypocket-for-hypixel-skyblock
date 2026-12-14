@@ -133,6 +133,8 @@ public final class PanelGeometry {
     public static final int SEARCH_Y = (TAB_BAR_H - SEARCH_H) / 2;
     /** Back/forward buttons sit where the search box used to start. */
     public static final int NAV_SIZE = 36;
+    /** The navigation chevrons use the same 24px icon size as the sidebar and footer icons. */
+    public static final int NAV_ICON_SIZE = 24;
     public static final int NAV_GAP = 8;
     public static final int NAV_X = SIDEBAR_W + 32;
     public static final int SEARCH_X = NAV_X + (NAV_SIZE + NAV_GAP) * 2;

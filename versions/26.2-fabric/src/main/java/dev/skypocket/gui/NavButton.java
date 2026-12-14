@@ -1,5 +1,6 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.input.PointerEvent;
@@ -19,17 +20,17 @@ import java.util.function.BooleanSupplier;
  * to whatever is behind, so the arrow does not become a hole in the bar.
  */
 final class NavButton extends Control {
-    private final String glyph;
+    private final IconAtlas.Icon icon;
     private final BooleanSupplier enabled;
     private final Runnable action;
 
-    NavButton(String glyph, BooleanSupplier enabled, Runnable action, WidgetPalette palette,
-              float x, float y) {
+    NavButton(IconAtlas.Icon icon, BooleanSupplier enabled, Runnable action,
+              WidgetPalette palette, float x, float y) {
         super(Style.builder().position(Style.Position.ABSOLUTE)
                 .left(x).top(y)
                 .width(PanelGeometry.NAV_SIZE).height(PanelGeometry.NAV_SIZE).build(),
                 palette);
-        this.glyph = glyph;
+        this.icon = icon;
         this.enabled = enabled;
         this.action = action;
     }
@@ -70,8 +71,10 @@ final class NavButton extends Control {
         painter.surface(bounds(), dev.skypocket.gui.widget.ClickGuiStyle.controlRadius(),
                 pressed ? palette.pressed()
                         : hovered && on ? palette.hover() : palette.background(), 0);
-        painter.text(glyph, bounds().x() + (bounds().width() - painter.textWidth(glyph)) / 2f,
-                bounds().y() + (bounds().height() - painter.lineHeight()) / 2f,
+        float iconSize = PanelGeometry.NAV_ICON_SIZE;
+        float iconX = bounds().x() + (bounds().width() - iconSize) / 2f;
+        float iconY = bounds().y() + (bounds().height() - iconSize) / 2f;
+        IconAtlas.paint(painter, icon, new Rect(iconX, iconY, iconSize, iconSize),
                 on ? palette.text() : palette.muted());
     }
 }
