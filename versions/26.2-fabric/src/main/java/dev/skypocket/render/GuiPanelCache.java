@@ -92,7 +92,11 @@ public final class GuiPanelCache {
             if (Math.abs(liveScale - Math.round(liveScale)) > 0.001f) {
                 return false;
             }
-            boolean usable = !animating && target != null && sampler != null && bakedKey == key;
+            // Reuse does not depend on `animating`: a page that slides or scales still has an
+            // up-to-date texture, and blitting it inside whatever pose the caller pushed is far
+            // cheaper than re-recording the page. `animating` now only suppresses *baking*, since
+            // spending a bake on a frame that is about to be replaced is wasted work.
+            boolean usable = target != null && sampler != null && bakedKey == key;
             if (usable && cachedFrames >= MAX_CACHED_FRAMES) {
                 recordedKey = Long.MIN_VALUE;
             } else if (usable) {
@@ -107,13 +111,21 @@ public final class GuiPanelCache {
                     Matrix3x2f blitPose = new Matrix3x2f(graphics.pose()).scale(blitScaleX, blitScaleY);
                     lastBlitScaleX = blitScaleX;
                     lastBlitScaleY = blitScaleY;
+                    // The page texture is the whole panel or page, while the caller may be inside a
+                    // smaller scissor (the content area, or a sliding pane). A GUI element records
+                    // its own scissor at submit time - the per-draw paths get theirs from graphics -
+                    // but this blit is submitted straight into the render state, so it has to carry
+                    // the active scissor itself. Passing null meant the cached page ignored the
+                    // content clip and spilled outside the panel for the whole slide.
+                    net.minecraft.client.gui.navigation.ScreenRectangle scissor =
+                            dev.skypocket.render.ScissorTracker.current(graphics);
                     live.addBlitToCurrentLayer(new BlitRenderState(
                             RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
                             TextureSetup.singleTexture(target.getColorTextureView(), sampler),
                             blitPose,
                             0, 0, panelWidth, panelHeight,
                             0f, 1f, 1f, 0f,
-                            -1, null));
+                            -1, scissor));
                     cachedFrames++;
                     return true;
                 } catch (Throwable t) {
@@ -121,11 +133,12 @@ public final class GuiPanelCache {
                     return false;
                 }
             }
-            if (ConfigManager.get().clickGuiPanelCache && recordedValid && key == recordedKey
-                    && bakedKey != key && !pendingBake) {
+            if (ConfigManager.get().clickGuiPanelCache && !animating && recordedValid
+                    && key == recordedKey && bakedKey != key && !pendingBake) {
                 pendingBake = true;
             }
-            if (ConfigManager.get().clickGuiPanelCache && key == lastKey && key != recordedKey) {
+            if (ConfigManager.get().clickGuiPanelCache && !animating
+                    && key == lastKey && key != recordedKey) {
                 record(key, panelWidth, panelHeight, scaleX, scaleY, content, mouseX, mouseY, delta);
             }
             lastKey = key;
@@ -204,6 +217,11 @@ public final class GuiPanelCache {
             bakedKey = Long.MIN_VALUE;
             lastKey = Long.MIN_VALUE;
             cachedFrames = 0;
+        }
+
+        /** Whether a texture for {@code key} is already baked; see {@code RenderCache}. */
+        public boolean isBakedFor(long key) {
+            return !disabled && target != null && bakedKey == key;
         }
 
         public float lastBlitScaleX() {

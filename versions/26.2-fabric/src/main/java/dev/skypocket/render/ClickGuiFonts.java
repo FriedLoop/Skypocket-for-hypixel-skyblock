@@ -54,8 +54,17 @@ public final class ClickGuiFonts {
     private static final Map<Integer, VectorFont> FONTS = new HashMap<>();
     /** Pixel sizes still waiting to be built in the background, a slice at a time. */
     private static final LinkedHashSet<Integer> PENDING = new LinkedHashSet<>();
-    /** Ticks to idle between build slices (0 = one slice per tick). */
-    private static final int SLICE_GAP_TICKS = 0;
+    /**
+     * Ticks to idle between build slices.
+     *
+     * <p>Was 0, which put every slice on consecutive ticks: three sizes at launch is nine slices
+     * back to back, and two of the three per size parse a FreeType face under the global
+     * {@code FreeTypeUtil.LIBRARY_LOCK} - the 10&nbsp;MB CJK one among them. Nine consecutive ticks
+     * of that is a visible stutter with no frame in between to recover. One idle tick halves the
+     * burst's density at the cost of finishing a little later, which is invisible: the text simply
+     * arrives in the vector font a moment after it would have.
+     */
+    private static final int SLICE_GAP_TICKS = 1;
     private static boolean vectorDisabled;
     private static boolean rangeQueued;
     private static int buildCooldown;
@@ -138,6 +147,7 @@ public final class ClickGuiFonts {
         if (finished != null) {
             int size = building.pixelSize();
             boolean current = building.generation() == experimentGeneration;
+            boolean drained;
             synchronized (FONTS) {
                 if (current) {
                     FONTS.put(size, finished);
@@ -145,10 +155,14 @@ public final class ClickGuiFonts {
                     finished.close();
                 }
                 PENDING.remove(size);
+                drained = PENDING.isEmpty();
             }
             building = null;
-            // The visible text changes on an already-open panel; the cache key must notice.
-            if (current) {
+            // One invalidation for the whole batch, not one per size. Each touch() forces the panel
+            // cache to re-bake, and a three-size queue would otherwise bake the page three times in
+            // as many seconds for no visible benefit - the intermediate frames would show one more
+            // font and the text shifting again.
+            if (current && drained) {
                 ConfigManager.touch();
             }
         }

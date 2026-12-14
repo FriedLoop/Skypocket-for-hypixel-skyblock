@@ -146,6 +146,16 @@ final class ModulesPage implements PaneLayer.Pane {
     private Box root;
     private Box grid;
     private ScrollView scroll;
+    /**
+     * The sidebar subtree, kept separately from {@link #root}.
+     *
+     * <p>Its rows are repainted live on top of the cached page rather than baked into it, because the
+     * sliding selection plate has to sit <em>under</em> them and <em>over</em> the sidebar background.
+     * Baking the rows would put them below the plate; baking the plate would freeze it. Keeping the
+     * rows out of the bake is what lets the plate animate without invalidating the page. See
+     * {@code draw}.
+     */
+    private Box sidebar;
     private InputRouter input;
     private UiElement lastFocused;
     private long renderRevision;
@@ -211,6 +221,7 @@ final class ModulesPage implements PaneLayer.Pane {
             highlightStartMs = System.currentTimeMillis();
         }
         highlightInitialized = true;
+        this.sidebar = sidebar;
         page.add(sidebar);
 
         if (withCards) {
@@ -337,16 +348,23 @@ final class ModulesPage implements PaneLayer.Pane {
         pose.pushMatrix();
         boolean cached = pageCache.draw(graphics, pageCacheKey(),
                 Math.max(1, Math.round(width)), Math.max(1, Math.round(height)),
-                scaleX, scaleY, animating || highlightAnimating(),
+                scaleX, scaleY, animating,
                 (pageGraphics, pageMouseX, pageMouseY, pageDelta) -> drawBase(pageGraphics),
                 0, 0, 0f);
         renderScaleX = cached ? pageCache.lastBlitScaleX() : 1f;
         renderScaleY = cached ? pageCache.lastBlitScaleY() : 1f;
         if (!cached) {
+            // Full live draw: the plate first so the rows land on top of it.
             drawHighlight(painter);
             dev.skypocket.ui.PaintPass.paintStatic(painter, root);
         } else {
             pose.scale(renderScaleX, renderScaleY);
+            // The baked page holds everything except the sidebar rows, so the plate can go down
+            // first and the rows on top of it. That ordering is the whole point: it lets the plate
+            // animate without the page cache noticing, because neither the plate nor the rows are
+            // in the cache any more.
+            drawHighlight(painter);
+            paintSidebar(painter);
             // Repaint the controls whose appearance is live, the same way UiPage does. The baked
             // layer was recorded with neutralPaint on, so hover and press are missing from it by
             // design; leaving them out here means a hovered card or nav button shows nothing until
@@ -366,6 +384,24 @@ final class ModulesPage implements PaneLayer.Pane {
         pose.popMatrix();
     }
 
+    /**
+     * Repaints the sidebar rows over the cached page.
+     *
+     * <p>Clipped to the sidebar column: the rows are absolutely positioned at x=0 and a wider row
+     * would otherwise paint over the card area, which is already correct in the cache.
+     */
+    private void paintSidebar(McUiPainter painter) {
+        if (sidebar == null) {
+            return;
+        }
+        painter.pushClip(new Rect(0f, 0f, PanelGeometry.SIDEBAR_W, height));
+        try {
+            dev.skypocket.ui.PaintPass.paintStatic(painter, sidebar);
+        } finally {
+            painter.popClip();
+        }
+    }
+
     private long pageCacheKey() {
         long hash = System.identityHashCode(this) * 1_000_003L;
         hash = hash * 31 + renderRevision;
@@ -375,7 +411,9 @@ final class ModulesPage implements PaneLayer.Pane {
         hash = hash * 31 + ConfigManager.revision();
         hash = hash * 31 + (host.canGoBack() ? 1 : 0);
         hash = hash * 31 + (host.canGoForward() ? 1 : 0);
-        hash = hash * 31 + Math.round(highlightY);
+        // highlightY is deliberately absent: the plate is painted live over the cache, so its
+        // animation must not invalidate the page. Including it meant the key differed every frame
+        // for the 160ms of the slide, re-baking the whole page each time.
         hash = hash * 31 + (input.focused() == null ? 0 : input.focused().hashCode());
         return hash;
     }
@@ -394,10 +432,6 @@ final class ModulesPage implements PaneLayer.Pane {
                 * Easing.EASE_OUT.apply(t);
     }
 
-    private boolean highlightAnimating() {
-        return highlightInitialized && System.currentTimeMillis() - highlightStartMs < HIGHLIGHT_MS;
-    }
-
     private void drawHighlight(McUiPainter painter) {
         if (!highlightInitialized) {
             return;
@@ -413,10 +447,19 @@ final class ModulesPage implements PaneLayer.Pane {
         dev.skypocket.render.ScissorTracker.reset(graphics);
         McUiPainter painter = new McUiPainter(graphics);
         Control.neutralPaint(true);
+        // Neither the selection plate nor the sidebar rows are baked: the plate slides and the rows
+        // have to stay above it. Hiding the subtree is the same trick drawTransition uses for the
+        // scroll pane, and paintStatic already skips invisible elements.
+        boolean sidebarVisible = sidebar != null && sidebar.visible();
         try {
-            drawHighlight(painter);
+            if (sidebar != null) {
+                sidebar.visible(false);
+            }
             dev.skypocket.ui.PaintPass.paintStatic(painter, root);
         } finally {
+            if (sidebar != null) {
+                sidebar.visible(sidebarVisible);
+            }
             Control.neutralPaint(false);
         }
     }
