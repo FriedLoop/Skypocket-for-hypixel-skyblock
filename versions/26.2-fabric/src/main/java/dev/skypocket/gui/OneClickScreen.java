@@ -341,6 +341,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             scrollY = 0;
             if (modulesPage != null) {
                 modulesPage.refreshCards();
+                modulesPage.refreshSidebarCounts();
+            }
+            if (moduleChrome != null) {
+                moduleChrome.refreshSidebarCounts();
             }
         }
         @Override public Category selected() { return selected; }

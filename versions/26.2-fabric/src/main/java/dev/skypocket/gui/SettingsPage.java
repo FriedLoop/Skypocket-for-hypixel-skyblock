@@ -162,7 +162,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                     .width(columnWidth)
                     .height(height())
                     .padding(4f)
-                    .build(), content, 46f, false, palette);
+                    .build(), content, 53f, false, palette);
             page.add(scroll);
             Scrollbar bar = scroll.scrollbar();
             bar.style(Style.builder()
@@ -542,4 +542,3 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
         }
     }
 }
-

@@ -323,13 +323,39 @@ public final class PanelGeometry {
         List<Feature> result = new ArrayList<>();
         for (Feature f : view.features()) {
             boolean matchCategory = view.selected() == null || view.selected().contains(f.category());
-            boolean matchSearch = q.isEmpty() || f.matchesName(q) || f.matchesAnySetting(q)
-                    || f.matchesTag(q);
+            boolean matchSearch = q.isEmpty() || matchesSearch(f, q);
             if (matchCategory && matchSearch) {
                 result.add(f);
             }
         }
         return result;
+    }
+
+    /** Shared search predicate for the card grid and the sidebar count badges. */
+    private static boolean matchesSearch(Feature feature, String q) {
+        return feature.matchesName(q) || feature.matchesAnySetting(q) || feature.matchesTag(q);
+    }
+
+    /**
+     * Number of features in {@code category} matching {@code query}.
+     *
+     * <p>{@link Category#ALL} (or null) counts every feature; any other category counts features
+     * whose category it contains. Matching uses the same predicate as {@link #visibleFeatures}, so
+     * the badge and the grid can never disagree about what a query matches.
+     */
+    public static int countFeatures(Category category, String query, List<Feature> features) {
+        String q = query == null ? "" : query.trim().toLowerCase();
+        boolean all = category == null || category == Category.ALL;
+        int count = 0;
+        for (Feature f : features) {
+            if (!all && !category.contains(f.category())) {
+                continue;
+            }
+            if (q.isEmpty() || matchesSearch(f, q)) {
+                count++;
+            }
+        }
+        return count;
     }
 
 }

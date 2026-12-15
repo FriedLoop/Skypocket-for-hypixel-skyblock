@@ -2,7 +2,9 @@ package dev.skypocket.gui;
 
 import dev.skypocket.gui.widget.ClickGuiStyle;
 import dev.skypocket.i18n.Localization;
+import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
+import dev.skypocket.ui.TextWeight;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.widget.Control;
@@ -13,22 +15,41 @@ import static dev.skypocket.gui.PanelGeometry.SIDEBAR_W;
 
 /** One category row in the v2 homepage sidebar. */
 final class SidebarRow extends Control {
+    /** Badge digits are drawn smaller than row labels so the count stays secondary. */
+    private static final float BADGE_TEXT_SCALE = 0.8f;
+    /** Low-opacity neutral fill: a quiet chip, not a button surface. */
+    private static final int BADGE_BG_ALPHA = 0x14;
+    /** Zero-match counts during a search are dimmed further and drop their background. */
+    private static final int BADGE_MISS_TEXT_ALPHA = 0x66;
+
     private final Category category;
     private final float indent;
-    private final boolean container;
-    private final boolean expanded;
     private final boolean selected;
     private final Runnable action;
+    private int count;
+    private boolean searchActive;
 
-    SidebarRow(Category category, float indent, boolean container, boolean expanded,
-               boolean selected, Runnable action, WidgetPalette palette) {
+    SidebarRow(Category category, float indent, boolean selected, Runnable action,
+               WidgetPalette palette) {
         super(Style.builder().width(SIDEBAR_W).height(SIDEBAR_ITEM_H).build(), palette);
         this.category = category;
         this.indent = indent;
-        this.container = container;
-        this.expanded = expanded;
         this.selected = selected;
         this.action = action;
+    }
+
+    Category category() {
+        return category;
+    }
+
+    /** Sets the count badge; while searching this is the number of matching modules. */
+    void setCount(int count, boolean searchActive) {
+        this.count = Math.max(0, count);
+        this.searchActive = searchActive;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
     }
 
     @Override
@@ -88,11 +109,31 @@ final class SidebarRow extends Control {
         painter.text(label, textX,
                 bounds().y() + (bounds().height() - painter.lineHeight()) / 2f,
                 selected ? ClickGuiStyle.text() : ClickGuiStyle.textDim());
-        if (container) {
-            String arrow = expanded ? "▼" : "►";
-            painter.text(arrow, bounds().right() - 25f - painter.textWidth(arrow),
-                    bounds().y() + (bounds().height() - painter.lineHeight()) / 2f,
-                    selected ? ClickGuiStyle.text() : ClickGuiStyle.textDim());
+
+        // Count badge, right-aligned in the row. Its background is a fixed size tuned for two
+        // digits ("00" plus 4px padding each side) so the badge never shifts with the value.
+        String badge = count < 10 ? "0" + count : Integer.toString(count);
+        boolean searchHit = searchActive && count > 0;
+        boolean searchMiss = searchActive && count == 0;
+        int badgeText = searchHit ? ClickGuiStyle.accent()
+                : searchMiss ? withAlpha(ClickGuiStyle.textDim(), BADGE_MISS_TEXT_ALPHA)
+                : ClickGuiStyle.textDim();
+        float lineHeight = painter.lineHeight();
+        float textLine = lineHeight * BADGE_TEXT_SCALE;
+        float bgW = painter.textWidth("00") * BADGE_TEXT_SCALE + 8f;
+        float bgH = textLine + 4f;
+        float bgX = bounds().right() - 25f - bgW;
+        float bgY = bounds().y() + (bounds().height() - bgH) / 2f;
+        if (!searchMiss) {
+            painter.surface(new Rect(bgX, bgY, bgW, bgH), ClickGuiStyle.controlRadius(),
+                    withAlpha(ClickGuiStyle.text(), BADGE_BG_ALPHA), 0);
         }
+        // Digits sit on the 7/9 baseline and have no descender, so the ink's centre is above the
+        // line box's centre by lineHeight/12; shift it down so the badge padding is even top/bottom.
+        float badgeTextY = bounds().y() + (bounds().height() - textLine) / 2f
+                + textLine / 12f;
+        float badgeTextX = bgX + (bgW - painter.textWidth(badge) * BADGE_TEXT_SCALE) / 2f;
+        painter.textWeighted(badge, badgeTextX, badgeTextY, badgeText,
+                BADGE_TEXT_SCALE, TextWeight.MEDIUM);
     }
 }

@@ -195,20 +195,21 @@ final class ModulesPage implements PaneLayer.Pane {
                 .build());
         rows.clear();
         highlightIndex = 0;
-        addSidebarRow(sidebar, Category.ALL, 0f, false, false, host.selected() == null,
+        addSidebarRow(sidebar, Category.ALL, 0f, host.selected() == null,
                 () -> host.setSelected(null));
         for (Category category : Category.topLevel()) {
             boolean expanded = host.selected() != null && category.contains(host.selected());
             boolean selected = category.isContainer() ? expanded : category == host.selected();
-            addSidebarRow(sidebar, category, 0f, category.isContainer(), expanded, selected,
+            addSidebarRow(sidebar, category, 0f, selected,
                     () -> host.setSelected(category));
             if (expanded) {
                 for (Category child : category.children()) {
-                    addSidebarRow(sidebar, child, 28f, false, false, child == host.selected(),
+                    addSidebarRow(sidebar, child, 28f, child == host.selected(),
                             () -> host.setSelected(child));
                 }
             }
         }
+        refreshSidebarCounts();
         float targetHighlight = SIDEBAR_TOP_LOCAL + highlightIndex * PanelGeometry.SIDEBAR_ITEM_H;
         if (!hadHighlight) {
             highlightY = targetHighlight;
@@ -231,7 +232,7 @@ final class ModulesPage implements PaneLayer.Pane {
                     .position(Style.Position.ABSOLUTE)
                     .left(PanelGeometry.SIDEBAR_W).top(CARDS_TOP)
                     .width(PanelGeometry.contentWidth()).height(height - CARDS_TOP)
-                    .build(), grid, 46f, true, palette);
+                    .build(), grid, 53f, true, palette);
             page.add(scroll);
         } else {
             grid = null;
@@ -243,15 +244,24 @@ final class ModulesPage implements PaneLayer.Pane {
         renderRevision++;
     }
 
-    private void addSidebarRow(Box sidebar, Category category, float indent, boolean container,
-                               boolean expanded, boolean selected, Runnable action) {
-        SidebarRow row = new SidebarRow(category, indent, container, expanded, selected,
-                action, palette);
+    private void addSidebarRow(Box sidebar, Category category, float indent, boolean selected,
+                               Runnable action) {
+        SidebarRow row = new SidebarRow(category, indent, selected, action, palette);
         if (selected) {
             highlightIndex = rows.size();
         }
         rows.add(row);
         sidebar.add(row);
+    }
+
+    /** Recomputes the sidebar count badges against the current search text. */
+    void refreshSidebarCounts() {
+        String query = host.search();
+        boolean searching = query != null && !query.trim().isEmpty();
+        List<Feature> features = ModuleRegistry.features();
+        for (SidebarRow row : rows) {
+            row.setCount(PanelGeometry.countFeatures(row.category(), query, features), searching);
+        }
     }
 
     private float cardContentHeight() {
@@ -311,6 +321,9 @@ final class ModulesPage implements PaneLayer.Pane {
         if (root == null) {
             return;
         }
+        if (scroll != null) {
+            scroll.advance(System.nanoTime());
+        }
         updateHighlight();
         McUiPainter painter = new McUiPainter(graphics);
         Matrix3x2fStack pose = graphics.pose();
@@ -337,6 +350,9 @@ final class ModulesPage implements PaneLayer.Pane {
     }
 
     void draw(GuiGraphicsExtractor graphics, float scaleX, float scaleY, boolean animating) {
+        if (scroll != null) {
+            scroll.advance(System.nanoTime());
+        }
         UiElement focused = input.focused();
         if (focused != lastFocused) {
             lastFocused = focused;
@@ -346,6 +362,11 @@ final class ModulesPage implements PaneLayer.Pane {
         McUiPainter painter = new McUiPainter(graphics);
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
+        // Keep the cached page blit, the selection plate and the live sidebar rows in separate
+        // strata. MC sorts elements inside a stratum by scissor/pipeline/texture, and the plate and
+        // the translucent count badge use different corner-mask textures and different scissors in
+        // the cached path; sharing a stratum let those batches reorder at the mask seam.
+        graphics.nextStratum();
         boolean cached = pageCache.draw(graphics, pageCacheKey(),
                 Math.max(1, Math.round(width)), Math.max(1, Math.round(height)),
                 scaleX, scaleY, animating,
@@ -358,12 +379,15 @@ final class ModulesPage implements PaneLayer.Pane {
             drawHighlight(painter);
             dev.skypocket.ui.PaintPass.paintStatic(painter, root);
         } else {
+            graphics.nextStratum();
             pose.scale(renderScaleX, renderScaleY);
             // The baked page holds everything except the sidebar rows, so the plate can go down
             // first and the rows on top of it. That ordering is the whole point: it lets the plate
             // animate without the page cache noticing, because neither the plate nor the rows are
             // in the cache any more.
+            graphics.nextStratum();
             drawHighlight(painter);
+            graphics.nextStratum();
             paintSidebar(painter);
             // Repaint the controls whose appearance is live, the same way UiPage does. The baked
             // layer was recorded with neutralPaint on, so hover and press are missing from it by
@@ -372,12 +396,22 @@ final class ModulesPage implements PaneLayer.Pane {
             // key used to work around, at the cost of walking every control each frame.
             java.util.Set<UiElement> dynamic = dev.skypocket.ui.PaintPass.collectDynamic(root);
             if (!dynamic.isEmpty()) {
+                // paintSidebar already painted the sidebar with its live state; hide it from the
+                // dynamic pass or a hovered/pressed row gets painted a second time (which double-
+                // blends the translucent count badge).
+                boolean sidebarVisible = sidebar != null && sidebar.visible();
+                if (sidebar != null) {
+                    sidebar.visible(false);
+                }
                 // An opaque live row must cover the baked text beneath it.
                 Control.overlayPaint(true);
                 try {
                     dev.skypocket.ui.PaintPass.paintDynamic(painter, root, dynamic);
                 } finally {
                     Control.overlayPaint(false);
+                    if (sidebar != null) {
+                        sidebar.visible(sidebarVisible);
+                    }
                 }
             }
         }

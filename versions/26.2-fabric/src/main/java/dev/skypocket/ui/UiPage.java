@@ -275,6 +275,12 @@ public abstract class UiPage implements dev.skypocket.ui.host.Layer {
         if (root == null) {
             rebuild();
         }
+        // Advance the scroll animation before the cache key reads the scroll offset, so the key and
+        // the frame painted for it agree.
+        ScrollView animatedScroll = findScrollView(root);
+        if (animatedScroll != null) {
+            animatedScroll.advance(System.nanoTime());
+        }
         InputRouter router = input();
         UiElement focused = router.focused();
         if (focused != lastFocused) {

@@ -50,6 +50,9 @@ final class IconAtlas {
         CHEVRON_RIGHT,
         /** The search field's leading hint icon. */
         SEARCH,
+        /** The scrollbar's top and bottom end indicators. */
+        CHEVRON_UP,
+        CHEVRON_DOWN,
     }
 
     private static final int CELL = AtlasSize.smallCell();

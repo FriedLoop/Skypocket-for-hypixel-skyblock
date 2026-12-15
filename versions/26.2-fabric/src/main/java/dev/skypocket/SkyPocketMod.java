@@ -180,6 +180,8 @@ public final class SkyPocketMod implements ClientModInitializer {
         // Arms the one-per-launch ClickGUI loading animation; later joins stay silent.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
                 (handler, sender, client) -> dev.skypocket.gui.ClickGuiStartup.onWorldJoin());
+        // Scrollbar end indicators come from the GUI icon atlas, which the kernel cannot reach.
+        dev.skypocket.gui.ScrollbarIcons.install();
         registerCommands();
         registerClickGuiKey();
         ClientTickEvents.END_CLIENT_TICK.register(client -> StatsBarTexture.ensureRegistered());

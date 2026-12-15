@@ -11,7 +11,7 @@ public record GuiMetrics(int cardRadius, int controlRadius) {
 
     public static final GuiMetrics DEFAULT = new GuiMetrics(
             16,  // cards, panel chrome, tabs and the theme drawer
-            20   // buttons, fields, dropdowns and row highlights
+            16   // buttons, fields, dropdowns and row highlights
     );
 
     private static GuiMetrics current = DEFAULT;

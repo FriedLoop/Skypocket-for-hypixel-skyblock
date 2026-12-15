@@ -92,7 +92,7 @@ const BLUR = 1.0;
  * invalidates every v coordinate, and the only symptom is icons drawn squashed or from the wrong
  * cell. Failing the render is louder and happens once, at the change.
  */
-const SMALL_EXPECTED = '480x240';
+const SMALL_EXPECTED = '480x320';
 const LARGE_EXPECTED = '1552x970';
 /** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
 const MARKER_EXPECTED = '120x120';
@@ -137,6 +137,9 @@ const SMALL = {
     { name: 'CHEVRON_LEFT', file: 'chevron-left' },
     { name: 'CHEVRON_RIGHT', file: 'chevron-right' },
     { name: 'SEARCH', file: 'search' },
+    // The scrollbar's top/bottom end indicators.
+    { name: 'CHEVRON_UP', file: 'chevron-up' },
+    { name: 'CHEVRON_DOWN', file: 'chevron-down' },
   ],
 };
 

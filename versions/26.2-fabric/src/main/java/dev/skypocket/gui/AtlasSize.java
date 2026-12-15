@@ -39,15 +39,15 @@ final class AtlasSize {
     static final int SMALL_ICON = 72;
     static final int SMALL_COLUMNS = 6;
     /**
-     * 17 icons over 6 columns: two full rows plus five.
+     * 19 icons over 6 columns: three full rows plus one.
      *
-     * <p>Was 2 while the set held 12; the Modrinth button added the thirteenth, the loading spinner,
-     * two navigation chevrons and the search icon brought it to 17. The renderer derives rows the
+     * <p>Was 2 while the set held 12; later additions (Modrinth, loading spinner, navigation/search
+     * icons and the scrollbar's two end indicators) brought it to 19. The renderer derives rows the
      * same way ({@code ceil(icons / columns)}), so growing the set past the next multiple of six
      * needs this bumped with it - and the build fails loudly when the two disagree rather than
      * sampling the wrong cells.
      */
-    static final int SMALL_ROWS = 3;
+    static final int SMALL_ROWS = 4;
 
     /** Large set: module cards. 186 = 62 x 3, for the reason above. */
     static final int LARGE_ICON = 186;

@@ -20,7 +20,7 @@ import dev.skypocket.ui.widget.WidgetPalette;
  * keeping the plain background of an unselected one, so "selected" looked like "hovered with corners".
  *
  * <p>It is also not a {@code SidebarRow}: that class is bound to the homepage sidebar through its
- * Category, indent, expandable-container and arrow, none of which mean anything for a theme token.
+ * Category, indent and module-count badge, none of which mean anything for a theme token.
  * Sharing a base class would have meant four abstract hooks to save about ten lines of paint code,
  * with the two rows having no reason to change together. The duplication here is deliberate.
  */

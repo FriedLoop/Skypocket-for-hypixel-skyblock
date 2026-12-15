@@ -105,6 +105,8 @@ final class DevDrawer {
 
     // The retained tree. Rebuilt when the selection, the theme list or the status line changes.
     private Box root;
+    /** The token list's scroll view, kept so its wheel animation can be advanced before painting. */
+    private ScrollView tokenScroll;
     private InputRouter input;
     private int builtForHash;
 
@@ -154,6 +156,9 @@ final class DevDrawer {
 
         ensureBuilt();
         LayoutEngine.layout(root, WIDTH, h, MEASURER);
+        if (tokenScroll != null) {
+            tokenScroll.advance(System.nanoTime());
+        }
 
         // The drawer is one design canvas scaled by the same factor as the panel, so its text is the
         // same size and rasterised for the same pixel grid. Two earlier attempts got this wrong in
@@ -605,11 +610,12 @@ final class DevDrawer {
                     Dimension.percent(100f), Dimension.points(LIST_ROW_H),
                     () -> select(token), palette));
         }
-        return new ScrollView(Style.builder()
+        tokenScroll = new ScrollView(Style.builder()
                 .width(Dimension.percent(100f))
                 .flexGrow(1f)
                 .padding(new Insets(0f, PAD, PAD, PAD))
                 .build(), content, 24f);
+        return tokenScroll;
     }
 
     // ---- behaviour ----------------------------------------------------------------------
