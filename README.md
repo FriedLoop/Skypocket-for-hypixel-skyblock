@@ -1,108 +1,56 @@
+<p align="center">
+  <img src="versions/26.2-fabric/src/main/resources/assets/skypocket/icon.png" width="96" alt="SkyPocket">
+</p>
+
 # SkyPocket
 
-面向 **Hypixel SkyBlock** 的 Minecraft **客户端**小工具集模组（Fabric）。
+SkyPocket 是为 **Hypixel SkyBlock** 玩家开发的 Fabric 客户端模组。挖矿时，你可以在屏幕上查看委托进度和钻头燃料。钓鱼时，可以直接在水面上看到热点范围。打 Slayer 时，Boss 头顶会显示血量和倒计时。
 
-> 客户端模组：仅在本地客户端运行，不发送自定义数据包。
+你可以在同一个设置面板里搜索并开关各项功能，用 HUD 编辑器调整信息在屏幕上的位置。界面支持中文和英文，可自定义主题与配色。
 
-## 功能概览
+[下载 SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [功能一览](#功能一览) · [反馈问题](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
 
-- **ClickGUI**：所有功能与子功能设置集中在一个可搜索的 ClickGUI 面板内，全部逻辑在此完成，无需额外界面
-- **HUD**：FPS / TPS / Ping、时钟、世界天数、手持物品名、SkyBlock 属性条、挖矿速度与能力冷却、委托追踪
-- **渲染**：自定义十字准星、方块描边、实体碰撞箱、挥手动画、后处理（模糊 / 泛光 / FXAA / 锐化 / 动态模糊）
-- **聊天**：聊天压缩、提及高亮与自定义提示音（支持导入 MP3）
-- **界面**：中英文运行时切换（默认跟随系统）、主题与配色自定义
+## 安装与首次使用
 
-## 环境要求
+1. 使用 **Java 25** 启动 Minecraft **26.2** 或 **26.3**，并为该版本安装 [Fabric Loader](https://fabricmc.net/use/installer/)。
+2. 下载对应游戏版本的 [Fabric API](https://modrinth.com/mod/fabric-api) 和 [SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)，把两个 JAR 放进当前游戏实例的 `mods` 文件夹。以 26.3 为例，选择文件名以 `skypocket-26.3-fabric-` 开头的文件，跳过 `-sources.jar` 源码包。
+3. 进入游戏后，按 **右 Shift**（默认快捷键）或输入 `/skypocket` 打开设置面板。装有 [Mod Menu](https://modrinth.com/mod/modmenu) 时，也可以从模组列表进入设置。
 
-| 项目 | 版本 |
-| --- | --- |
-| Minecraft | 26.2 / 26.3 |
-| Java | 25 |
-| Fabric Loader | 见 `gradle.properties`（0.19.x / 0.20.x） |
-| Fabric API | 必需 |
-| Mod Menu | 可选（提供设置入口） |
+## 功能一览
 
-## 构建
+### 挖矿
 
-仓库自带 Gradle Wrapper，无需预装 Gradle：
+- **挖矿委托**可按需排序，手持钻头时可查看剩余燃料。
+- **挖矿技能提醒**显示技能冷却倒计时。使用倒计时前，请在 SkyBlock 的 `/widgets` 菜单中开启 **Pickaxe Ability**。
+- **挖矿破坏预测**通过方块轮廓和提示音提醒你何时切换目标，可调整提示时机。
 
-```bat
-:: Windows
-gradlew.bat build
-```
+### 钓鱼
 
-```bash
-# macOS / Linux
-./gradlew build
-```
+- 在水面上标出钓鱼热点，自定义标记样式、颜色与显示距离。
+- 传奇或神话海怪出现时，在屏幕中央显示警告。
+- 在 HUD 上查看背包中 Thunder in a Bottle、Storm in a Bottle 或 Hurricane in a Bottle 的充能进度。
 
-产物位于 `versions/<mc 版本>/build/libs/`。首次构建会下载 Minecraft 与映射文件，耗时较长。
+### Slayer 与战斗
 
-## 仓库结构
+- 在 Boss 名牌上查看血量和倒计时。Voidgloom Seraph 开启护盾时，名牌还会显示剩余护盾层数。
+- 用箭头标记 Sven Packmaster 本体。挑战 T5 时，还可以隐藏未被附身的召唤物。
+- 合并伤害飘字，给 Ender Dragon 和玩家添加发光轮廓，或关闭受伤时的镜头抖动。
 
-```
-.
-├─ build.gradle.kts       # 所有版本子工程共享的构建脚本（含 Bloom 版本重写规则）
-├─ root.gradle.kts        # 多版本节点声明（26.2 → 26.3 的预处理链）
-├─ settings.gradle.kts    # 子工程列表
-├─ versions/
-│  ├─ mainProject         # 纯文本：主编辑版本目录名
-│  ├─ 26.2-fabric/        # 主版本：源码手写在这里
-│  └─ 26.3-fabric/        # 构建时由 26.2 预处理生成到 build/preprocessed
-├─ docs/
-│  ├─ DEVELOPMENT.md      # 架构、约定、包结构（改代码前先读）
-│  ├─ UI-V2-CONTRACT.md   # UI v2 契约：坐标系/绘制/输入/缓存（动 ui/ 前必读）
-│  ├─ PITFALLS.md         # MC 反编译踩坑记录（遇到怪现象时查）
-│  ├─ MULTIVERSION.md     # 26.2 / 26.3 差异处理
-│  ├─ adr/                # 架构决策记录（每个设计为什么这样）
-│  ├─ UI-REFACTOR-LOG.md  # 重构的完整过程与取舍
-│  ├─ UI-V2-DEDUP-EVALUATION.md  # 重复能力评估
-│  ├─ SKYBLOCK_STATS.md   # SkyBlock 数据来源与解析语义
-│  ├─ MAINTENANCE_TABLES.md      # 维护用对照表
-│  └─ REGRESSION-CHECKLIST.md    # 改动后的人工验证清单
-└─ tools/
-```
+### 角色与物品
 
-**文档是有序的，按需读**：
+- 用经典图标或现代状态条显示生命、法力等数值，追踪技能进度。
+- 查看最近获得和失去的物品及数量，按稀有度高亮地上的掉落物。
+- 调整手持物品模型大小和物品名位置，滚动阅读超出屏幕的物品提示框。
 
-| 场景 | 读什么 |
-|---|---|
-| 第一次接触项目 | `DEVELOPMENT.md` §1-2（概览与包结构） |
-| 写新功能 | `DEVELOPMENT.md` §3-4（契约与 checklist） |
-| 改 `ui/` 任何东西 | `UI-V2-CONTRACT.md`（否则会踩坐标系与缓存的坑） |
-| 遇到"按理说应该能工作"的怪现象 | `PITFALLS.md` |
-| 处理 26.2/26.3 差异 | `MULTIVERSION.md` |
-| 想知道某个设计为什么这样 | `docs/adr/`（决策）→ `UI-REFACTOR-LOG.md`（过程） |
-| 大改动之后 | `REGRESSION-CHECKLIST.md` |
+### 视野、聊天与通用工具
 
-**文档漂移会被构建拦截**：`build` 会跑 `tools/check-docs.ps1`，检查文档列出的包是否存在、是否漏列新包、引用是否有效、ADR 编号是否连续，以及 `ui/` 是否违规依赖上层。
-
-源码只在 `versions/<mainProject>/src` 中手写，其他版本由预处理器与 `build.gradle.kts` 的
-Bloom 替换规则生成，因此**不要直接改非主版本目录**（会被覆盖）。
-
-`26.3-fabric/src` 不参与构建，仓库中不保留这份生成快照；26.3 的实际源码位于
-`26.3-fabric/build/preprocessed`。
-
-## 开发约定（摘要）
-
-完整内容见 `docs/DEVELOPMENT.md`，其中几条硬约束：
-
-- 所有功能（含子功能）的设置必须写在 ClickGUI 面板里；仅 HUD 位置编辑器允许另开 `Screen`
-- UI 文案用中文字面量作 key 调用 `Localization.tr()`，英文翻译集中在 `Localization.EN`
-- SkyBlock 相关逻辑必须用 `SkyBlockDetector.isActive()` 门控
-- 每次改动后执行 `gradlew.bat build` 确认无编译错误
+- **减少遮挡**：可单独隐藏 Hub 出生点或 NPC 周围的玩家，也可隐藏草、箭矢和与自己无关的 Jerry 礼物。
+- **画面**：自定义准星、方块描边、实体碰撞箱和后处理效果。
+- **聊天**：合并重复消息，设置有人提及你时的提醒文字和提示音。
+- **日常工具**：切换疾跑，显示 FPS、TPS、延迟、时钟和世界天数。
 
 ## 许可
 
 Copyright (C) 2026 bitveil
 
-本项目以 **GNU Lesser General Public License v3.0 or later** 发布，全文见 `LICENSE`
-（LGPL-3.0 以 GPL-3.0 为基础，其全文见 `LICENSE.GPL-3.0`）。
-
-简而言之：
-
-- 你可以自由使用、修改、再分发本模组，包括将其整合进闭源整合包或以独立 jar 形式分发
-- 若你**修改了本模组本身的代码**，改动部分必须以 LGPL-3.0（或更高）公开
-- 再分发时须保留版权声明与许可文本，且不得暗示原作者为你背书
-
-第三方组件（JLayer、Inter、Noto Sans SC 等）的许可见 `THIRD-PARTY-NOTICES.md`。
+SkyPocket 采用 GNU LGPL v3 或更高版本许可，详见 [LICENSE](LICENSE) 和 [LICENSE.GPL-3.0](LICENSE.GPL-3.0)。第三方组件的许可见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
