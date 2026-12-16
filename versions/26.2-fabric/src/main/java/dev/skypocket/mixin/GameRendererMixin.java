@@ -2,11 +2,11 @@ package dev.skypocket.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.render.AntialiasingRenderer;
-import dev.skypocket.render.BloomRenderer;
-import dev.skypocket.render.ColorGradeRenderer;
-import dev.skypocket.render.MotionBlurRenderer;
-import dev.skypocket.render.GuiPanelCache;
+import dev.skypocket.render.post.AntialiasingRenderer;
+import dev.skypocket.render.post.BloomRenderer;
+import dev.skypocket.render.post.ColorGradeRenderer;
+import dev.skypocket.render.post.MotionBlurRenderer;
+import dev.skypocket.render.gui.GuiPanelCache;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;

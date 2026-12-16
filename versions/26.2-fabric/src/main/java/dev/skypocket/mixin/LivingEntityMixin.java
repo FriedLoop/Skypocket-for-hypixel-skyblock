@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.render.SwingSpeedAnimator;
+import dev.skypocket.render.world.SwingSpeedAnimator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;

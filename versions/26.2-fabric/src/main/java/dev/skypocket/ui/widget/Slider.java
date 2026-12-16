@@ -29,12 +29,6 @@ public final class Slider extends Control {
     private String editText = "";
 
     public Slider(String label, double min, double max, DoubleSupplier value,
-                  DoubleConsumer onChange, String format) {
-        this(label, min, max, value, onChange, format,
-                Style.builder().width(200f).height(20f).build(), WidgetPalette.DARK);
-    }
-
-    public Slider(String label, double min, double max, DoubleSupplier value,
                   DoubleConsumer onChange, String format, Style style, WidgetPalette palette) {
         this(label, min, max, value, onChange, format, Double.NaN, style, palette);
     }

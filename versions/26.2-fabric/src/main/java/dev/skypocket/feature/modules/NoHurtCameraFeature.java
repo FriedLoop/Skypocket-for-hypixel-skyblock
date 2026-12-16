@@ -30,10 +30,6 @@ public final class NoHurtCameraFeature implements FeatureModule {
     public Category category() {
         return Category.RENDER;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().noHurtCameraBlock;
-    }
 
     @Override
     public boolean isEnabled() {

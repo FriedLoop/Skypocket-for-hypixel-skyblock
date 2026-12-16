@@ -1,26 +1,39 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.SkyPocketLog;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Global registry of Click GUI features. Built-in features are registered once via
- * {@link #init()}; future features (IRC, party finder, ...) can call
- * {@link #register(Feature)} without touching the panel code.
+ * Global registry of Click GUI features, populated once by {@code FeatureCatalog.registerAll()}.
  */
 public final class ModuleRegistry {
+    private static final SkyPocketLog LOGGER = SkyPocketLog.of("module");
     private static final List<Feature> FEATURES = new ArrayList<>();
-    private static boolean initialized = false;
+    private static final List<Feature> VIEW = Collections.unmodifiableList(FEATURES);
 
     private ModuleRegistry() {
     }
 
     public static void register(Feature feature) {
+        if (feature == null || feature.id() == null || feature.id().isEmpty()) {
+            LOGGER.error("refusing to register a feature with no id: {}", feature);
+            return;
+        }
+        for (Feature existing : FEATURES) {
+            if (existing.id().equals(feature.id())) {
+                LOGGER.error("duplicate feature id '{}' ignored (already registered by {})",
+                        feature.id(), existing.getClass().getName());
+                return;
+            }
+        }
         FEATURES.add(feature);
     }
 
     public static List<Feature> features() {
-        return FEATURES;
+        return VIEW;
     }
 
     /**
@@ -38,12 +51,4 @@ public final class ModuleRegistry {
         return null;
     }
 
-    /** Registers the built-in features exactly once. */
-    public static void init() {
-        if (initialized) {
-            return;
-        }
-        initialized = true;
-        ModuleDefinitions.registerAll();
-    }
 }

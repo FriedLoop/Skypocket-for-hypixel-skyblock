@@ -1,10 +1,12 @@
 package dev.skypocket.gui;
 
+import java.util.Locale;
+
 import java.util.ArrayList;
 import java.util.List;
 
-import static dev.skypocket.render.GuiPixels.deviceStep;
-import static dev.skypocket.render.GuiPixels.scissorRow;
+import static dev.skypocket.render.gui.GuiPixels.deviceStep;
+import static dev.skypocket.render.gui.GuiPixels.scissorRow;
 
 /**
  * Where everything in the Click GUI panel is, and what the mouse is over.
@@ -319,7 +321,7 @@ public final class PanelGeometry {
 
     /** Features matching the selected category and the search text. */
     public static List<Feature> visibleFeatures(PanelView view) {
-        String q = view.search().trim().toLowerCase();
+        String q = view.search().trim().toLowerCase(Locale.ROOT);
         List<Feature> result = new ArrayList<>();
         for (Feature f : view.features()) {
             boolean matchCategory = view.selected() == null || view.selected().contains(f.category());
@@ -344,7 +346,7 @@ public final class PanelGeometry {
      * the badge and the grid can never disagree about what a query matches.
      */
     public static int countFeatures(Category category, String query, List<Feature> features) {
-        String q = query == null ? "" : query.trim().toLowerCase();
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         boolean all = category == null || category == Category.ALL;
         int count = 0;
         for (Feature f : features) {

@@ -1,6 +1,6 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
+import dev.skypocket.gui.theme.ClickGuiStyle;
 
 import java.util.ArrayList;
 import java.util.List;

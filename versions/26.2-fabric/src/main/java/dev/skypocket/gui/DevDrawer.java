@@ -2,10 +2,11 @@ package dev.skypocket.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.gui.widget.GuiTheme;
-import dev.skypocket.gui.widget.ThemeStore;
+import dev.skypocket.gui.theme.GuiTheme;
+import dev.skypocket.gui.theme.ThemeStore;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.render.ClickGuiMetrics;
+import dev.skypocket.render.gui.ClickGuiMetrics;
+import dev.skypocket.util.FileName;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.Insets;
@@ -21,6 +22,7 @@ import dev.skypocket.ui.UiElement;
 import dev.skypocket.ui.UiPlatform;
 import dev.skypocket.ui.input.InputRouter;
 import dev.skypocket.ui.input.KeyEvent;
+import dev.skypocket.ui.input.Keys;
 import dev.skypocket.ui.input.Modifiers;
 import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.input.TextInputEvent;
@@ -56,7 +58,7 @@ import java.util.List;
  * now a retained element tree: {@link LayoutEngine} places it, {@link InputRouter} routes input to it,
  * and {@link PaintPass} draws it.
  *
- * <p>It is deliberately not a {@link dev.skypocket.ui.UiPage}. The drawer floats above the panel
+ * <p>It is deliberately not a {@link dev.skypocket.ui.mc.host.UiPage}. The drawer floats above the panel
  * rather than occupying a page, and it is never cached: theme editing repaints continuously, so a
  * cache would only add invalidation bugs. ADR-0004 applies the same reasoning to {@code ModulesPage}.
  */
@@ -188,6 +190,20 @@ final class DevDrawer {
         pose.popMatrix();
     }
 
+    /** Whether a screen-space point lies on the drawer, when open. */
+    boolean containsScreen(double mx, double my, int screenW, int screenH) {
+        if (!open) {
+            return false;
+        }
+        int x = x(screenW);
+        int y = y(screenH);
+        // Bounds are compared in screen units: mx/my arrive in screen space, and the drawer's
+        // on-screen extent is its design size times the pose scale.
+        int wScreen = Math.round(widthDesign() * scale());
+        int hScreen = heightScreen(screenH);
+        return mx >= x && mx < x + wScreen && my >= y && my < y + hScreen;
+    }
+
     boolean mouseClicked(double mx, double my, int screenW, int screenH, boolean shift, boolean ctrl) {
         if (!open) {
             return false;
@@ -195,11 +211,7 @@ final class DevDrawer {
         int x = x(screenW);
         int y = y(screenH);
         int h = height(screenH);
-        // Bounds are compared in screen units: mx/my arrive in screen space, and the drawer's
-        // on-screen extent is its design size times the pose scale.
-        int wScreen = Math.round(widthDesign() * scale());
-        int hScreen = heightScreen(screenH);
-        if (mx < x || mx >= x + wScreen || my < y || my >= y + hScreen) {
+        if (!containsScreen(mx, my, screenW, screenH)) {
             return false;
         }
         // Dragging the title bar, in screen units. Claimed before the tree sees the press, except
@@ -296,27 +308,35 @@ final class DevDrawer {
      * the same reason Backspace did nothing in the picker's fields.
      */
     boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return keyDown(InputBridge.toKernel(event, true));
+    }
+
+    boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
+        return keyUp(InputBridge.toKernel(event, false));
+    }
+
+    /** Kernel-key entry used when the drawer is dispatched as a {@code Layer}. */
+    boolean keyDown(KeyEvent event) {
         if (!open) {
             return false;
         }
-        if (event.isEscape()) {
+        if (event.key() == Keys.ESCAPE) {
             close();
             return true;
         }
         if (input != null) {
             // Carries the modifiers too: the router hands them to the focused control, and text
-            // fields read Ctrl to decide whether a letter means "select all" or "type an A". That
-            // was the second half of the same bug - Ctrl was dropped entirely here.
-            input.keyDown(InputBridge.toKernel(event, true));
+            // fields read Ctrl to decide whether a letter means "select all" or "type an A".
+            input.keyDown(event);
         }
         return true;
     }
 
-    boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
+    boolean keyUp(KeyEvent event) {
         if (!open || input == null) {
             return false;
         }
-        input.keyUp(InputBridge.toKernel(event, false));
+        input.keyUp(event);
         return true;
     }
 
@@ -614,7 +634,7 @@ final class DevDrawer {
                 .width(Dimension.percent(100f))
                 .flexGrow(1f)
                 .padding(new Insets(0f, PAD, PAD, PAD))
-                .build(), content, 24f);
+                .build(), content, 24f, true, palette);
         return tokenScroll;
     }
 
@@ -671,6 +691,10 @@ final class DevDrawer {
         modal = MODAL_NONE;
         if (name.isEmpty()) {
             hint(Localization.tr("名称不能为空"));
+            return;
+        }
+        if (!FileName.usable(name)) {
+            hint(Localization.tr("名称包含非法字符"));
             return;
         }
         if (ThemeStore.save(name, GuiTheme.current(), GuiMetrics.current())) {

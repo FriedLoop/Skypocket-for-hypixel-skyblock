@@ -1,5 +1,6 @@
 package dev.skypocket.ui;
 
+import dev.skypocket.ui.widget.WidgetPalette;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -175,7 +176,8 @@ class LayoutEngineTest {
                     .width(Dimension.points(100f)).height(Dimension.points(50f))));
         }
         ScrollView view = new ScrollView(Style.builder()
-                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 20f);
+                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 20f,
+                true, WidgetPalette.DARK);
 
         LayoutEngine.layout(view, 100f, 100f, MONO);
         view.refresh();
@@ -195,7 +197,8 @@ class LayoutEngineTest {
         Box content = box(Style.builder().direction(Style.Direction.COLUMN));
         content.add(box(Style.builder().width(Dimension.points(100f)).height(Dimension.points(300f))));
         ScrollView view = new ScrollView(Style.builder()
-                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 20f);
+                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 20f,
+                true, WidgetPalette.DARK);
 
         LayoutEngine.layout(view, 100f, 100f, MONO);
         view.refresh();

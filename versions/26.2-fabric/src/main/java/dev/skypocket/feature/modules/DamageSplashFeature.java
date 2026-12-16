@@ -1,5 +1,15 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.world.DamageSplashRenderer;
+
+import dev.skypocket.skyblock.DamageSplashCompactor;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -32,10 +42,6 @@ public final class DamageSplashFeature implements FeatureModule {
     public Category category() {
         return Category.COMBAT;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().damageSplashCompactBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -56,35 +62,42 @@ public final class DamageSplashFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         List<Setting> settings = new ArrayList<>();
-        settings.add(new Setting.Header("行为", "控制伤害飘字的合并、归属与显示次数"));
-        settings.add(new Setting.BooleanSetting("合并",
+        settings.add(new Header("行为", "控制伤害飘字的合并、归属与显示次数"));
+        settings.add(new BooleanSetting("合并",
                 () -> cfg.damageSplashCompactBlock.damageSplashCompactEnabled, v -> cfg.damageSplashCompactBlock.damageSplashCompactEnabled = v));
-        settings.add(new Setting.BooleanSetting("大写格式化",
+        settings.add(new BooleanSetting("大写格式化",
                 () -> cfg.damageSplashCompactBlock.damageSplashUppercase, v -> cfg.damageSplashCompactBlock.damageSplashUppercase = v));
-        settings.add(new Setting.BooleanSetting("显示次数",
+        settings.add(new BooleanSetting("显示次数",
                 () -> cfg.damageSplashCompactBlock.damageSplashShowCount, v -> cfg.damageSplashCompactBlock.damageSplashShowCount = v));
-        settings.add(new Setting.SliderSetting("归属半径", 0.5, 3.0,
+        settings.add(new SliderSetting("归属半径", 0.5, 3.0,
                 () -> cfg.damageSplashCompactBlock.damageSplashRadius,
                 v -> cfg.damageSplashCompactBlock.damageSplashRadius = v, "%.1f", 0.1));
-        settings.add(new Setting.SliderSetting("合并窗口(毫秒)", 200, 3000,
+        settings.add(new SliderSetting("合并窗口(毫秒)", 200, 3000,
                 () -> cfg.damageSplashCompactBlock.damageSplashWindowMs,
                 v -> cfg.damageSplashCompactBlock.damageSplashWindowMs = (int) Math.round(v), "%.0f", 100));
 
-        settings.add(new Setting.Header("显示", "控制伤害飘字的显示时长、淡出与排版"));
-        settings.add(new Setting.SliderSetting("显示时长(毫秒)", 300, 5000,
+        settings.add(new Header("显示", "控制伤害飘字的显示时长、淡出与排版"));
+        settings.add(new SliderSetting("显示时长(毫秒)", 300, 5000,
                 () -> cfg.damageSplashCompactBlock.damageSplashLifetimeMs,
                 v -> cfg.damageSplashCompactBlock.damageSplashLifetimeMs = (int) Math.round(v), "%.0f", 100));
-        settings.add(new Setting.SliderSetting("淡出(毫秒)", 0, 1500,
+        settings.add(new SliderSetting("淡出(毫秒)", 0, 1500,
                 () -> cfg.damageSplashCompactBlock.damageSplashFadeMs,
                 v -> cfg.damageSplashCompactBlock.damageSplashFadeMs = (int) Math.round(v), "%.0f", 50));
-        settings.add(new Setting.SliderSetting("右侧偏移", 0.0, 2.0,
+        settings.add(new SliderSetting("右侧偏移", 0.0, 2.0,
                 () -> cfg.damageSplashCompactBlock.damageSplashRightOffset,
                 v -> cfg.damageSplashCompactBlock.damageSplashRightOffset = v, "%.1f", 0.1));
         // Row height steps in 0.05 while displaying one decimal: two clicks look identical on the
         // readout but differ in layout, which is how the original was configured.
-        settings.add(new Setting.SliderSetting("行高", 0.1, 0.8,
+        settings.add(new SliderSetting("行高", 0.1, 0.8,
                 () -> cfg.damageSplashCompactBlock.damageSplashRowHeight,
                 v -> cfg.damageSplashCompactBlock.damageSplashRowHeight = v, "%.1f", 0.05));
         return settings;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(DamageSplashCompactor::init);
+        runtime.onInit(DamageSplashRenderer::init);
+        runtime.onTick(DamageSplashCompactor::tick);
     }
 }

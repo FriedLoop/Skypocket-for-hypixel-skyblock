@@ -19,11 +19,6 @@ public final class Switch extends Control {
     private float animTo;
     private long animStart;
 
-    public Switch(String label, BooleanSupplier value, Consumer<Boolean> onChange) {
-        this(label, value, onChange, Style.builder().width(160f).height(20f).build(),
-                WidgetPalette.DARK);
-    }
-
     public Switch(String label, BooleanSupplier value, Consumer<Boolean> onChange, Style style,
                   WidgetPalette palette) {
         super(style, palette);

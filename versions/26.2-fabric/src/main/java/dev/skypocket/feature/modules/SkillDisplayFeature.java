@@ -1,8 +1,17 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.skyblock.SkillDisplayTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.SkillDisplayConfig;
+import dev.skypocket.config.feature.SkillDisplayConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
@@ -28,10 +37,6 @@ public final class SkillDisplayFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().skillDisplayBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -52,14 +57,14 @@ public final class SkillDisplayFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示",
+                new Header("显示",
                         "显示最近获得经验的技能、当前 XP 和下一级需求，图标使用原版物品"),
-                new Setting.BooleanSetting("仅显示百分比",
+                new BooleanSetting("仅显示百分比",
                         () -> cfg.skillDisplayBlock.skillDisplayPercentageOnly,
                         v -> cfg.skillDisplayBlock.skillDisplayPercentageOnly = v),
-                new Setting.ColorSetting("文字颜色",
+                new ColorSetting("文字颜色",
                         () -> cfg.skillDisplayBlock.skillDisplayColor, v -> cfg.skillDisplayBlock.skillDisplayColor = v),
-                new Setting.SliderSetting("显示时长", 1, 8,
+                new SliderSetting("显示时长", 1, 8,
                         () -> cfg.skillDisplayBlock.skillDisplayDurationMs / 1000.0,
                         v -> cfg.skillDisplayBlock.skillDisplayDurationMs = (int) Math.round(v * 1000),
                         "%.0fs", 1));
@@ -82,11 +87,18 @@ public final class SkillDisplayFeature implements FeatureModule {
                 .bounds((c, ox, oy, lines, scale, out) -> IconRowBounds.measure(
                         ConfigManager.get(), ox, oy, lines, scale, out,
                         SkillDisplayHudElement.ICON_SIZE, SkillDisplayHudElement.TEXT_GAP))
+                .preview((graphics, c) -> SkillDisplayHudElement.preview(graphics, ConfigManager.get()))
                 .build());
     }
 
     /** The config object the spec accessors receive. */
     private static SkillDisplayConfig cfg(Object ignored) {
         return ConfigManager.get().skillDisplayBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(SkillDisplayHudElement::register);
+        runtime.onInit(SkillDisplayTracker::init);
     }
 }

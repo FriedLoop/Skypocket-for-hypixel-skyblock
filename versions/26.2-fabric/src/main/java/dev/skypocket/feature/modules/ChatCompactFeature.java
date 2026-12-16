@@ -1,5 +1,12 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.chat.ChatCompactor;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +31,6 @@ public final class ChatCompactFeature implements FeatureModule {
     public Category category() {
         return Category.NOTIFICATION;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().chatCompactBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -43,11 +46,16 @@ public final class ChatCompactFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("行为", "设置重复聊天消息的合并窗口"),
+                new Header("行为", "设置重复聊天消息的合并窗口"),
                 // The field is an int; the slider still reports a double, so it round-trips through
                 // Math.round exactly as the hand-written registration did.
-                new Setting.SliderSetting("压缩窗口(秒)", 1, 120,
+                new SliderSetting("压缩窗口(秒)", 1, 120,
                         () -> cfg.chatCompactBlock.chatCompactTimeoutSeconds,
                         v -> cfg.chatCompactBlock.chatCompactTimeoutSeconds = (int) Math.round(v), "%.0f", 1));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(ChatCompactor::init);
     }
 }

@@ -1,6 +1,7 @@
 package dev.skypocket.crosshair;
 
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.util.FileName;
 
 /**
  * One saved crosshair: the drawn grid plus every parameter that shapes it.
@@ -71,6 +72,6 @@ public record CrosshairPreset(String name, boolean[] grid, float pixelSize, floa
 
     /** True when the name would be rejected as a file name or collides with a built-in. */
     public boolean hasUsableName() {
-        return name != null && !name.isBlank() && !name.contains("\\") && !name.contains("/");
+        return FileName.usable(name);
     }
 }

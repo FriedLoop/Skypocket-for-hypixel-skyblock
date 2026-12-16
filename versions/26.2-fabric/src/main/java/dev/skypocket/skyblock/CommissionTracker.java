@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ import java.util.Locale;
  * <p>Read through {@link TabListText#allLines} rather than {@code all}: one tab entry may hold
  * several lines, and only the line-splitting reader keeps the header and the first commission apart.
  */
-public final class CommissionTracker {
+public final class CommissionTracker implements ClientSession.SessionScoped {
     /** Anchor above the entries; matched case-insensitively, with or without its colon. */
     private static final String HEADER = "commissions";
     /** Slots go up to 4; the cap also guards against a mis-anchored block. */
@@ -46,8 +47,19 @@ public final class CommissionTracker {
 
     private static long lastPoll;
     private static List<Entry> entries = List.of();
+    private static final CommissionTracker INSTANCE = new CommissionTracker();
 
     private CommissionTracker() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        lastPoll = 0;
+        entries = List.of();
     }
 
     /** Re-reads the tab list (throttled); call once per frame. */

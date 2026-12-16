@@ -1,5 +1,12 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.world.GrassHider;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -38,10 +45,6 @@ public final class HideGrassFeature implements FeatureModule {
         return Category.ESP;
     }
 
-    @Override
-    public Object config() {
-        return ConfigManager.get().hideGrassBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -67,15 +70,20 @@ public final class HideGrassFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get().hideGrassBlock;
         return List.of(
-                new Setting.Header("隐藏范围", "选择要跳过绘制的植物，只影响本地画面"),
-                new Setting.BooleanSetting("草",
+                new Header("隐藏范围", "选择要跳过绘制的植物，只影响本地画面"),
+                new BooleanSetting("草",
                         () -> cfg.hideGrass, v -> cfg.hideGrass = v),
-                new Setting.BooleanSetting("蕨",
+                new BooleanSetting("蕨",
                         () -> cfg.hideFern, v -> cfg.hideFern = v),
-                new Setting.BooleanSetting("干草",
+                new BooleanSetting("干草",
                         () -> cfg.hideDryGrass, v -> cfg.hideDryGrass = v),
-                new Setting.BooleanSetting("灌木",
+                new BooleanSetting("灌木",
                         () -> cfg.hideBushes, v -> cfg.hideBushes = v));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onTick(GrassHider::tick);
     }
 }
 

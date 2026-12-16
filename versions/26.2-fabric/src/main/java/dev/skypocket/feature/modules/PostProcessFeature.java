@@ -1,13 +1,22 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.post.LivePostChain;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.DropdownSetting;
+import dev.skypocket.gui.setting.GroupSetting;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.OneClickScreen;
 import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.render.AntialiasingRenderer;
-import dev.skypocket.render.ColorGradeRenderer;
+import dev.skypocket.render.post.AntialiasingRenderer;
+import dev.skypocket.render.post.ColorGradeRenderer;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -23,7 +32,7 @@ import java.util.function.DoubleSupplier;
  * that effect's existing enable flag, so a config written before the merge keeps meaning exactly what
  * it did, and the per-effect renderers still read the same fields.
  *
- * <p>The four effect helpers live here rather than in {@code ModuleDefinitions}: they belong to this
+ * <p>The four effect helpers live here rather than in {@code FeatureCatalog}: they belong to this
  * feature, and keeping them private means the next feature cannot borrow one by accident.
  */
 public final class PostProcessFeature implements FeatureModule {
@@ -42,10 +51,6 @@ public final class PostProcessFeature implements FeatureModule {
     public Category category() {
         return Category.RENDER;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().postProcessBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -61,16 +66,16 @@ public final class PostProcessFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         List<Setting> settings = new ArrayList<>();
-        settings.add(new Setting.GroupSetting("抗锯齿", () -> cfg.postProcessBlock.antialiasingEnabled,
+        settings.add(new GroupSetting("抗锯齿", () -> cfg.postProcessBlock.antialiasingEnabled,
                 v -> cfg.postProcessBlock.antialiasingEnabled = v, antialiasingSettings(cfg))
                 .subtitle("平滑边缘，并按强度调整锐化"));
-        settings.add(new Setting.GroupSetting("动态模糊", () -> cfg.postProcessBlock.motionBlurEnabled,
+        settings.add(new GroupSetting("动态模糊", () -> cfg.postProcessBlock.motionBlurEnabled,
                 v -> cfg.postProcessBlock.motionBlurEnabled = v, motionBlurSettings(cfg))
                 .subtitle("移动视角时加入方向性模糊"));
-        settings.add(new Setting.GroupSetting("画面调色", () -> cfg.postProcessBlock.colorGradeEnabled,
+        settings.add(new GroupSetting("画面调色", () -> cfg.postProcessBlock.colorGradeEnabled,
                 v -> cfg.postProcessBlock.colorGradeEnabled = v, colorGradeSettings(cfg))
                 .subtitle("调整画面亮度、对比度、饱和度与色调"));
-        settings.add(new Setting.GroupSetting("泛光", () -> cfg.postProcessBlock.bloomEnabled,
+        settings.add(new GroupSetting("泛光", () -> cfg.postProcessBlock.bloomEnabled,
                 v -> cfg.postProcessBlock.bloomEnabled = v, bloomSettings(cfg))
                 .subtitle("让高亮区域产生柔和光晕"));
         return settings;
@@ -84,13 +89,13 @@ public final class PostProcessFeature implements FeatureModule {
      */
     private static List<Setting> antialiasingSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
-        settings.add(new Setting.DropdownSetting("强度", AntialiasingRenderer::presets,
+        settings.add(new DropdownSetting("强度", AntialiasingRenderer::presets,
                 () -> cfg.postProcessBlock.antialiasingStrength, v -> cfg.postProcessBlock.antialiasingStrength = v));
         settings.add(effectParameter("锐化", 0.00, 1.50, 0.05, "%.2f",
                 () -> cfg.postProcessBlock.antialiasingSharpen, v -> cfg.postProcessBlock.antialiasingSharpen = (float) v));
-        settings.add(new Setting.BooleanSetting("光影下也生效",
+        settings.add(new BooleanSetting("光影下也生效",
                 () -> cfg.postProcessBlock.antialiasingWithShaders, v -> cfg.postProcessBlock.antialiasingWithShaders = v));
-        settings.add(new Setting.BooleanSetting("开界面时跳过",
+        settings.add(new BooleanSetting("开界面时跳过",
                 () -> cfg.postProcessBlock.antialiasingSkipScreens, v -> cfg.postProcessBlock.antialiasingSkipScreens = v));
         return settings;
     }
@@ -102,7 +107,7 @@ public final class PostProcessFeature implements FeatureModule {
      */
     private static List<Setting> colorGradeSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
-        settings.add(new Setting.DropdownSetting("套用预设", ColorGradeRenderer::presets,
+        settings.add(new DropdownSetting("套用预设", ColorGradeRenderer::presets,
                 () -> cfg.postProcessBlock.colorGradePreset, id -> applyColorGradePreset(cfg, id)));
         settings.add(colorParameter(cfg, "曝光", 0.80, 1.60, 0.01, "%.2f",
                 () -> cfg.postProcessBlock.colorGradeExposure, v -> cfg.postProcessBlock.colorGradeExposure = (float) v));
@@ -118,7 +123,7 @@ public final class PostProcessFeature implements FeatureModule {
                 () -> cfg.postProcessBlock.colorGradeTemperature, v -> cfg.postProcessBlock.colorGradeTemperature = (float) v));
         settings.add(colorParameter(cfg, "暗角", 0.00, 1.00, 0.01, "%.2f",
                 () -> cfg.postProcessBlock.colorGradeVignette, v -> cfg.postProcessBlock.colorGradeVignette = (float) v));
-        settings.add(new Setting.BooleanSetting("开界面时跳过",
+        settings.add(new BooleanSetting("开界面时跳过",
                 () -> cfg.postProcessBlock.colorGradeSkipScreens, v -> cfg.postProcessBlock.colorGradeSkipScreens = v));
         return settings;
     }
@@ -138,12 +143,12 @@ public final class PostProcessFeature implements FeatureModule {
                 () -> cfg.postProcessBlock.motionBlurMaxRadius, v -> cfg.postProcessBlock.motionBlurMaxRadius = (float) v));
         // The look switch. Accurate is the default; this trades the per-pixel parallax (and the
         // shimmer its depth dependency causes) for a uniform, stable smear.
-        settings.add(new Setting.BooleanSetting("仅相机旋转",
+        settings.add(new BooleanSetting("仅相机旋转",
                 () -> cfg.postProcessBlock.motionBlurRotationOnly,
                 v -> cfg.postProcessBlock.motionBlurRotationOnly = v));
-        settings.add(new Setting.BooleanSetting("开界面时跳过",
+        settings.add(new BooleanSetting("开界面时跳过",
                 () -> cfg.postProcessBlock.motionBlurSkipScreens, v -> cfg.postProcessBlock.motionBlurSkipScreens = v));
-        settings.add(new Setting.BooleanSetting("调试：显示速度",
+        settings.add(new BooleanSetting("调试：显示速度",
                 () -> cfg.postProcessBlock.motionBlurDebug, v -> cfg.postProcessBlock.motionBlurDebug = v));
         return settings;
     }
@@ -168,20 +173,20 @@ public final class PostProcessFeature implements FeatureModule {
      * longer match the preset the dropdown names, and saying so is cheaper than leaving the two out of
      * step.
      */
-    private static Setting.SliderSetting colorParameter(ModConfig cfg, String label, double min,
+    private static SliderSetting colorParameter(ModConfig cfg, String label, double min,
                                                         double max, double step, String format,
                                                         DoubleSupplier getter, DoubleConsumer setter) {
-        return new Setting.SliderSetting(label, min, max, getter, v -> {
+        return new SliderSetting(label, min, max, getter, v -> {
             setter.accept(v);
             cfg.postProcessBlock.colorGradePreset = ColorGradeRenderer.CUSTOM;
         }, format, step);
     }
 
     /** One of the parameters no preset owns (sharpen, motion blur, bloom). */
-    private static Setting.SliderSetting effectParameter(String label, double min, double max,
+    private static SliderSetting effectParameter(String label, double min, double max,
                                                          double step, String format,
                                                          DoubleSupplier getter, DoubleConsumer setter) {
-        return new Setting.SliderSetting(label, min, max, getter, setter, format, step);
+        return new SliderSetting(label, min, max, getter, setter, format, step);
     }
 
     /** Applies a preset, then re-lays the page out so the sliders show what it wrote. */
@@ -193,5 +198,10 @@ public final class PostProcessFeature implements FeatureModule {
                 screen.rebuildAfterSettingChange();
             }
         });
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(LivePostChain::installReloadHook);
     }
 }

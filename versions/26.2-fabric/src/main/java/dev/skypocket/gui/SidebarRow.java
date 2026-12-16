@@ -1,6 +1,6 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
+import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
@@ -64,13 +64,16 @@ final class SidebarRow extends Control {
 
     @Override
     public boolean onPointerDown(PointerEvent event) {
+        if (!event.isLeft()) {
+            return true;
+        }
         pressed = true;
         return true;
     }
 
     @Override
     public boolean onPointerUp(PointerEvent event) {
-        if (pressed) {
+        if (event.isLeft() && pressed) {
             action.run();
         }
         pressed = false;

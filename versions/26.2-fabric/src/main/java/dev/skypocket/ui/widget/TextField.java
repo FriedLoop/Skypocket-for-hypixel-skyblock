@@ -28,10 +28,6 @@ public final class TextField extends Control {
     private Consumer<String> changeHandler = text -> {
     };
 
-    public TextField(String placeholder) {
-        this(placeholder, Style.builder().width(220f).height(22f).build(), WidgetPalette.DARK);
-    }
-
     public TextField(String placeholder, Style style, WidgetPalette palette) {
         this(placeholder, null, style, palette);
     }

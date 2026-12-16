@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import net.minecraft.client.Minecraft;
@@ -31,7 +32,7 @@ import java.util.Map;
  * hit additionally carries ✧/✯). Keying by the colour palette therefore separates every type without a
  * table, including types added by future updates.
  */
-public final class DamageSplashCompactor {
+public final class DamageSplashCompactor implements ClientSession.SessionScoped {
 
     /** One merged number, owned by us from the moment its first splash arrives. */
     public static final class Run {
@@ -80,8 +81,18 @@ public final class DamageSplashCompactor {
 
     /** Entity ids already handled, so a resent name packet is not counted twice. */
     private static final Map<Integer, Long> HANDLED = new HashMap<>();
+    private static final DamageSplashCompactor INSTANCE = new DamageSplashCompactor();
 
     private DamageSplashCompactor() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        clear();
     }
 
     /** Called after vanilla applied an entity data packet. */

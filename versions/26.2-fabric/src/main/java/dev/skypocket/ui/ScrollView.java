@@ -28,19 +28,6 @@ public final class ScrollView extends Box {
     private long animStartNanos;
     private boolean animating;
 
-    public ScrollView(Style style, Box content) {
-        this(style, content, 24f);
-    }
-
-    public ScrollView(Style style, Box content, float scrollStep) {
-        this(style, content, scrollStep, true);
-    }
-
-    /** {@code internalScrollbar=false} lets the host place the bar outside the clipped viewport. */
-    public ScrollView(Style style, Box content, float scrollStep, boolean internalScrollbar) {
-        this(style, content, scrollStep, internalScrollbar, WidgetPalette.DARK);
-    }
-
     public ScrollView(Style style, Box content, float scrollStep, boolean internalScrollbar,
                       WidgetPalette palette) {
         super(Style.builder().from(style).direction(Style.Direction.COLUMN).build());

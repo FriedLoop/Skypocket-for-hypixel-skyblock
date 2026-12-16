@@ -1,5 +1,7 @@
 package dev.skypocket.gui;
 
+import java.util.Locale;
+
 import dev.skypocket.gui.setting.Setting;
 
 import java.util.List;
@@ -58,13 +60,13 @@ public interface Feature {
 
     /** Whether the name matches the query (both localized and source). */
     default boolean matchesName(String query) {
-        String q = query.toLowerCase();
-        return name().toLowerCase().contains(q) || rawName().toLowerCase().contains(q);
+        String q = query.toLowerCase(Locale.ROOT);
+        return name().toLowerCase(Locale.ROOT).contains(q) || rawName().toLowerCase(Locale.ROOT).contains(q);
     }
 
     /** Whether any setting matches the query. */
     default boolean matchesAnySetting(String query) {
-        String q = query.toLowerCase();
+        String q = query.toLowerCase(Locale.ROOT);
         for (Setting s : settings()) {
             if (s.matches(q)) {
                 return true;

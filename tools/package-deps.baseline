@@ -1,0 +1,2 @@
+# Known top-level package dependency violations, one "from -> to" key per line.
+# New violations fail checkPackageDeps; remove entries as they are fixed.

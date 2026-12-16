@@ -1,13 +1,11 @@
 package dev.skypocket.sound;
 
-import dev.skypocket.i18n.Localization;
-import net.fabricmc.loader.api.FabricLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.Locale;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.SourceDataLine;
+import dev.skypocket.i18n.Localization;
+import dev.skypocket.util.FileName;
+import net.fabricmc.loader.api.FabricLoader;
+
 import java.awt.EventQueue;
 import java.awt.FileDialog;
 import java.awt.Frame;
@@ -62,7 +60,7 @@ public final class MentionSoundManager {
     public static List<String> listCustomSounds() {
         List<String> sounds = new ArrayList<>();
         File dir = soundDir().toFile();
-        File[] files = dir.listFiles((d, n) -> n != null && n.toLowerCase().endsWith(".mp3"));
+        File[] files = dir.listFiles((d, n) -> n != null && n.toLowerCase(Locale.ROOT).endsWith(".mp3"));
         if (files != null) {
             Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
             for (File f : files) {
@@ -79,7 +77,7 @@ public final class MentionSoundManager {
                 File[] selected = new File[1];
                 EventQueue.invokeAndWait(() -> {
                     FileDialog dialog = new FileDialog((Frame) null, Localization.tr("选择音频文件"), FileDialog.LOAD);
-                    dialog.setFilenameFilter((d, name) -> name != null && name.toLowerCase().endsWith(".mp3"));
+                    dialog.setFilenameFilter((d, name) -> name != null && name.toLowerCase(Locale.ROOT).endsWith(".mp3"));
                     dialog.setVisible(true);
                     String dir = dialog.getDirectory();
                     String file = dialog.getFile();
@@ -102,7 +100,11 @@ public final class MentionSoundManager {
         if (fileName == null || fileName.isEmpty()) {
             return;
         }
-        Path file = soundDir().resolve(fileName);
+        Path file = FileName.resolve(soundDir(), fileName, "");
+        if (file == null || !Files.isRegularFile(file)) {
+            LOGGER.warn("refusing invalid mention sound file name: {}", fileName);
+            return;
+        }
         EXEC.submit(() -> playMp3(file));
     }
 

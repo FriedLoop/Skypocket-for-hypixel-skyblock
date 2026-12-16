@@ -1,9 +1,15 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.ClockConfig;
+import dev.skypocket.config.feature.ClockConfig;
 import dev.skypocket.hud.HudSpec;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
@@ -38,10 +44,6 @@ public final class ClockFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().clockBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -57,10 +59,10 @@ public final class ClockFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "设置时间制式与时钟大小"),
-                new Setting.BooleanSetting("24 小时制",
+                new Header("显示", "设置时间制式与时钟大小"),
+                new BooleanSetting("24 小时制",
                         () -> cfg.clockBlock.clockFormat24h, v -> cfg.clockBlock.clockFormat24h = v),
-                new Setting.SliderSetting("时钟大小", 0.25, 6.0,
+                new SliderSetting("时钟大小", 0.25, 6.0,
                         () -> cfg.clockBlock.clockScale, v -> cfg.clockBlock.clockScale = (float) v,
                         "%.2f", ModConfig.SCALE_GRID));
     }
@@ -86,5 +88,10 @@ public final class ClockFeature implements FeatureModule {
     /** The config object the spec accessors receive. */
     private static ClockConfig cfg(Object ignored) {
         return ConfigManager.get().clockBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(ClockHudElement::register);
     }
 }

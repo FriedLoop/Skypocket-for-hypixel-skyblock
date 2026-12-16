@@ -1,8 +1,19 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.hud.CrosshairHudElement;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.GroupSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+import dev.skypocket.gui.setting.V2CustomSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.crosshair.CrosshairPresetPanel;
+import dev.skypocket.gui.crosshair.CrosshairPresetPanel;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.Ui2Theme;
@@ -11,8 +22,8 @@ import dev.skypocket.util.ColorUtil;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.Style;
-import dev.skypocket.crosshair.CrosshairGrid;
-import dev.skypocket.crosshair.CrosshairPreview;
+import dev.skypocket.gui.crosshair.CrosshairGrid;
+import dev.skypocket.gui.crosshair.CrosshairPreview;
 
 import java.util.List;
 
@@ -59,10 +70,6 @@ public final class CrosshairFeature implements FeatureModule {
     public boolean wip() {
         return true;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().crosshairBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -78,10 +85,10 @@ public final class CrosshairFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("预览", "实时预览准星形状与像素网格"),
+                new Header("预览", "实时预览准星形状与像素网格"),
                 // Three columns: grid, preview, preset panel. The row is 300 tall and the first two
                 // are square at preferredSize(); the panel takes the rest.
-                new Setting.V2CustomSetting(300, (row, palette, host) -> {
+                new V2CustomSetting(300, (row, palette, host) -> {
                     int gridSize = CrosshairGrid.preferredSize();
                     row.style(Style.builder()
                             .width(Dimension.percent(100f))
@@ -114,41 +121,46 @@ public final class CrosshairFeature implements FeatureModule {
                     row.add(panel);
                 }),
 
-                new Setting.GroupSetting("外观", List.of(
-                        new Setting.BooleanSetting("描边",
+                new GroupSetting("外观", List.of(
+                        new BooleanSetting("描边",
                                 () -> cfg.crosshairBlock.crosshairStroke, v -> cfg.crosshairBlock.crosshairStroke = v),
-                        new Setting.SliderSetting("描边宽度", 0.5, 4.0,
+                        new SliderSetting("描边宽度", 0.5, 4.0,
                                 () -> cfg.crosshairBlock.crosshairStrokeWidth,
                                 v -> cfg.crosshairBlock.crosshairStrokeWidth = (float) v, "%.1f", 0.1),
-                        new Setting.ColorSetting("准星颜色", cfg::getCrosshairColorARGB, v -> {
+                        new ColorSetting("准星颜色", cfg::getCrosshairColorARGB, v -> {
                             cfg.crosshairBlock.crosshairRed = ColorUtil.red(v);
-                            cfg.crosshairBlock.crosshairGreen = ColorUtil.green(v);
-                            cfg.crosshairBlock.crosshairBlue = ColorUtil.blue(v);
-                            cfg.crosshairBlock.crosshairAlpha = ColorUtil.alpha(v);
-                        }, true),
+            cfg.crosshairBlock.crosshairGreen = ColorUtil.green(v);
+            cfg.crosshairBlock.crosshairBlue = ColorUtil.blue(v);
+            cfg.crosshairBlock.crosshairAlpha = ColorUtil.alpha(v);
+        }),
                         // Upper bound 3, matching ModConfig.sanitize's clamp: a larger cell would be
                         // clamped on the next load and the slider would snap back.
-                        new Setting.SliderSetting("像素大小", 1, 3,
+                        new SliderSetting("像素大小", 1, 3,
                                 () -> cfg.crosshairBlock.crosshairPixelSize,
                                 v -> cfg.crosshairBlock.crosshairPixelSize = (float) v, "%.0f", 1),
-                        new Setting.SliderSetting("缩放", 0.25, 4.0,
+                        new SliderSetting("缩放", 0.25, 4.0,
                                 () -> cfg.crosshairBlock.crosshairScale,
                                 v -> cfg.crosshairBlock.crosshairScale = (float) v, "%.2f", ModConfig.SCALE_GRID)))
                         .subtitle("调整准星线条、颜色、像素大小与缩放"),
 
                 // The switch is the feature's own flag: the renderer reads this field, so turning it
                 // off really does stop the tint.
-                new Setting.GroupSetting("目标变色", () -> cfg.crosshairBlock.crosshairEntityColorEnabled,
+                new GroupSetting("目标变色", () -> cfg.crosshairBlock.crosshairEntityColorEnabled,
                         v -> cfg.crosshairBlock.crosshairEntityColorEnabled = v, List.of(
-                        new Setting.ColorSetting("友好颜色",
+                        new ColorSetting("友好颜色",
                                 () -> cfg.crosshairBlock.crosshairFriendlyColor, v -> cfg.crosshairBlock.crosshairFriendlyColor = v),
-                        new Setting.ColorSetting("中立颜色",
+                        new ColorSetting("中立颜色",
                                 () -> cfg.crosshairBlock.crosshairNeutralColor, v -> cfg.crosshairBlock.crosshairNeutralColor = v),
-                        new Setting.ColorSetting("敌对颜色",
+                        new ColorSetting("敌对颜色",
                                 () -> cfg.crosshairBlock.crosshairHostileColor, v -> cfg.crosshairBlock.crosshairHostileColor = v),
-                        new Setting.ColorSetting("箱子颜色",
+                        new ColorSetting("箱子颜色",
                                 () -> cfg.crosshairBlock.crosshairContainerColor,
                                 v -> cfg.crosshairBlock.crosshairContainerColor = v)))
                         .subtitle("按目标类型切换准星颜色"));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(CrosshairHudElement::register);
     }
 }

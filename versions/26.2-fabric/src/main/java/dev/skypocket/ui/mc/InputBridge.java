@@ -2,6 +2,7 @@ package dev.skypocket.ui.mc;
 
 import dev.skypocket.ui.input.InputKeys;
 import dev.skypocket.ui.input.Modifiers;
+import dev.skypocket.ui.input.MouseButtons;
 
 /**
  * The one place platform key events are translated into the kernel's event model.
@@ -78,6 +79,11 @@ public final class InputBridge {
             bits |= Modifiers.ALT;
         }
         return bits;
+    }
+
+    /** Maps a platform mouse button onto the kernel's {@link dev.skypocket.ui.input.PointerEvent} constants. */
+    public static int buttonOf(net.minecraft.client.input.MouseButtonEvent event) {
+        return MouseButtons.toKernel(event.button());
     }
 
     /**

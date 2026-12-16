@@ -1,5 +1,8 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +27,6 @@ public final class HidePlayersFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().hidePlayersBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -43,8 +42,8 @@ public final class HidePlayersFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("行为", "设置隐藏附近玩家的范围"),
-                new Setting.SliderSetting("范围", 0, 10,
+                new Header("行为", "设置隐藏附近玩家的范围"),
+                new SliderSetting("范围", 0, 10,
                         () -> cfg.hidePlayersBlock.hideNearbyPlayersRange,
                         v -> cfg.hidePlayersBlock.hideNearbyPlayersRange = (float) v, "%.1f", 0.1));
     }

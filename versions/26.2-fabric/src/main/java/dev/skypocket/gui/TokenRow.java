@@ -1,7 +1,7 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
-import dev.skypocket.gui.widget.ThemeStore;
+import dev.skypocket.gui.theme.ClickGuiStyle;
+import dev.skypocket.gui.theme.ThemeStore;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;

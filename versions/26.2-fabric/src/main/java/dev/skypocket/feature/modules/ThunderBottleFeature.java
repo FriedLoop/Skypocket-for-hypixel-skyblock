@@ -1,8 +1,15 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.skyblock.ThunderBottleTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.ThunderBottleConfig;
+import dev.skypocket.config.feature.ThunderBottleConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
@@ -28,10 +35,6 @@ public final class ThunderBottleFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().thunderBottleBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -52,8 +55,8 @@ public final class ThunderBottleFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "显示背包中的雷瓶、风暴瓶或飓风瓶充能"),
-                new Setting.ColorSetting("文字颜色",
+                new Header("显示", "显示背包中的雷瓶、风暴瓶或飓风瓶充能"),
+                new ColorSetting("文字颜色",
                         () -> cfg.thunderBottleBlock.thunderBottleColor, v -> cfg.thunderBottleBlock.thunderBottleColor = v));
     }
 
@@ -73,11 +76,19 @@ public final class ThunderBottleFeature implements FeatureModule {
                 .bounds((c, ox, oy, lines, scale, out) -> IconRowBounds.measure(
                         ConfigManager.get(), ox, oy, lines, scale, out,
                         ThunderBottleHudElement.ICON_SIZE, ThunderBottleHudElement.TEXT_GAP))
+                .preview((graphics, c) -> ThunderBottleHudElement.preview(graphics, ConfigManager.get()))
                 .build());
     }
 
     /** The config object the spec accessors receive. */
     private static ThunderBottleConfig cfg(Object ignored) {
         return ConfigManager.get().thunderBottleBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(ThunderBottleHudElement::register);
+        runtime.onInit(ThunderBottleTracker::init);
+        runtime.onTick(ThunderBottleTracker::tick);
     }
 }

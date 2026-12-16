@@ -1,5 +1,13 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.hud.LegendarySeaCreatureWarningHudElement;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +32,6 @@ public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
     public Category category() {
         return Category.FISHING;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().legendarySeaCreatureWarningBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -48,14 +52,19 @@ public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("警告", "检测传奇/神话海怪刷新并显示中央警告"),
-                new Setting.ColorSetting("警告颜色",
+                new Header("警告", "检测传奇/神话海怪刷新并显示中央警告"),
+                new ColorSetting("警告颜色",
                         () -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningColor, v -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningColor = v),
                 // Stored in milliseconds, shown in whole seconds. The /1000 and *1000 round-trip is
                 // kept exactly as it was: it is what produces the ".0s" readout.
-                new Setting.SliderSetting("显示时长", 1, 10,
+                new SliderSetting("显示时长", 1, 10,
                         () -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningDurationMs / 1000.0,
                         v -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningDurationMs = (int) Math.round(v * 1000),
                         "%.0fs", 1));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(LegendarySeaCreatureWarningHudElement::register);
     }
 }

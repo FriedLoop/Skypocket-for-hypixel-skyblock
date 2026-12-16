@@ -2,7 +2,7 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.AutoSprintConfig;
+import dev.skypocket.config.feature.AutoSprintConfig;
 import dev.skypocket.gui.Category;
 
 /**
@@ -30,10 +30,6 @@ public final class AutoSprintFeature implements FeatureModule {
         return Category.MOVEMENT;
     }
 
-    @Override
-    public Object config() {
-        return ConfigManager.get().autoSprintBlock;
-    }
 
     @Override
     public boolean isEnabled() {

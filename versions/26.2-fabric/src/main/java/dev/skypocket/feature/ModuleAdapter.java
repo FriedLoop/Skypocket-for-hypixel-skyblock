@@ -14,9 +14,8 @@ import dev.skypocket.hud.HudSpec;
  * one feature at a time.
  *
  * <p>{@link Module}'s constructor wraps the setter in {@code ConfigManager.touch()}, so the panel
- * cache still invalidates correctly. {@link FeatureRegistry#setEnabled} is deliberately NOT used
- * here: going through it as well would call {@code touch()} twice per toggle, which is harmless but
- * misleading about where the responsibility lives.
+ * cache still invalidates correctly. That wrapper is the single owner of the touch; there is no
+ * second registry.
  */
 public final class ModuleAdapter {
     private ModuleAdapter() {
@@ -26,10 +25,9 @@ public final class ModuleAdapter {
      * Registers a {@code FeatureModule} as a panel feature.
      *
      * <p>When the feature declares a {@link HudSpec}, it is also attached to the HUD position
-     * editor under the target name the spec carries. That is the other half of the SPI: the editor
-     * no longer needs a hand-written entry for a migrated element. Attaching happens here rather
-     * than in {@link FeatureRegistry} so that a feature without a HUD element costs nothing, and so
-     * the editor is only referenced from the one place that already knows about both worlds.
+     * editor under the target name the spec carries. Attaching happens here so that a feature
+     * without a HUD element costs nothing, and so the editor is only referenced from the one place
+     * that already knows about both worlds.
      *
      * @return the adapted module, so the caller can chain {@code markSkyBlockOnly()} exactly as the
      *         hand-written registrations did
@@ -37,7 +35,6 @@ public final class ModuleAdapter {
     public static Module register(FeatureModule feature) {
         Module module = adapt(feature);
         ModuleRegistry.register(module);
-        FeatureRegistry.register(feature);
         attachHud(feature);
         return module;
     }
@@ -60,7 +57,6 @@ public final class ModuleAdapter {
                 continue;
             }
             dev.skypocket.hud.HudSpecRegistry.register(spec.targetName(), spec);
-            dev.skypocket.gui.HudPositionEditorScreen.derive(spec.targetName(), spec);
         }
     }
 

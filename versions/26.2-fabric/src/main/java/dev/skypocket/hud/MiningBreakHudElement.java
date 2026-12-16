@@ -5,7 +5,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.net.PingMonitor;
 import dev.skypocket.net.SkyBlockDetector;
-import dev.skypocket.render.HudText;
+import dev.skypocket.render.font.HudText;
 import dev.skypocket.skyblock.MiningBreakTracker;
 import dev.skypocket.skyblock.MiningStrengthTable;
 import dev.skypocket.skyblock.MiningSpeedTracker;
@@ -19,7 +19,7 @@ import net.minecraft.resources.Identifier;
 /**
  * Drives {@link MiningBreakTracker} once per frame and draws its optional debug readout.
  *
- * <p>The visible prediction is the block outline in {@link dev.skypocket.render.MiningBreakRenderer};
+ * <p>The visible prediction is the block outline in {@link dev.skypocket.render.world.MiningBreakRenderer};
  * this HUD element exists so the tracker advances even when no outline is currently visible.
  */
 public final class MiningBreakHudElement {

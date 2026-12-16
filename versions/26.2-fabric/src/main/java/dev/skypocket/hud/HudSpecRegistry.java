@@ -2,6 +2,7 @@ package dev.skypocket.hud;
 
 import dev.skypocket.SkyPocketLog;
 
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -38,20 +39,26 @@ public final class HudSpecRegistry {
     /**
      * Attaches a spec to its target name.
      *
-     * <p>A duplicate is logged and ignored: two features claiming one HUD target would mean one of
-     * them silently loses its position mapping, which is invisible until a resize.
+     * <p>A duplicate is a programming error: two features claiming one HUD target would mean one of
+     * them silently loses its position mapping, which is invisible until a resize. Fail at startup.
      */
     public static void register(String targetName, HudSpec spec) {
         if (targetName == null || targetName.isEmpty() || spec == null) {
-            LOGGER.warn("refusing to register an incomplete HudSpec: target={}, spec={}",
+            LOGGER.error("refusing to register an incomplete HudSpec: target={}, spec={}",
                     targetName, spec);
-            return;
+            throw new IllegalArgumentException("incomplete HudSpec: target=" + targetName);
         }
         HudSpec previous = BY_TARGET.putIfAbsent(targetName, spec);
         if (previous != null) {
-            LOGGER.error("duplicate HUD target '{}' ignored (already registered by {})",
+            LOGGER.error("duplicate HUD target '{}' (already registered by {})",
                     targetName, previous.getClass().getName());
+            throw new IllegalArgumentException("duplicate HUD target: " + targetName);
         }
+    }
+
+    /** Every registered spec, in registration order. */
+    public static List<HudSpec> all() {
+        return List.copyOf(BY_TARGET.values());
     }
 
     /** The spec attached to this target name, or {@code null} when it has not migrated. */

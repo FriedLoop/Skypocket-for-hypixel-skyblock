@@ -4,7 +4,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.net.SkyBlockDetector;
-import dev.skypocket.render.HudText;
+import dev.skypocket.render.font.HudText;
 import dev.skypocket.sound.SoundManager;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;

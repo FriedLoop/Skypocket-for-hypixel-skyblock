@@ -1,7 +1,7 @@
 package dev.skypocket.mixin;
 
 import com.mojang.blaze3d.textures.FilterMode;
-import dev.skypocket.render.FontLab;
+import dev.skypocket.render.font.FontLab;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GlyphRenderState;

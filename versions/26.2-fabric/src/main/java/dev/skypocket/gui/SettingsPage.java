@@ -1,15 +1,23 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.gui.setting.ActionSetting;
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ChoiceSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.DropdownSetting;
+import dev.skypocket.gui.setting.GroupSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+import dev.skypocket.gui.setting.TextFieldSetting;
+import dev.skypocket.gui.setting.V2CustomSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.gui.widget.ClickGuiStyle;
-import dev.skypocket.render.ClickGuiFonts;
-import dev.skypocket.render.GuiPanelCache;
+import dev.skypocket.gui.theme.ClickGuiStyle;
+import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
-import dev.skypocket.ui.LayoutEngine;
-import dev.skypocket.ui.Painted;
 import dev.skypocket.ui.ScrollView;
 import dev.skypocket.ui.Size;
 import dev.skypocket.ui.Style;
@@ -17,17 +25,10 @@ import dev.skypocket.ui.Text;
 import dev.skypocket.ui.TextMeasurer;
 import dev.skypocket.ui.TextWeight;
 import dev.skypocket.ui.UiElement;
-import dev.skypocket.ui.input.InputRouter;
 import dev.skypocket.ui.input.KeyEvent;
-import dev.skypocket.ui.input.PointerEvent;
-import dev.skypocket.ui.input.PreeditEvent;
-import dev.skypocket.ui.input.TextInputEvent;
-import dev.skypocket.ui.input.WheelEvent;
-import dev.skypocket.ui.mc.McUiPainter;
 import dev.skypocket.ui.widget.Button;
 import dev.skypocket.ui.widget.Card;
 import dev.skypocket.ui.widget.ColorField;
-import dev.skypocket.ui.widget.Control;
 import dev.skypocket.ui.widget.Dropdown;
 import dev.skypocket.ui.widget.Scrollbar;
 import dev.skypocket.ui.widget.Segmented;
@@ -35,11 +36,8 @@ import dev.skypocket.ui.widget.Slider;
 import dev.skypocket.ui.widget.Switch;
 import dev.skypocket.ui.widget.TextField;
 import dev.skypocket.ui.widget.WidgetPalette;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -47,7 +45,7 @@ import java.util.Set;
  * Content-only settings page for a feature. It owns an element tree, its input router and its popup
  * layers, but no Screen; the unified ClickGUI hosts it inside the content pane.
  */
-public final class SettingsPage extends dev.skypocket.ui.UiPage {
+public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     private final Feature feature;
     private final WidgetPalette palette;
     private final float columnWidth;
@@ -68,7 +66,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
      * <p>Bound to this page's router so a row's floating layer is drawn and hit-tested with the same
      * stack as the page's own dropdowns and colour pickers.
      */
-    private final Setting.V2CustomSetting.Host customHost = new Setting.V2CustomSetting.Host() {
+    private final V2CustomSetting.Host customHost = new V2CustomSetting.Host() {
         @Override
         public void registerDropdown(Dropdown dropdown) {
             if (dropdown != null && !customDropdowns.contains(dropdown)) {
@@ -333,7 +331,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
             if (!setting.isVisible()) {
                 continue;
             }
-            if (setting instanceof Setting.Header header) {
+            if (setting instanceof Header header) {
                 if (card != null) {
                     content.add(card);
                 }
@@ -343,7 +341,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                                 : Localization.tr(header.subtitle()));
                 continue;
             }
-            if (setting instanceof Setting.GroupSetting group) {
+            if (setting instanceof GroupSetting group) {
                 // A group is a functional card, not a subsection of the previous card. The group
                 // switch becomes the card's title row; groups without switches get a text title.
                 if (card != null) {
@@ -442,19 +440,19 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
     }
 
     private void addSetting(Box parent, Setting setting) {
-        if (setting instanceof Setting.BooleanSetting bool) {
+        if (setting instanceof BooleanSetting bool) {
             parent.add(new Switch(Localization.tr(bool.label()), bool::value, value -> {
                 if (value != bool.value()) {
                     bool.toggle();
                 }
             }, Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette)
                     .flat(true));
-        } else if (setting instanceof Setting.SliderSetting slider) {
+        } else if (setting instanceof SliderSetting slider) {
             parent.add(new Slider(Localization.tr(slider.label()), slider.min(), slider.max(),
                     slider::value, slider::setValue, slider.format(), slider.step(),
                     Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette)
                     .flat(true));
-        } else if (setting instanceof Setting.DropdownSetting dropdownSetting) {
+        } else if (setting instanceof DropdownSetting dropdownSetting) {
             List<String> raw = dropdownSetting.options();
             List<String> shown = new ArrayList<>();
             for (String option : raw) {
@@ -476,19 +474,19 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                     Localization.tr("搜索..."));
             parent.add(dropdown);
             dropdowns.add(dropdown);
-        } else if (setting instanceof Setting.ColorSetting color) {
+        } else if (setting instanceof ColorSetting color) {
             ColorField field = new ColorField(Localization.tr(color.label()), color::value,
                     color::setValue, Localization.tr("关闭"),
                     Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette);
             field.flat(true);
             parent.add(field);
             colorFields.add(field);
-        } else if (setting instanceof Setting.ActionSetting action) {
+        } else if (setting instanceof ActionSetting action) {
             parent.add(new Button(action.text(), () -> {
                 action.run();
                 rebuild();
             }, Style.builder().width(Dimension.percent(100f)).height(46f).build(), palette));
-        } else if (setting instanceof Setting.V2CustomSetting custom) {
+        } else if (setting instanceof V2CustomSetting custom) {
             Box row = new Box(Style.builder()
                     .width(Dimension.percent(100f))
                     .height(custom.height())
@@ -503,7 +501,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                 custom.layout().layout(row, palette);
             }
             parent.add(row);
-        } else if (setting instanceof Setting.ChoiceSetting choice) {
+        } else if (setting instanceof ChoiceSetting choice) {
             List<String> options = new ArrayList<>();
             for (String option : choice.options()) {
                 options.add(Localization.tr(option));
@@ -514,7 +512,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                     rebuild();
                 }
             }, Style.builder().width(Dimension.percent(100f)).height(46f).build(), palette));
-        } else if (setting instanceof Setting.GroupSetting group) {
+        } else if (setting instanceof GroupSetting group) {
             if (group.hasSwitch()) {
                 parent.add(new Switch(Localization.tr(group.label()), group::switchValue, value -> {
                     if (value != group.switchValue()) {
@@ -531,7 +529,7 @@ public final class SettingsPage extends dev.skypocket.ui.UiPage {
                     addSetting(parent, child);
                 }
             }
-        } else if (setting instanceof Setting.TextFieldSetting textSetting) {
+        } else if (setting instanceof TextFieldSetting textSetting) {
             TextField field = new TextField(Localization.tr(textSetting.placeholder()),
                     Localization.tr(setting.label()),
                     Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette)

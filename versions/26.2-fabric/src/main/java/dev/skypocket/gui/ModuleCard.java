@@ -1,8 +1,8 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
-import dev.skypocket.render.ClickGuiFonts;
-import dev.skypocket.render.FontLab;
+import dev.skypocket.gui.theme.ClickGuiStyle;
+import dev.skypocket.render.font.ClickGuiFonts;
+import dev.skypocket.render.font.FontLab;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
@@ -72,6 +72,9 @@ final class ModuleCard extends Control {
 
     @Override
     public boolean onPointerDown(PointerEvent event) {
+        if (!event.isLeft()) {
+            return true;
+        }
         float x = event.x() - ancestorOffsetX();
         float y = event.y() - ancestorOffsetY();
         if (inside(x, y, CARD_STATUS_X, CARD_STATUS_Y, CARD_STATUS_W, CARD_STATUS_H)) {
@@ -200,7 +203,7 @@ final class ModuleCard extends Control {
      * <p>This replaced an ellipsis truncation. Truncation made a long name indistinguishable from a
      * short one - "Bottomless Cylinder (Side)" and "Bottomless Cylinder (Sid..." are the same string to
      * a reader - and the card has the vertical room for it: the title block is centred on the icon
-     * and, at {@link dev.skypocket.render.ClickGuiFonts#lineHeight()} = 18, is 54px tall either as
+     * and, at {@link dev.skypocket.render.font.ClickGuiFonts#lineHeight()} = 18, is 54px tall either as
      * three lines or as two plus the tag row. The longest shipped name needs three, so that is the
      * budget ({@link PanelGeometry#CARD_TITLE_MAX_LINES}) and only a longer name falls back to an
      * ellipsis.

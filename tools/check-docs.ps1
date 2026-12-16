@@ -10,11 +10,18 @@
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$src  = Join-Path $root 'versions/26.2-fabric/src/main/java/dev/skypocket'
+$mainProject = (Get-Content (Join-Path $root 'versions/mainProject') -Raw).Trim()
+$src  = Join-Path $root "versions/$mainProject/src/main/java/dev/skypocket"
 $problems = New-Object System.Collections.ArrayList
 
 # --- 1. Packages in the tree must all appear in the docs, and vice versa -------------------
 $devDocPath = Join-Path $root 'docs/DEVELOPMENT.md'
+if (-not (Test-Path -LiteralPath $devDocPath)) {
+    # docs/ is intentionally local-only in this repository. A clean clone has no docs to drift
+    # against; skip explicitly instead of making the build fail on a missing local file.
+    Write-Host 'docs check skipped - docs/DEVELOPMENT.md not present (local-only docs)'
+    exit 0
+}
 $devDoc = [IO.File]::ReadAllText($devDocPath, [Text.Encoding]::UTF8)
 
 # Tree lines are "|-- name/ ..." built from box-drawing characters U+251C / U+2514 / U+2500.
@@ -64,9 +71,15 @@ foreach ($doc in $scanFiles) {
     # Match both "docs/NAME.md" and a bare "NAME.md" appearing in a doc tree listing.
     foreach ($m in [regex]::Matches($text, '(?:docs/)?([A-Za-z0-9_\-]+\.md)')) {
         $name = $m.Groups[1].Value
-        $target = Join-Path $docsDir $name
-        $atRoot = Join-Path $root $name
-        if (-not (Test-Path $target) -and -not (Test-Path $atRoot)) {
+        $candidates = @(
+            (Join-Path $docsDir $name),
+            (Join-Path $root $name),
+            (Join-Path $docsDir "agents/$name"),
+            (Join-Path $root "tools/$name"),
+            (Join-Path $root "tools/icons/$name")
+        )
+        $found = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if (-not $found) {
             [void]$problems.Add("$($doc.Name) references $name which does not exist")
         }
     }

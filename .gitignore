@@ -50,6 +50,9 @@ desktop.ini
 *.tmp
 *.bak
 
+# Archify-generated architecture diagrams and review evidence (local artifacts)
+.archify/
+
 # 本地测试用部署脚本（路径绑定本机启动器，不属于仓库）
 tools/deploy.ps1
 

@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.chat.ChatText;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
@@ -57,7 +58,7 @@ import java.util.regex.Pattern;
  * ends up permanently unrecognised. {@link #scan} therefore looks at every armour stand each pass
  * rather than only those that were new.
  */
-public final class SlayerNametagTracker {
+public final class SlayerNametagTracker implements ClientSession.SessionScoped {
 
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("slayerNametag");
@@ -237,11 +238,21 @@ public final class SlayerNametagTracker {
 
     /** Owner lookups for the render hook, which is far too hot to walk nearby entities every time. */
     private static final Map<Entity, CachedOwner> OWNER_CACHE = new WeakHashMap<>();
+    private static final SlayerNametagTracker INSTANCE = new SlayerNametagTracker();
 
     /** How long a cached owner stays good. The line changes only when a boss spawns. */
     private static final long OWNER_TTL_MS = 5_000L;
 
     private SlayerNametagTracker() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        reset();
     }
 
     /**
@@ -1457,5 +1468,6 @@ public final class SlayerNametagTracker {
     public static void reset() {
         TRACKED.clear();
         BY_STAND.clear();
+        OWNER_CACHE.clear();
     }
 }

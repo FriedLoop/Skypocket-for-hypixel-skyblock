@@ -227,15 +227,15 @@ class SlayerNametagTest {
      */
     @Test
     void healthIsAbbreviatedLikeTheServer() {
-        assertEquals("1,234", dev.skypocket.render.SlayerNametagRenderer.abbreviate(1234f));
-        assertEquals("9,999", dev.skypocket.render.SlayerNametagRenderer.abbreviate(9999f));
-        assertEquals("10k", dev.skypocket.render.SlayerNametagRenderer.abbreviate(10_000f));
-        assertEquals("12.3k", dev.skypocket.render.SlayerNametagRenderer.abbreviate(12_345f));
-        assertEquals("1.2m", dev.skypocket.render.SlayerNametagRenderer.abbreviate(1_234_567f));
+        assertEquals("1,234", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(1234f));
+        assertEquals("9,999", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(9999f));
+        assertEquals("10k", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(10_000f));
+        assertEquals("12.3k", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(12_345f));
+        assertEquals("1.2m", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(1_234_567f));
     }
 
     @Test
     void zeroHealthStillPrintsANumber() {
-        assertEquals("0", dev.skypocket.render.SlayerNametagRenderer.abbreviate(0f));
+        assertEquals("0", dev.skypocket.render.world.SlayerNametagRenderer.abbreviate(0f));
     }
 }

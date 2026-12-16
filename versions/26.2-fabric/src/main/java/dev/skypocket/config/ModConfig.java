@@ -2,9 +2,48 @@ package dev.skypocket.config;
 
 import dev.skypocket.util.ColorUtil;
 
-import java.util.HashMap;
+import dev.skypocket.config.feature.AutoSprintConfig;
+import dev.skypocket.config.feature.BlockOutlineConfig;
+import dev.skypocket.config.feature.ChatCompactConfig;
+import dev.skypocket.config.feature.ClockConfig;
+import dev.skypocket.config.feature.CommissionsConfig;
+import dev.skypocket.config.feature.CrosshairConfig;
+import dev.skypocket.config.feature.DamageSplashCompactConfig;
+import dev.skypocket.config.feature.DayCountConfig;
+import dev.skypocket.config.feature.DragonGlowConfig;
+import dev.skypocket.config.feature.DrillFuelBarConfig;
+import dev.skypocket.config.feature.FishingHotspotOverlayConfig;
+import dev.skypocket.config.feature.FpsTpsPingConfig;
+import dev.skypocket.config.feature.HeldItemNameConfig;
+import dev.skypocket.config.feature.HideGrassConfig;
+import dev.skypocket.config.feature.HideLandedArrowsConfig;
+import dev.skypocket.config.feature.HideOtherPlayersPresentsConfig;
+import dev.skypocket.config.feature.HidePlayersConfig;
+import dev.skypocket.config.feature.HidePlayersNearNpcsConfig;
+import dev.skypocket.config.feature.HideSpawnPointPlayersConfig;
+import dev.skypocket.config.feature.HideStuckArrowsConfig;
+import dev.skypocket.config.feature.HitboxConfig;
+import dev.skypocket.config.feature.ItemGlowConfig;
+import dev.skypocket.config.feature.ItemModelConfig;
+import dev.skypocket.config.feature.ItemPickupLogConfig;
+import dev.skypocket.config.feature.LegendarySeaCreatureWarningConfig;
+import dev.skypocket.config.feature.MentionAlertConfig;
+import dev.skypocket.config.feature.MiningAbilityReminderConfig;
+import dev.skypocket.config.feature.MiningBreakPredictConfig;
+import dev.skypocket.config.feature.NoHurtCameraConfig;
+import dev.skypocket.config.feature.PlayerGlowConfig;
+import dev.skypocket.config.feature.PostProcessConfig;
+import dev.skypocket.config.feature.ScrollableTooltipsConfig;
+import dev.skypocket.config.feature.SkillDisplayConfig;
+import dev.skypocket.config.feature.SlayerNametagConfig;
+import dev.skypocket.config.feature.StatsDisplayConfig;
+import dev.skypocket.config.feature.ThirdPersonConfig;
+import dev.skypocket.config.feature.ThunderBottleConfig;
+import dev.skypocket.config.feature.WolfSlayerHelperConfig;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Plain data class serialized to JSON via Gson.
@@ -68,8 +107,8 @@ public class ModConfig {
      * <p>Replaced a flat {@code hideLandedArrows} boolean; the existing file is updated by
      * tools/migrate-config.ps1 rather than by a shipped migration step.
      */
-    public dev.skypocket.feature.config.HideLandedArrowsConfig hideLandedArrowsBlock =
-            new dev.skypocket.feature.config.HideLandedArrowsConfig();
+    public HideLandedArrowsConfig hideLandedArrowsBlock =
+            new HideLandedArrowsConfig();
     /**
      * The {@code hide_stuck_arrows} feature's own state.
      *
@@ -80,8 +119,8 @@ public class ModConfig {
      * the mod has no released users yet, so an existing file is updated by a one-off script on the
      * developer's own instances instead of by code that would have to ship forever.
      */
-    public dev.skypocket.feature.config.HideStuckArrowsConfig hideStuckArrowsBlock =
-            new dev.skypocket.feature.config.HideStuckArrowsConfig();
+    public HideStuckArrowsConfig hideStuckArrowsBlock =
+            new HideStuckArrowsConfig();
 
     // ---- Hide grass ----
     /**
@@ -90,8 +129,8 @@ public class ModConfig {
      * <p>Nested rather than another flat boolean, for the reason given on the arrows blocks above:
      * the feature owns its fields, and Gson writes it as one object.
      */
-    public dev.skypocket.feature.config.HideGrassConfig hideGrassBlock =
-            new dev.skypocket.feature.config.HideGrassConfig();
+    public HideGrassConfig hideGrassBlock =
+            new HideGrassConfig();
 
     // ---- Fishing hotspot overlay ----
     /** Hotspot drawing style: bottomless cylinder, filled circle or hollow circle. */
@@ -169,7 +208,7 @@ public class ModConfig {
     /** Header colour ("Commissions:"), then the pending -> done gradient of the task lines. */
     /** HUD position/scale (draggable in the HUD position editor). */
 
-    // ---- Post-processing (the module that owns every full-screen pass; see ModuleDefinitions) ----
+    // ---- Post-processing (the module that owns every full-screen pass; see FeatureCatalog) ----
     /**
      * Master switch of the post-processing module. The four effects keep their own flags (they are the
      * module's group switches), so this only says "the whole stack is off" - and it is on by default so
@@ -318,8 +357,6 @@ public class ModConfig {
     public int clickGuiAnimDuration = 200;
     /** Easing curve id for the open/close animation (see dev.skypocket.util.Easing). */
     public String clickGuiEasing = "ease";
-    /** Draw text shadows in the Click GUI (off by default: it doubles text geometry). */
-    public boolean clickGuiTextShadow = false;
     /** Draw HUD text with the SkyPocket atlas font instead of the vanilla font. */
     public boolean hudSkyPocketFont = false;
 
@@ -466,82 +503,79 @@ public class ModConfig {
         clickGuiBackgroundAlpha = ColorUtil.clamp(clickGuiBackgroundAlpha, 0, 255);
         clickGuiAnimDuration = ColorUtil.clamp(clickGuiAnimDuration, 0, 2000);
 
-        // Each feature's block clamps and repairs its own fields. This method stays the single entry
-        // point so callers do not have to know which blocks exist, and a new block only has to be
-        // added here.
-        blockOutlineBlock.sanitize();
-        clockBlock.sanitize();
-        commissionsBlock.sanitize();
-        crosshairBlock.sanitize();
-        dayCountBlock.sanitize();
-        drillFuelBarBlock.sanitize();
-        slayerNametagBlock.sanitize();
-        wolfSlayerHelperBlock.sanitize();
-        fishingHotspotOverlayBlock.sanitize();
-        fpsTpsPingBlock.sanitize();
-        itemModelBlock.sanitize();
-        heldItemNameBlock.sanitize();
-        hideGrassBlock.sanitize();
-        hidePlayersBlock.sanitize();
-        hidePlayersNearNpcsBlock.sanitize();
-        hideSpawnPointPlayersBlock.sanitize();
-        hitboxBlock.sanitize();
-        itemPickupLogBlock.sanitize();
-        legendarySeaCreatureWarningBlock.sanitize();
-        mentionAlertBlock.sanitize();
-        miningAbilityReminderBlock.sanitize();
-        miningBreakPredictBlock.sanitize();
-        postProcessBlock.sanitize();
-        scrollableTooltipsBlock.sanitize();
-        skillDisplayBlock.sanitize();
-        statsDisplayBlock.sanitize();
-        thunderBottleBlock.sanitize();
+        // Every nested block that repairs its own fields implements ConfigSection. Walking the
+        // public fields here keeps sanitize() the single entry point without a hand-maintained list
+        // that can silently miss a newly added block.
+        for (ConfigSection section : configSections()) {
+            section.sanitize();
+        }
+        if (miningTimingVersion < 4) {
+            // v0 fitted the arrival delay and the scale together (collinear for a single block type);
+            // v1 subtracted only half the round trip when learning, which inflated the scale; v2 used
+            // wrong Mithril strengths. Start the fitted timing data clean so it re-fits from real
+            // breaks.
+            miningTimingVersion = 4;
+            if (miningBreakPredictBlock.miningCategoryScale != null) {
+                miningBreakPredictBlock.miningCategoryScale.clear();
+            }
+        }
     }
 
-    // ---- Per-feature config blocks (Phase 3) ----
-    //
-    // Each feature owns its own state object; Gson writes them as nested objects under the
-    // field name. FeatureModule.config() returns the instance so the framework can find it.
-    public dev.skypocket.feature.config.AutoSprintConfig autoSprintBlock = new dev.skypocket.feature.config.AutoSprintConfig();
-    public dev.skypocket.feature.config.NoHurtCameraConfig noHurtCameraBlock = new dev.skypocket.feature.config.NoHurtCameraConfig();
+    /** Nested blocks discovered from the public fields, in declaration order. */
+    private List<ConfigSection> configSections() {
+        List<ConfigSection> sections = new ArrayList<>();
+        for (Field field : ModConfig.class.getFields()) {
+            if (!ConfigSection.class.isAssignableFrom(field.getType())) {
+                continue;
+            }
+            try {
+                sections.add((ConfigSection) field.get(this));
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("cannot access config section " + field.getName(), e);
+            }
+        }
+        return sections;
+    }
 
-    // ---- Per-feature config blocks (Phase 3) ----
+    // ---- Per-feature config blocks ----
     //
-    // Each feature owns its own state object; Gson writes them as nested objects under the
-    // field name. FeatureModule.config() returns the instance so the framework can find it.
-    public dev.skypocket.feature.config.BlockOutlineConfig blockOutlineBlock = new dev.skypocket.feature.config.BlockOutlineConfig();
-    public dev.skypocket.feature.config.ChatCompactConfig chatCompactBlock = new dev.skypocket.feature.config.ChatCompactConfig();
-    public dev.skypocket.feature.config.ClockConfig clockBlock = new dev.skypocket.feature.config.ClockConfig();
-    public dev.skypocket.feature.config.CommissionsConfig commissionsBlock = new dev.skypocket.feature.config.CommissionsConfig();
-    public dev.skypocket.feature.config.CrosshairConfig crosshairBlock = new dev.skypocket.feature.config.CrosshairConfig();
-    public dev.skypocket.feature.config.DamageSplashCompactConfig damageSplashCompactBlock = new dev.skypocket.feature.config.DamageSplashCompactConfig();
-    public dev.skypocket.feature.config.DayCountConfig dayCountBlock = new dev.skypocket.feature.config.DayCountConfig();
-    public dev.skypocket.feature.config.DragonGlowConfig dragonGlowBlock = new dev.skypocket.feature.config.DragonGlowConfig();
-    public dev.skypocket.feature.config.DrillFuelBarConfig drillFuelBarBlock = new dev.skypocket.feature.config.DrillFuelBarConfig();
-    public dev.skypocket.feature.config.SlayerNametagConfig slayerNametagBlock = new dev.skypocket.feature.config.SlayerNametagConfig();
-    public dev.skypocket.feature.config.WolfSlayerHelperConfig wolfSlayerHelperBlock = new dev.skypocket.feature.config.WolfSlayerHelperConfig();
-    public dev.skypocket.feature.config.FishingHotspotOverlayConfig fishingHotspotOverlayBlock = new dev.skypocket.feature.config.FishingHotspotOverlayConfig();
-    public dev.skypocket.feature.config.FpsTpsPingConfig fpsTpsPingBlock = new dev.skypocket.feature.config.FpsTpsPingConfig();
-    public dev.skypocket.feature.config.ItemModelConfig itemModelBlock = new dev.skypocket.feature.config.ItemModelConfig();
-    public dev.skypocket.feature.config.HeldItemNameConfig heldItemNameBlock = new dev.skypocket.feature.config.HeldItemNameConfig();
-    public dev.skypocket.feature.config.HideOtherPlayersPresentsConfig hideOtherPlayersPresentsBlock = new dev.skypocket.feature.config.HideOtherPlayersPresentsConfig();
-    public dev.skypocket.feature.config.HidePlayersConfig hidePlayersBlock = new dev.skypocket.feature.config.HidePlayersConfig();
-    public dev.skypocket.feature.config.HidePlayersNearNpcsConfig hidePlayersNearNpcsBlock = new dev.skypocket.feature.config.HidePlayersNearNpcsConfig();
-    public dev.skypocket.feature.config.HideSpawnPointPlayersConfig hideSpawnPointPlayersBlock = new dev.skypocket.feature.config.HideSpawnPointPlayersConfig();
-    public dev.skypocket.feature.config.HitboxConfig hitboxBlock = new dev.skypocket.feature.config.HitboxConfig();
-    public dev.skypocket.feature.config.ItemGlowConfig itemGlowBlock = new dev.skypocket.feature.config.ItemGlowConfig();
-    public dev.skypocket.feature.config.ItemPickupLogConfig itemPickupLogBlock = new dev.skypocket.feature.config.ItemPickupLogConfig();
-    public dev.skypocket.feature.config.LegendarySeaCreatureWarningConfig legendarySeaCreatureWarningBlock = new dev.skypocket.feature.config.LegendarySeaCreatureWarningConfig();
-    public dev.skypocket.feature.config.MentionAlertConfig mentionAlertBlock = new dev.skypocket.feature.config.MentionAlertConfig();
-    public dev.skypocket.feature.config.MiningAbilityReminderConfig miningAbilityReminderBlock = new dev.skypocket.feature.config.MiningAbilityReminderConfig();
-    public dev.skypocket.feature.config.MiningBreakPredictConfig miningBreakPredictBlock = new dev.skypocket.feature.config.MiningBreakPredictConfig();
-    public dev.skypocket.feature.config.PlayerGlowConfig playerGlowBlock = new dev.skypocket.feature.config.PlayerGlowConfig();
-    public dev.skypocket.feature.config.PostProcessConfig postProcessBlock = new dev.skypocket.feature.config.PostProcessConfig();
-    public dev.skypocket.feature.config.ScrollableTooltipsConfig scrollableTooltipsBlock = new dev.skypocket.feature.config.ScrollableTooltipsConfig();
-    public dev.skypocket.feature.config.SkillDisplayConfig skillDisplayBlock = new dev.skypocket.feature.config.SkillDisplayConfig();
-    public dev.skypocket.feature.config.StatsDisplayConfig statsDisplayBlock = new dev.skypocket.feature.config.StatsDisplayConfig();
-    public dev.skypocket.feature.config.ThirdPersonConfig thirdPersonBlock = new dev.skypocket.feature.config.ThirdPersonConfig();
-    public dev.skypocket.feature.config.ThunderBottleConfig thunderBottleBlock = new dev.skypocket.feature.config.ThunderBottleConfig();
+    // Each feature owns its own state object; Gson writes them as nested objects under the field
+    // name. Blocks that clamp their fields implement ConfigSection and are found by sanitize().
+    public AutoSprintConfig autoSprintBlock = new AutoSprintConfig();
+    public NoHurtCameraConfig noHurtCameraBlock = new NoHurtCameraConfig();
+
+    // ---- Per-feature config blocks ----
+    public BlockOutlineConfig blockOutlineBlock = new BlockOutlineConfig();
+    public ChatCompactConfig chatCompactBlock = new ChatCompactConfig();
+    public ClockConfig clockBlock = new ClockConfig();
+    public CommissionsConfig commissionsBlock = new CommissionsConfig();
+    public CrosshairConfig crosshairBlock = new CrosshairConfig();
+    public DamageSplashCompactConfig damageSplashCompactBlock = new DamageSplashCompactConfig();
+    public DayCountConfig dayCountBlock = new DayCountConfig();
+    public DragonGlowConfig dragonGlowBlock = new DragonGlowConfig();
+    public DrillFuelBarConfig drillFuelBarBlock = new DrillFuelBarConfig();
+    public SlayerNametagConfig slayerNametagBlock = new SlayerNametagConfig();
+    public WolfSlayerHelperConfig wolfSlayerHelperBlock = new WolfSlayerHelperConfig();
+    public FishingHotspotOverlayConfig fishingHotspotOverlayBlock = new FishingHotspotOverlayConfig();
+    public FpsTpsPingConfig fpsTpsPingBlock = new FpsTpsPingConfig();
+    public ItemModelConfig itemModelBlock = new ItemModelConfig();
+    public HeldItemNameConfig heldItemNameBlock = new HeldItemNameConfig();
+    public HideOtherPlayersPresentsConfig hideOtherPlayersPresentsBlock = new HideOtherPlayersPresentsConfig();
+    public HidePlayersConfig hidePlayersBlock = new HidePlayersConfig();
+    public HidePlayersNearNpcsConfig hidePlayersNearNpcsBlock = new HidePlayersNearNpcsConfig();
+    public HideSpawnPointPlayersConfig hideSpawnPointPlayersBlock = new HideSpawnPointPlayersConfig();
+    public HitboxConfig hitboxBlock = new HitboxConfig();
+    public ItemGlowConfig itemGlowBlock = new ItemGlowConfig();
+    public ItemPickupLogConfig itemPickupLogBlock = new ItemPickupLogConfig();
+    public LegendarySeaCreatureWarningConfig legendarySeaCreatureWarningBlock = new LegendarySeaCreatureWarningConfig();
+    public MentionAlertConfig mentionAlertBlock = new MentionAlertConfig();
+    public MiningAbilityReminderConfig miningAbilityReminderBlock = new MiningAbilityReminderConfig();
+    public MiningBreakPredictConfig miningBreakPredictBlock = new MiningBreakPredictConfig();
+    public PlayerGlowConfig playerGlowBlock = new PlayerGlowConfig();
+    public PostProcessConfig postProcessBlock = new PostProcessConfig();
+    public ScrollableTooltipsConfig scrollableTooltipsBlock = new ScrollableTooltipsConfig();
+    public SkillDisplayConfig skillDisplayBlock = new SkillDisplayConfig();
+    public StatsDisplayConfig statsDisplayBlock = new StatsDisplayConfig();
+    public ThirdPersonConfig thirdPersonBlock = new ThirdPersonConfig();
+    public ThunderBottleConfig thunderBottleBlock = new ThunderBottleConfig();
 }
-
-

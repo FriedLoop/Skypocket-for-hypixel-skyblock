@@ -4,9 +4,17 @@ import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.language.jvm.tasks.ProcessResources
 
+/** Windows PowerShell 5.1 locally; PowerShell 7 (pwsh) on Linux/macOS CI runners. */
+val guardShell: List<String> =
+    if (System.getProperty("os.name").lowercase().contains("win")) {
+        listOf("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File")
+    } else {
+        listOf("pwsh", "-NoProfile", "-File")
+    }
+
 plugins {
     // Version of loom is pinned here because every version subproject shares this script.
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT"
+    id("net.fabricmc.fabric-loom")
     id("dev.deftu.gradle.tools.bloom")
 }
 
@@ -262,14 +270,9 @@ configure<org.gradle.api.tasks.SourceSetContainer> {
         // compiled bytecode. Removed here so the next reader is not told about a check that does
         // not exist.
         java.setSrcDirs(listOf(File(preprocessedDir, "test/java")))
-        // Only tests that touch no Minecraft state are compiled. The action-bar rewrite qualifies:
-        // LegacyTextIndex and ActionBarSegment are plain string arithmetic, and that is exactly the
-        // part whose bugs are invisible on screen (an off-by-two deletes digits from the middle of a
-        // number, which reads like a server-side format change rather than like our bug).
-        java.include("dev/skypocket/ui/*Test.java", "dev/skypocket/ui/**/*Test.java",
-                "dev/skypocket/gui/*Test.java",
-                "dev/skypocket/chat/*Test.java", "dev/skypocket/skyblock/*Test.java",
-                "dev/skypocket/render/*Test.java")
+        // Compile every test under src/test/java. A package allow-list silently skipped tests added
+        // under any package it did not name (config/feature/hud/net/util...), which made a green
+        // build indistinguishable from tests that never ran.
         resources.setSrcDirs(listOf("src/test/resources"))
     }
 }
@@ -315,7 +318,7 @@ tasks.register<Exec>("checkKernelPurity") {
     onlyIf { script.exists() }
     // Runs against compiled classes, so it has to follow compilation.
     mustRunAfter(tasks.named("classes"))
-    commandLine("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.absolutePath)
+    commandLine(guardShell + script.absolutePath)
     isIgnoreExitValue = false
 }
 
@@ -324,7 +327,7 @@ tasks.register<Exec>("checkDocs") {
     description = "Verifies docs/ still matches the package layout and dependency direction."
     val script = rootProject.file("tools/check-docs.ps1")
     onlyIf { script.exists() }
-    commandLine("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.absolutePath)
+    commandLine(guardShell + script.absolutePath)
     isIgnoreExitValue = false
 }
 
@@ -333,11 +336,20 @@ tasks.register<Exec>("checkIconAtlas") {
     description = "Fails if the icon atlas PNGs do not match the dimensions AtlasSize.java assumes."
     val script = rootProject.file("tools/check-icon-atlas.ps1")
     onlyIf { script.exists() }
-    commandLine("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.absolutePath)
+    commandLine(guardShell + script.absolutePath)
     isIgnoreExitValue = false
 }
 
-tasks.named("check") { dependsOn("checkDocs", "checkKernelPurity", "checkIconAtlas") }
+tasks.register<Exec>("checkPackageDeps") {
+    group = "verification"
+    description = "Fails if a top-level package dependency leaves the documented matrix."
+    val script = rootProject.file("tools/check-package-deps.ps1")
+    onlyIf { script.exists() }
+    commandLine(guardShell + script.absolutePath)
+    isIgnoreExitValue = false
+}
+
+tasks.named("check") { dependsOn("checkDocs", "checkKernelPurity", "checkIconAtlas", "checkPackageDeps") }
 
 /**
  * Generates `mixin-targets.txt`: the list of `require = 0` injection targets this build actually

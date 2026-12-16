@@ -1,49 +1,11 @@
 package dev.skypocket;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.skypocket.chat.MentionAlert;
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.render.GuiCornerTextures;
+import dev.skypocket.render.gui.GuiCornerTextures;
 import dev.skypocket.gui.OneClickScreen;
-import dev.skypocket.sound.MentionSoundManager;
-import dev.skypocket.hud.ClockHudElement;
-import dev.skypocket.hud.CommissionHudElement;
-import dev.skypocket.hud.CrosshairHudElement;
-import dev.skypocket.hud.DrillFuelBarHudElement;
-import dev.skypocket.hud.DayCountHudElement;
-import dev.skypocket.hud.FpsTpsPingHudElement;
-import dev.skypocket.hud.HeldItemNameHudElement;
-import dev.skypocket.hud.ItemPickupLogHudElement;
-import dev.skypocket.hud.LegendarySeaCreatureWarningHudElement;
-import dev.skypocket.hud.MiningAbilityHudElement;
-import dev.skypocket.hud.MiningBreakHudElement;
-import dev.skypocket.hud.SkillDisplayHudElement;
-import dev.skypocket.hud.StatTextHudElement;
-import dev.skypocket.hud.StatsBarHudElement;
-import dev.skypocket.hud.ThunderBottleHudElement;
-import dev.skypocket.skyblock.MiningAbilityTracker;
-import dev.skypocket.skyblock.MiningSpeedBoostTracker;
-import dev.skypocket.skyblock.PlayerStatsTracker;
-import dev.skypocket.skyblock.ItemPickupTracker;
-import dev.skypocket.skyblock.SkillDisplayTracker;
-import dev.skypocket.skyblock.SlayerNametagTracker;
-import dev.skypocket.skyblock.WolfSlayerHelper;
-import dev.skypocket.skyblock.SkyBlockNpcTracker;
-import dev.skypocket.skyblock.ThunderBottleTracker;
-import dev.skypocket.net.PingMonitor;
-import dev.skypocket.render.BlockOutlineRenderer;
-import dev.skypocket.render.SlayerNametagRenderer;
-import dev.skypocket.render.WolfSlayerMarkerRenderer;
-import dev.skypocket.render.ClickGuiFonts;
-import dev.skypocket.render.LivePostChain;
-import dev.skypocket.render.HitboxRenderer;
-import dev.skypocket.render.HotspotOverlayRenderer;
-import dev.skypocket.render.DamageSplashRenderer;
-import dev.skypocket.render.MiningBreakRenderer;
-import dev.skypocket.render.StatsBarTexture;
-import dev.skypocket.render.SwingSpeedAnimator;
-import dev.skypocket.skyblock.DamageSplashCompactor;
-import dev.skypocket.skyblock.DrillFuelTracker;
+import dev.skypocket.skyblock.TabListText;
+import dev.skypocket.render.font.ClickGuiFonts;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -92,8 +54,8 @@ public final class SkyPocketMod implements ClientModInitializer {
         ConfigManager.load();
         // Pick up the stored theme before anything is drawn. The defaults are written to disk once, so
         // from then on the palette lives in config/skypocket/themes/*.json and can be edited by hand.
-        dev.skypocket.gui.widget.ThemeStore.seedDefaults();
-        dev.skypocket.gui.widget.ThemeStore.apply(ConfigManager.get().clickGuiTheme);
+        dev.skypocket.gui.theme.ThemeStore.seedDefaults();
+        dev.skypocket.gui.theme.ThemeStore.apply(ConfigManager.get().clickGuiTheme);
         // The UI kernel measures text without knowing which font service is in use; the host installs
         // one at startup. Widgets that draw their own text - a text field's caret, a label offset -
         // would otherwise have to import the render package, which inverts the layering.
@@ -111,10 +73,10 @@ public final class SkyPocketMod implements ClientModInitializer {
         // of the click that placed it.
         dev.skypocket.ui.UiPlatform.install(
                 (text, maxWidth) -> new dev.skypocket.ui.Size(
-                        dev.skypocket.render.ClickGuiFonts.widthWeighted(
+                        dev.skypocket.render.font.ClickGuiFonts.widthWeighted(
                                 dev.skypocket.i18n.Localization.auto(text),
-                                dev.skypocket.render.FontLab.Weight.MEDIUM),
-                        dev.skypocket.render.ClickGuiFonts.lineHeight()),
+                                dev.skypocket.render.font.FontLab.Weight.MEDIUM),
+                        dev.skypocket.render.font.ClickGuiFonts.lineHeight()),
                 () -> net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(),
                 new dev.skypocket.ui.Clipboard() {
                     @Override
@@ -137,46 +99,18 @@ public final class SkyPocketMod implements ClientModInitializer {
         // per-frame HUD path - i.e. long before anyone opens the panel. Registering late would leave
         // those two without their spec for the whole first session, including the resize that the
         // sync exists to survive.
-        dev.skypocket.gui.ModuleRegistry.init();
-        CrosshairHudElement.register();
-        HeldItemNameHudElement.register();
-        ClockHudElement.register();
-        DayCountHudElement.register();
-        FpsTpsPingHudElement.register();
-        StatTextHudElement.register();
-        StatsBarHudElement.register();
-        SkillDisplayHudElement.register();
-        BlockOutlineRenderer.init();
-        HitboxRenderer.init();
-        HotspotOverlayRenderer.init();
-        MiningBreakRenderer.init();
-        DamageSplashRenderer.init();
-        MiningAbilityHudElement.register();
-        MiningBreakHudElement.register();
-        DrillFuelBarHudElement.register();
-        ThunderBottleHudElement.register();
-        ItemPickupLogHudElement.register();
-        CommissionHudElement.register();
-        LegendarySeaCreatureWarningHudElement.register();
-        // The live post chains (colour grade, bloom) hold objects the device rebuilds on a resource
-        // reload, so they have to be dropped then - see LivePostChain.
-        LivePostChain.installReloadHook();
-        MiningAbilityTracker.init();
-        MiningSpeedBoostTracker.init();
-        PlayerStatsTracker.init();
+        dev.skypocket.feature.FeatureCatalog.registerAll();
+        dev.skypocket.feature.FeatureRuntime.start(dev.skypocket.feature.FeatureCatalog.modules());
         // Rewrites the action bar before it is drawn, removing only the fields the HUD draws itself.
         // A MODIFY event rather than a draw-time skip: the bar carries fields this module does not
         // replace (Soulflow armour, bow tiers, secrets), so whole-line hiding lost information.
         dev.skypocket.skyblock.ActionBarFieldHider.init();
-        DrillFuelTracker.init();
-        ThunderBottleTracker.init();
-        SkillDisplayTracker.init();
-        MentionSoundManager.init();
-        MentionAlert.init();
+        TabListText.init();
         // After every tracker above has registered, so the first reset covers all of them. The hook
         // also covers a proxy's /server transfer, where the client swaps network handlers without
         // disconnecting - see ClientSession.
         dev.skypocket.net.ClientSession.init();
+        dev.skypocket.gui.HudEditorLauncher.install(dev.skypocket.hud.editor.HudPositionEditorScreen::new);
         // Arms the one-per-launch ClickGUI loading animation; later joins stay silent.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
                 (handler, sender, client) -> dev.skypocket.gui.ClickGuiStartup.onWorldJoin());
@@ -184,30 +118,11 @@ public final class SkyPocketMod implements ClientModInitializer {
         dev.skypocket.gui.ScrollbarIcons.install();
         registerCommands();
         registerClickGuiKey();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> StatsBarTexture.ensureRegistered());
-        ClientTickEvents.END_CLIENT_TICK.register(client -> SwingSpeedAnimator.tick());
-        ClientTickEvents.END_CLIENT_TICK.register(client -> DamageSplashCompactor.tick());
-        ClientTickEvents.END_CLIENT_TICK.register(PingMonitor::onClientTick);
         // Pre-build Click GUI fonts in the background so opening the GUI never stalls.
         ClientTickEvents.END_CLIENT_TICK.register(client -> ClickGuiFonts.tick());
         // Before GuiCornerTextures.tick: queues any changed radius range so this tick bakes it.
         ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.gui.ClickGuiPrewarm.tickWhileOpen());
         ClientTickEvents.END_CLIENT_TICK.register(client -> GuiCornerTextures.tick());
-        ClientTickEvents.END_CLIENT_TICK.register(SkyBlockNpcTracker::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(ThunderBottleTracker::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(ItemPickupTracker::tick);
-        // Publishes the hide-grass flag to the chunk-compile workers and rebuilds the meshes once
-        // when it changes; without the rebuild the toggle would not take effect until each section
-        // happened to be recompiled for another reason.
-        ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.render.GrassHider.tick());
-        // Scans the level's armour stands once per tick to find the boss nametags. A tick rather
-        // than a packet handler: a stand's custom name can arrive a tick or two after the entity, and
-        // a one-shot check at spawn time is how a boss ends up permanently unrecognised.
-        ClientTickEvents.END_CLIENT_TICK.register(client -> SlayerNametagTracker.scan());
-        // Finds the Sven T5 summons and which of them the boss is riding; the marker renderer reads it.
-        ClientTickEvents.END_CLIENT_TICK.register(client -> WolfSlayerHelper.scan());
-        SlayerNametagRenderer.init();
-        WolfSlayerMarkerRenderer.init();
         // Most injections are require = 0 so a renamed target disables one feature instead of
         // stopping the game; this turns that silence into a startup log line.
         dev.skypocket.diagnostics.MixinTargetCheck.report();

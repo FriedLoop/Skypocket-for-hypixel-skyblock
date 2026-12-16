@@ -1,9 +1,14 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.HeldItemNameConfig;
+import dev.skypocket.config.feature.HeldItemNameConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HeldItemNameHudElement;
@@ -30,10 +35,6 @@ public final class HeldItemNameFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().heldItemNameBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -49,16 +50,16 @@ public final class HeldItemNameFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("位置与大小", "调整手持物品名的缩放与屏幕偏移"),
-                new Setting.SliderSetting("缩放", 0.25, 4.0,
+                new Header("位置与大小", "调整手持物品名的缩放与屏幕偏移"),
+                new SliderSetting("缩放", 0.25, 4.0,
                         () -> cfg.heldItemNameBlock.heldItemNameScale,
                         v -> cfg.heldItemNameBlock.heldItemNameScale = (float) v, "%.2f", ModConfig.SCALE_GRID),
                 // Offsets rather than a position: this element is drawn by vanilla above the hotbar
                 // and has to keep following it, so what is stored is a delta from that baseline.
-                new Setting.SliderSetting("水平偏移", -400, 400,
+                new SliderSetting("水平偏移", -400, 400,
                         () -> cfg.heldItemNameBlock.heldItemNameOffsetX,
                         v -> cfg.heldItemNameBlock.heldItemNameOffsetX = (int) Math.round(v), "%.0f", 1),
-                new Setting.SliderSetting("垂直偏移", -400, 400,
+                new SliderSetting("垂直偏移", -400, 400,
                         () -> cfg.heldItemNameBlock.heldItemNameOffsetY,
                         v -> cfg.heldItemNameBlock.heldItemNameOffsetY = (int) Math.round(v), "%.0f", 1));
     }
@@ -84,6 +85,7 @@ public final class HeldItemNameFeature implements FeatureModule {
                 .label("手持物品名")
                 .moduleId(id())
                 .target("HELD_ITEM_NAME")
+                .excludeFromPositionSync()
                 .lines(() -> List.of(HeldItemNameHudElement.previewName(
                         Minecraft.getInstance(), Localization.tr("物品名"))))
                 // The stored value is an offset, but the editor works in screen coordinates: report
@@ -119,5 +121,10 @@ public final class HeldItemNameFeature implements FeatureModule {
     /** The config block the spec accessors receive. */
     private static HeldItemNameConfig cfg(Object ignored) {
         return ConfigManager.get().heldItemNameBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(HeldItemNameHudElement::register);
     }
 }

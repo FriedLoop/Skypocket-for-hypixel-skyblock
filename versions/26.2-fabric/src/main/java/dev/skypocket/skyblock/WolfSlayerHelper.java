@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.chat.ChatText;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
@@ -83,7 +84,7 @@ import java.util.regex.Pattern;
  * walked away - the summons stayed visible at range and hid again on approach. Once a boss is known, its
  * boxes are taken from it; the player's position only ever matters for the initial discovery.
  */
-public final class WolfSlayerHelper {
+public final class WolfSlayerHelper implements ClientSession.SessionScoped {
 
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("wolfHelper");
@@ -237,8 +238,18 @@ public final class WolfSlayerHelper {
 
     /** The summons found this scan, rebuilt by {@link #rebuildSummons()}. */
     private static final List<Entity> summons = new ArrayList<>(8);
+    private static final WolfSlayerHelper INSTANCE = new WolfSlayerHelper();
 
     private WolfSlayerHelper() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        reset();
     }
 
     /** Scans once per client tick. */

@@ -3,7 +3,6 @@ package dev.skypocket.ui.mc.host;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.host.Layer;
 import dev.skypocket.ui.input.KeyEvent;
-import dev.skypocket.ui.input.Modifiers;
 import dev.skypocket.ui.input.PreeditEvent;
 import dev.skypocket.ui.mc.InputBridge;
 import dev.skypocket.ui.mc.McUiPainter;
@@ -12,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -125,7 +123,7 @@ public abstract class UiHost extends Screen {
      * {@code setEffectiveScale}.
      */
     protected final void scaled(GuiGraphicsExtractor graphics, float scale, Runnable body) {
-        dev.skypocket.render.ClickGuiMetrics.withScale(scale, body);
+        dev.skypocket.render.gui.ClickGuiMetrics.withScale(scale, body);
     }
 
     /** Paints one layer through a pose translated to {@code origin} and scaled by {@code scale}. */
@@ -157,12 +155,13 @@ public abstract class UiHost extends Screen {
         int mods = InputBridge.modifiersOf(event.hasShiftDown(), event.hasControlDown(),
                 event.hasAltDown());
         List<Layer> stack = layers();
+        int button = InputBridge.buttonOf(event);
         for (int i = stack.size() - 1; i >= 0; i--) {
             Layer layer = stack.get(i);
             if (!accepts(layer, x, y)) {
                 continue;
             }
-            if (layer.pointerDown(toLocalX(layer, x), toLocalY(layer, y), 0, mods)) {
+            if (layer.pointerDown(toLocalX(layer, x), toLocalY(layer, y), button, mods)) {
                 focusOnly(layer);
                 return true;
             }
@@ -210,10 +209,11 @@ public abstract class UiHost extends Screen {
                 event.hasAltDown());
         // Capture wins over position: the release belongs to the layer that took the press.
         List<Layer> stack = layers();
+        int button = InputBridge.buttonOf(event);
         for (int i = stack.size() - 1; i >= 0; i--) {
             Layer layer = stack.get(i);
             if (layer.isOpen() && layer.hasPointerCapture()) {
-                layer.pointerUp(toLocalX(layer, x), toLocalY(layer, y), 0, mods);
+                layer.pointerUp(toLocalX(layer, x), toLocalY(layer, y), button, mods);
                 return true;
             }
         }
@@ -222,7 +222,7 @@ public abstract class UiHost extends Screen {
             if (!accepts(layer, x, y)) {
                 continue;
             }
-            if (layer.pointerUp(toLocalX(layer, x), toLocalY(layer, y), 0, mods)) {
+            if (layer.pointerUp(toLocalX(layer, x), toLocalY(layer, y), button, mods)) {
                 return true;
             }
         }

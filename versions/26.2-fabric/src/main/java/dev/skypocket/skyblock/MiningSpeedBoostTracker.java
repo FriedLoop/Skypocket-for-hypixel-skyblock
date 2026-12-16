@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.SkyBlockDetector;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
@@ -11,7 +12,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
  * This runs independently of {@code miningAbilityReminderEnabled}: the break predictor needs
  * the window even when the reminder HUD is switched off.
  */
-public final class MiningSpeedBoostTracker {
+public final class MiningSpeedBoostTracker implements ClientSession.SessionScoped {
     private static final String USED = "You used your Mining Speed Boost Pickaxe Ability!";
     private static final String EXPIRED = "Your Mining Speed Boost has expired!";
     /** GAME and CHAT can both deliver the same line; do not restart the window twice. */
@@ -19,14 +20,22 @@ public final class MiningSpeedBoostTracker {
 
     private static String lastText;
     private static long lastSeenMs;
+    private static final MiningSpeedBoostTracker INSTANCE = new MiningSpeedBoostTracker();
 
     private MiningSpeedBoostTracker() {
     }
 
     public static void init() {
+        ClientSession.register(INSTANCE);
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> onChat(message.getString()));
         ClientReceiveMessageEvents.CHAT.register((message, playerChatMessage, sender, params, timestamp) ->
                 onChat(message.getString()));
+    }
+
+    @Override
+    public void resetSession() {
+        lastText = null;
+        lastSeenMs = 0;
     }
 
     private static void onChat(String text) {

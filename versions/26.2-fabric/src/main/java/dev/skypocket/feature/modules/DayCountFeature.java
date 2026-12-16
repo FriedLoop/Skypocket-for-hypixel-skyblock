@@ -1,9 +1,14 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.DayCountConfig;
+import dev.skypocket.config.feature.DayCountConfig;
 import dev.skypocket.hud.HudSpec;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
@@ -33,10 +38,6 @@ public final class DayCountFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().dayCountBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -52,8 +53,8 @@ public final class DayCountFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "调整世界天数文字大小"),
-                new Setting.SliderSetting("大小", 0.25, 6.0,
+                new Header("显示", "调整世界天数文字大小"),
+                new SliderSetting("大小", 0.25, 6.0,
                         () -> cfg.dayCountBlock.dayCountScale, v -> cfg.dayCountBlock.dayCountScale = (float) v,
                         "%.2f", ModConfig.SCALE_GRID));
     }
@@ -77,5 +78,10 @@ public final class DayCountFeature implements FeatureModule {
     /** The config object the spec accessors receive. */
     private static DayCountConfig cfg(Object ignored) {
         return ConfigManager.get().dayCountBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(DayCountHudElement::register);
     }
 }

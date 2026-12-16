@@ -1,8 +1,9 @@
 package dev.skypocket.hud;
 
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
 import java.util.List;
 import java.util.Objects;
-import java.util.function.DoubleConsumer;
 import java.util.function.ObjDoubleConsumer;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Supplier;
@@ -67,8 +68,12 @@ public final class HudSpec {
     private final Visibility visibility;
     private final String moduleId;
     private final String targetName;
+    private final boolean synced;
     private final Bounds bounds;
     private final Resizable resizable;
+    private final ToIntFunction<Object> lineHeight;
+    private final ToIntFunction<Object> previewColor;
+    private final Preview preview;
 
     private HudSpec(Builder builder) {
         this.label = builder.label;
@@ -84,8 +89,12 @@ public final class HudSpec {
         this.visibility = builder.visibility;
         this.moduleId = builder.moduleId;
         this.targetName = builder.targetName;
+        this.synced = builder.synced;
         this.bounds = builder.bounds;
         this.resizable = builder.resizable;
+        this.lineHeight = builder.lineHeight;
+        this.previewColor = builder.previewColor;
+        this.preview = builder.preview;
     }
 
     /**
@@ -182,6 +191,11 @@ public final class HudSpec {
         return targetName;
     }
 
+    /** Whether {@code HudPositionSync} rescales this element when the window changes. */
+    public boolean synced() {
+        return synced;
+    }
+
     /** The element's current text lines, used to measure its bounding box while dragging. */
     public List<String> lines() {
         return lines.get();
@@ -246,6 +260,27 @@ public final class HudSpec {
         return resizable;
     }
 
+    /** Line height for the editor's preview, falling back to {@code fallback} when not overridden. */
+    public int lineHeight(Object config, int fallback) {
+        return lineHeight == null ? fallback : lineHeight.applyAsInt(config);
+    }
+
+    /** Colour used for a generic text preview; white when not overridden. */
+    public int previewColor(Object config) {
+        return previewColor == null ? 0xFFFFFFFF : previewColor.applyAsInt(config);
+    }
+
+    /** Custom preview painter, or {@code null} to let the editor draw the spec's lines as text. */
+    public Preview preview() {
+        return preview;
+    }
+
+    /** Paints an element's editor preview; the editor has already translated/scaled the pose. */
+    @FunctionalInterface
+    public interface Preview {
+        void draw(GuiGraphicsExtractor graphics, Object config);
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -270,8 +305,12 @@ public final class HudSpec {
         private Visibility visibility;
         private String moduleId;
         private String targetName;
+        private boolean synced = true;
         private Bounds bounds;
         private Resizable resizable;
+        private ToIntFunction<Object> lineHeight;
+        private ToIntFunction<Object> previewColor;
+        private Preview preview;
 
         private Builder() {
         }
@@ -349,6 +388,15 @@ public final class HudSpec {
             return this;
         }
 
+        /**
+         * Keeps this element out of {@code HudPositionSync}; use it for elements whose stored value
+         * is an offset from a vanilla anchor rather than a screen position.
+         */
+        public Builder excludeFromPositionSync() {
+            this.synced = false;
+            return this;
+        }
+
         /** Editor visibility; omit to always show a handle. */
         public Builder visibleWhen(Visibility value) {
             this.visibility = value;
@@ -374,6 +422,24 @@ public final class HudSpec {
          */
         public Builder resizable(Resizable value) {
             this.resizable = value;
+            return this;
+        }
+
+        /** Supplies a preview line height that depends on the element's own font metrics. */
+        public Builder lineHeight(ToIntFunction<Object> value) {
+            this.lineHeight = value;
+            return this;
+        }
+
+        /** Colour for the generic text preview. */
+        public Builder previewColor(ToIntFunction<Object> value) {
+            this.previewColor = value;
+            return this;
+        }
+
+        /** Custom preview painter, for elements that are not plain text lines. */
+        public Builder preview(Preview value) {
+            this.preview = value;
             return this;
         }
 

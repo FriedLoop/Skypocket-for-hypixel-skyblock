@@ -1,16 +1,21 @@
 package dev.skypocket.gui;
 
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.SkyPocketMod;
+import dev.skypocket.render.font.ClickGuiFonts;
+import dev.skypocket.render.font.FontLab;
+import dev.skypocket.render.gui.ClickGuiMetrics;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.gui.widget.ClickGuiStyle;
+import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.mc.McUiPainter;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import static dev.skypocket.gui.PanelGeometry.*;
-import static dev.skypocket.render.GuiPixels.fillDeviceToRow;
-import static dev.skypocket.render.GuiPixels.fillRoundedBottomToRow;
-import static dev.skypocket.render.GuiPixels.fillRoundedTopRect;
+import static dev.skypocket.render.gui.GuiPixels.fillDeviceToRow;
+import static dev.skypocket.render.gui.GuiPixels.fillRoundedBottomToRow;
+import static dev.skypocket.render.gui.GuiPixels.fillRoundedTopRect;
 
 /**
  * Draws the Click GUI shell: the translucent panel body, the two main tabs and the footer strip.
@@ -18,6 +23,13 @@ import static dev.skypocket.render.GuiPixels.fillRoundedTopRect;
  * {@link SettingsPage}.
  */
 public final class PanelRenderer {
+    private static final int LOGO_SIZE = 46;
+    private static final int LOGO_X = 24;
+    private static final int LOGO_Y = 16;
+    private static final int TITLE_LOGO_GAP = 12;
+    private static final float VERSION_SCALE = 0.82f;
+    private static final float TITLE_VERSION_GAP = 2f;
+    private static final long SPINNER_PERIOD_MS = 600L;
 
     private PanelRenderer() {
     }
@@ -112,6 +124,80 @@ public final class PanelRenderer {
                 FOOTER_MODRINTH_X, FOOTER_MODRINTH_SIZE, btnY, mouseX, mouseY);
         drawBrandButton(painter, IconAtlas.Icon.GITHUB,
                 FOOTER_GITHUB_X, FOOTER_GITHUB_SIZE, btnY, mouseX, mouseY);
+    }
+
+    /** Draws the shell's logo, product title and version line in design coordinates. */
+    public static void drawTitle(GuiGraphicsExtractor graphics) {
+        int logoSource = ClickGuiMetrics.nearestLogoSample(LOGO_SIZE);
+        net.minecraft.resources.Identifier logo = ModuleIcon.logo(logoSource);
+        boolean hasLogo = !Minecraft.getInstance().getResourceManager()
+                .getResourceStack(logo).isEmpty();
+        int titleX = 32;
+        if (hasLogo) {
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, logo,
+                    LOGO_X, LOGO_Y, 0, 0, LOGO_SIZE, LOGO_SIZE, logoSource, logoSource,
+                    logoSource, logoSource, 0xFFFFFFFF);
+            titleX = LOGO_X + LOGO_SIZE + TITLE_LOGO_GAP;
+        }
+        // The title and the version are laid out as one block centred on the logo's vertical
+        // midpoint, so the pair reads as belonging to the mark rather than the title alone being
+        // positioned and the version tacked on below it.
+        // lineHeight() is the design size, which is what a scale multiplies.
+        float titleLine = ClickGuiFonts.lineHeight() * ClickGuiFonts.HEADING_SCALE;
+        float versionLine = ClickGuiFonts.lineHeight() * VERSION_SCALE;
+        float blockTop = LOGO_Y + LOGO_SIZE / 2f
+                - (titleLine + TITLE_VERSION_GAP + versionLine) / 2f;
+        ClickGuiFonts.drawTextWeighted(graphics, "SkyPocket", titleX, blockTop,
+                ClickGuiStyle.text(), true, ClickGuiFonts.HEADING_SCALE, FontLab.Weight.SEMIBOLD);
+        // The version line mirrors the settings page's description rows: same scale, same REGULAR
+        // weight, same textSecondary colour token. In ClickGuiStyle that token is named
+        // description(), which is exactly the role this line plays under the title.
+        ClickGuiFonts.drawTextWeighted(graphics, SkyPocketMod.version(), titleX,
+                blockTop + titleLine + TITLE_VERSION_GAP,
+                ClickGuiStyle.description(), true, VERSION_SCALE, FontLab.Weight.REGULAR);
+    }
+
+    /** Draws the one-per-launch loading spinner in panel-local space. */
+    public static void drawSpinner(GuiGraphicsExtractor graphics, float offX, float offY,
+                                   float scaleX, float scaleY, long nowMs, long loadingStartMs,
+                                   float alpha) {
+        if (alpha <= 0f) {
+            return;
+        }
+        org.joml.Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(offX, offY);
+        pose.scale(scaleX, scaleY);
+        final String label = "SkyPocket";
+        float textWidth = ClickGuiFonts.width(label);
+        float lineHeight = ClickGuiFonts.lineHeight();
+        float iconSize = 28f;
+        float gap = 10f;
+        float total = iconSize + gap + textWidth;
+        float x = PANEL_W / 2f - total / 2f;
+        float y = PANEL_H / 2f - iconSize / 2f;
+        long elapsed = Math.max(0L, nowMs - loadingStartMs);
+        float angle = (elapsed % SPINNER_PERIOD_MS) / (float) SPINNER_PERIOD_MS
+                * (float) (Math.PI * 2.0);
+        float iconCx = x + iconSize / 2f;
+        float iconCy = y + iconSize / 2f;
+        pose.pushMatrix();
+        pose.translate(iconCx, iconCy);
+        pose.rotate(angle);
+        pose.translate(-iconCx, -iconCy);
+        IconAtlas.paint(new McUiPainter(graphics), IconAtlas.Icon.LOADER,
+                new Rect(x, y, iconSize, iconSize),
+                withAlpha(ClickGuiStyle.accent(), alpha));
+        pose.popMatrix();
+        ClickGuiFonts.drawText(graphics, label, x + iconSize + gap,
+                PANEL_H / 2f - lineHeight / 2f,
+                withAlpha(ClickGuiStyle.text(), alpha), true);
+        pose.popMatrix();
+    }
+
+    private static int withAlpha(int color, float alpha) {
+        int a = Math.round(((color >>> 24) & 0xFF) * alpha);
+        return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.skypocket.tooltip;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.net.ClientSession;
 import org.joml.Vector2i;
 import org.joml.Vector2ic;
 
@@ -12,7 +13,7 @@ import org.joml.Vector2ic;
  * scrollable while being kept fully on screen. Off-screen parts are clipped by the
  * framebuffer.
  */
-public final class TooltipScroller {
+public final class TooltipScroller implements ClientSession.SessionScoped {
     /** Screen margin the pinned tooltip keeps from the top/bottom edges. */
     private static final int MARGIN = 4;
     /** Scroll distance per wheel notch at 1.0 sensitivity, in pixels. */
@@ -24,8 +25,26 @@ public final class TooltipScroller {
     private static int lastX = Integer.MIN_VALUE;
     private static int lastY = Integer.MIN_VALUE;
     private static int lastHeight = -1;
+    private static final TooltipScroller INSTANCE = new TooltipScroller();
 
     private TooltipScroller() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        reset();
+    }
+
+    /** Forgets the scroll offset and the position it was tied to. */
+    public static void reset() {
+        scrollOffset = 0;
+        lastX = Integer.MIN_VALUE;
+        lastY = Integer.MIN_VALUE;
+        lastHeight = -1;
     }
 
     /** Adjusts a tooltip position, applying scroll when it overflows or when enabled. */

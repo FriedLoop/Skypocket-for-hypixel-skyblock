@@ -27,10 +27,6 @@ public final class HideLandedArrowsFeature implements FeatureModule {
         return Category.ESP;
     }
 
-    @Override
-    public Object config() {
-        return ConfigManager.get().hideLandedArrowsBlock;
-    }
 
     @Override
     public boolean isEnabled() {

@@ -1,5 +1,13 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.tooltip.TooltipScroller;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +32,6 @@ public final class ScrollableTooltipsFeature implements FeatureModule {
     public Category category() {
         return Category.RENDER;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().scrollableTooltipsBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -43,12 +47,17 @@ public final class ScrollableTooltipsFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("行为", "设置提示框的滚动方式与灵敏度"),
-                new Setting.BooleanSetting("始终可滚动",
+                new Header("行为", "设置提示框的滚动方式与灵敏度"),
+                new BooleanSetting("始终可滚动",
                         () -> cfg.scrollableTooltipsBlock.scrollableTooltipsAlwaysScroll,
                         v -> cfg.scrollableTooltipsBlock.scrollableTooltipsAlwaysScroll = v),
-                new Setting.SliderSetting("滚动灵敏度", 0.25, 4.0,
+                new SliderSetting("滚动灵敏度", 0.25, 4.0,
                         () -> cfg.scrollableTooltipsBlock.scrollableTooltipsSensitivity,
                         v -> cfg.scrollableTooltipsBlock.scrollableTooltipsSensitivity = (float) v, "%.2fx", 0.05));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(TooltipScroller::init);
     }
 }

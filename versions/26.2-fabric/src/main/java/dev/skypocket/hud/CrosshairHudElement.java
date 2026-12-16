@@ -2,8 +2,8 @@ package dev.skypocket.hud;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.render.CrosshairRenderer;
-import dev.skypocket.render.CrosshairTargetClassifier;
+import dev.skypocket.render.world.CrosshairRenderer;
+import dev.skypocket.render.world.CrosshairTargetClassifier;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;

@@ -13,7 +13,7 @@ import java.util.List;
  *
  * <p>Phase 1 migration: this is one of the three simplest features (no settings, one boolean). It
  * exists to prove the registry can produce the same {@code Module} the hand-written
- * {@code ModuleDefinitions.registerThirdPerson} used to produce, before the harder ones move.
+ * {@code FeatureCatalog} now produces through {@code ModuleAdapter}.
  *
  * <p>The config field stays on {@link ModConfig} for now rather than moving into a dedicated block.
  * {@code ThirdPersonCamera} reads it directly, and moving it would mean touching the render path in
@@ -35,10 +35,6 @@ public final class ThirdPersonFeature implements FeatureModule {
     @Override
     public Category category() {
         return Category.RENDER;
-    }
-    @Override
-    public Object config() {
-        return ConfigManager.get().thirdPersonBlock;
     }
 
     @Override

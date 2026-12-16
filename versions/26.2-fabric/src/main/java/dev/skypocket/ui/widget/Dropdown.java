@@ -1,5 +1,7 @@
 package dev.skypocket.ui.widget;
 
+import java.util.Locale;
+
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.LayoutEngine;
@@ -9,7 +11,6 @@ import dev.skypocket.ui.UiElement;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.input.KeyEvent;
 import dev.skypocket.ui.input.Keys;
-import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.input.WheelEvent;
 
 import java.util.ArrayList;
@@ -41,11 +42,6 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     private float maxOptionWidth = -1f;
     private int scrollRow;
     private boolean open;
-
-    public Dropdown(String label, List<String> options, IntSupplier selected, IntConsumer onChange) {
-        this(label, options, selected, onChange,
-                Style.builder().width(180f).height(20f).build(), WidgetPalette.DARK);
-    }
 
     /**
      * @param label already localised by the caller, like every other label in this package - the
@@ -139,10 +135,10 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     }
 
     private void filter(String value) {
-        String query = value == null ? "" : value.trim().toLowerCase();
+        String query = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
         matches.clear();
         for (int i = 0; i < options.size(); i++) {
-            if (query.isEmpty() || options.get(i).toLowerCase().contains(query)) {
+            if (query.isEmpty() || options.get(i).toLowerCase(Locale.ROOT).contains(query)) {
                 matches.add(i);
             }
         }

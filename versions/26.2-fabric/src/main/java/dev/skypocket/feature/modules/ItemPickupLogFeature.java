@@ -1,8 +1,15 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.skyblock.ItemPickupTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.ItemPickupLogConfig;
+import dev.skypocket.config.feature.ItemPickupLogConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
@@ -27,10 +34,6 @@ public final class ItemPickupLogFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().itemPickupLogBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -51,8 +54,8 @@ public final class ItemPickupLogFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "显示最近拾取或失去的物品及数量"),
-                new Setting.SliderSetting("显示时长", 1, 15,
+                new Header("显示", "显示最近拾取或失去的物品及数量"),
+                new SliderSetting("显示时长", 1, 15,
                         () -> cfg.itemPickupLogBlock.pickupLogDurationMs / 1000.0,
                         v -> cfg.itemPickupLogBlock.pickupLogDurationMs = (int) Math.round(v * 1000),
                         "%.0fs", 1));
@@ -74,11 +77,19 @@ public final class ItemPickupLogFeature implements FeatureModule {
                 // name) and a row pitch that has to fit a 16-unit icon.
                 .bounds((c, ox, oy, lines, scale, out) ->
                         ItemPickupLogHudElement.measure(ConfigManager.get(), ox, oy, scale, out))
+                .preview((graphics, c) -> ItemPickupLogHudElement.preview(graphics, ConfigManager.get()))
                 .build());
     }
 
     /** The config object the spec accessors receive. */
     private static ItemPickupLogConfig cfg(Object ignored) {
         return ConfigManager.get().itemPickupLogBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(ItemPickupLogHudElement::register);
+        runtime.onInit(ItemPickupTracker::init);
+        runtime.onTick(ItemPickupTracker::tick);
     }
 }

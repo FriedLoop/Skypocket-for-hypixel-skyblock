@@ -54,7 +54,7 @@ public final class ClientSession {
 
     /** Registers a holder of session state. Called from client init, before any join can happen. */
     public static void register(SessionScoped scoped) {
-        if (scoped != null) {
+        if (scoped != null && !SCOPED.contains(scoped)) {
             SCOPED.add(scoped);
         }
     }

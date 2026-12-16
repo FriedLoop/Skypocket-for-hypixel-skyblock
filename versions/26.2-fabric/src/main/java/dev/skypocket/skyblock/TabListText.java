@@ -1,5 +1,6 @@
 package dev.skypocket.skyblock;
 
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -15,12 +16,22 @@ import java.util.List;
  * one line per entry) or as the tab header/footer block (the {@code "Stats:"} panel).
  * Shared by every tracker that parses server state out of the tab.
  */
-public final class TabListText {
+public final class TabListText implements ClientSession.SessionScoped {
     /** Flattened tab header/footer, kept from the tab customisation packet. */
     private static String header = "";
     private static String footer = "";
+    private static final TabListText INSTANCE = new TabListText();
 
     private TabListText() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        clear();
     }
 
     /** Tab customisation packet: the block shown above / below the player list. */

@@ -38,12 +38,18 @@ public abstract class Control extends Box implements Painted {
 
     @Override
     public boolean onPointerDown(PointerEvent event) {
+        if (!event.isLeft()) {
+            return true;
+        }
         pressed = true;
         return true;
     }
 
     @Override
     public boolean onPointerUp(PointerEvent event) {
+        if (!event.isLeft()) {
+            return true;
+        }
         if (pressed) {
             activate();
         }

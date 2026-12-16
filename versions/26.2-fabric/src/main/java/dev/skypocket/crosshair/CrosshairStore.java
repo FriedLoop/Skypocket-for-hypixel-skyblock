@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.skypocket.SkyPocketLog;
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.util.FileName;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -76,8 +77,11 @@ public final class CrosshairStore {
         if (builtin != null) {
             return builtin;
         }
-        Path file = DIR.resolve(name + ".json");
-        if (!Files.exists(file)) {
+        if (!FileName.usable(name)) {
+            return null;
+        }
+        Path file = FileName.resolve(DIR, name, ".json");
+        if (file == null || !Files.exists(file)) {
             return null;
         }
         try (Reader reader = Files.newBufferedReader(file)) {
@@ -116,11 +120,16 @@ public final class CrosshairStore {
      * caller explain why instead of appearing to succeed.
      */
     public static boolean delete(String name) {
-        if (name == null || name.isBlank() || BuiltinCrosshairs.isBuiltin(name)) {
+        if (name == null || name.isBlank() || BuiltinCrosshairs.isBuiltin(name)
+                || !FileName.usable(name)) {
+            return false;
+        }
+        Path file = FileName.resolve(DIR, name, ".json");
+        if (file == null) {
             return false;
         }
         try {
-            return Files.deleteIfExists(DIR.resolve(name + ".json"));
+            return Files.deleteIfExists(file);
         } catch (IOException e) {
             LOGGER.warn("could not delete crosshair preset {}: {}", name, e.toString());
             return false;
@@ -215,9 +224,14 @@ public final class CrosshairStore {
     }
 
     private static boolean write(String name, JsonObject root) {
+        Path file = FileName.resolve(DIR, name, ".json");
+        if (file == null) {
+            LOGGER.warn("refusing crosshair preset with invalid name: {}", name);
+            return false;
+        }
         try {
             Files.createDirectories(DIR);
-            try (Writer writer = Files.newBufferedWriter(DIR.resolve(name + ".json"))) {
+            try (Writer writer = Files.newBufferedWriter(file)) {
                 GSON.toJson(root, writer);
             }
             return true;

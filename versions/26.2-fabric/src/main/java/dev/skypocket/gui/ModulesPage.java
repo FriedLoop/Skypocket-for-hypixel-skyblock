@@ -3,96 +3,32 @@ package dev.skypocket.gui;
 import dev.skypocket.util.Easing;
 import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.render.ClickGuiFonts;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.render.GuiPanelCache;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
+import dev.skypocket.render.font.ClickGuiFonts;
+import dev.skypocket.render.gui.GuiPanelCache;
 import dev.skypocket.ui.Box;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.ui.Dimension;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.Insets;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.LayoutEngine;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.Rect;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.ScrollView;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.Size;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.Style;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.TextMeasurer;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.UiElement;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.InputRouter;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.KeyEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.PointerEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.PreeditEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.TextInputEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.input.WheelEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.mc.McUiPainter;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.ui.widget.Button;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.widget.Control;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.ui.widget.WidgetPalette;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import org.joml.Matrix3x2fStack;
 
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import java.util.ArrayList;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 import java.util.List;
-import dev.skypocket.util.Easing;
-import dev.skypocket.gui.PanelGeometry;
 
 /** The homepage's v2 element tree: the sidebar and the module cards. */
 final class ModulesPage implements PaneLayer.Pane {
@@ -471,14 +407,14 @@ final class ModulesPage implements PaneLayer.Pane {
             return;
         }
         painter.fillRounded(new Rect(16f, highlightY, PanelGeometry.SIDEBAR_W - 32f,
-                PanelGeometry.SIDEBAR_ITEM_H), dev.skypocket.gui.widget.ClickGuiStyle.controlRadius(),
-                dev.skypocket.gui.widget.ClickGuiStyle.sidebarSelected());
+                PanelGeometry.SIDEBAR_ITEM_H), dev.skypocket.gui.theme.ClickGuiStyle.controlRadius(),
+                dev.skypocket.gui.theme.ClickGuiStyle.sidebarSelected());
     }
 
 
 
     private void drawBase(GuiGraphicsExtractor graphics) {
-        dev.skypocket.render.ScissorTracker.reset(graphics);
+        dev.skypocket.render.gui.ScissorTracker.reset(graphics);
         McUiPainter painter = new McUiPainter(graphics);
         Control.neutralPaint(true);
         // Neither the selection plate nor the sidebar rows are baked: the plate slides and the rows

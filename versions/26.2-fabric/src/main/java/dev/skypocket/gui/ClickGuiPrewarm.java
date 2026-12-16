@@ -1,8 +1,8 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
-import dev.skypocket.render.GuiCornerTextures;
-import dev.skypocket.render.GuiPixels;
+import dev.skypocket.gui.theme.ClickGuiStyle;
+import dev.skypocket.render.gui.GuiCornerTextures;
+import dev.skypocket.render.gui.GuiPixels;
 import net.minecraft.client.Minecraft;
 
 /**

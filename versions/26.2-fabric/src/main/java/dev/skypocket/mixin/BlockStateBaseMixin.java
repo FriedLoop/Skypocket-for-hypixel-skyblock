@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.render.GrassHider;
+import dev.skypocket.render.world.GrassHider;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;

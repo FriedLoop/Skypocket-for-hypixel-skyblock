@@ -20,11 +20,6 @@ public final class Button extends Control {
     private final Runnable action;
     private final SurfaceMode surfaceMode;
 
-    public Button(String label, Runnable action) {
-        this(() -> label, action, Style.builder().width(100f).height(24f).build(),
-                WidgetPalette.DARK);
-    }
-
     public Button(String label, Runnable action, Style style, WidgetPalette palette) {
         this(() -> label, action, style, palette);
     }

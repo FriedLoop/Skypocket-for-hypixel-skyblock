@@ -1,5 +1,6 @@
 package dev.skypocket.net;
 
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
@@ -14,7 +15,7 @@ import net.minecraft.util.Util;
  * gameplay connection (no extra connection), so it works — and is safe — on servers
  * like Hypixel that never update the local player's tab-list latency.
  */
-public final class PingMonitor {
+public final class PingMonitor implements ClientSession.SessionScoped {
     /** Ping every 60 ticks (once every 3 seconds). */
     private static final int PING_INTERVAL_TICKS = 60;
     /**
@@ -38,8 +39,27 @@ public final class PingMonitor {
 
     private static int tickCounter = 0;
     private static float smoothedLatency = -1f;
+    private static final PingMonitor INSTANCE = new PingMonitor();
 
     private PingMonitor() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        reset();
+    }
+
+    /** Forgets every sample from the previous server. */
+    public static void reset() {
+        java.util.Arrays.fill(recentRtt, 0L);
+        recentCount = 0;
+        recentIndex = 0;
+        tickCounter = 0;
+        smoothedLatency = -1f;
     }
 
     /** Call once per client tick; sends a ping request on the configured interval. */

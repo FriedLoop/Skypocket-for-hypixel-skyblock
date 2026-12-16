@@ -1,6 +1,6 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.gui.widget.ClickGuiStyle;
+import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.ui.widget.WidgetPalette;
 
 /** Maps the existing ClickGUI theme tokens onto the reusable widget palette. */

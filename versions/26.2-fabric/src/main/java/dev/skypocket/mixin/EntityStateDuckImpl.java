@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.render.EntityStateDuck;
+import dev.skypocket.render.world.EntityStateDuck;
 
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;

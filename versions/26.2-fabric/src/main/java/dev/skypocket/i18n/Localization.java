@@ -211,7 +211,6 @@ public final class Localization {
         EN.put("搜索", "Search");
         EN.put("动画时长", "Animation Duration");
         EN.put("缓动曲线", "Easing");
-        EN.put("文字阴影", "Text Shadow");
         EN.put("面板渲染缓存", "Panel Render Cache");
     EN.put("面板缓存统计", "Panel Cache Stats");
     EN.put("调试日志", "Debug Logging");
@@ -282,12 +281,11 @@ public final class Localization {
             "Control module availability and interface language");
     EN.put("性能", "Performance");
     EN.put("控制面板渲染缓存", "Control panel render caching");
-    EN.put("调整主题、毛玻璃、透明度和文字阴影",
+        EN.put("调整主题、毛玻璃、透明度与字体",
             "Adjust theme, blur, opacity and text shadows");
-    EN.put("HUD 字体", "HUD Font");
     EN.put("选择 HUD 文本使用的字体；切换后立即重新测量",
             "Choose the HUD text font; switching re-measures immediately");
-    EN.put("使用 SkyPocket 字体", "Use SkyPocket Font");
+    EN.put("HUD 使用 SkyPocket 字体", "HUD use SkyPocket font");
     EN.put("预览", "Preview");
     EN.put("实时预览准星形状与像素网格", "Live preview of the crosshair shape and pixel grid");
     EN.put("外观", "Appearance");
@@ -638,7 +636,6 @@ public final class Localization {
         EN.put("让高亮区域产生柔和光晕", "Add a soft glow around bright areas");
         EN.put("调试信息与高级显示选项", "Debug information and advanced display options");
         EN.put("字体与渲染调试选项", "Font and rendering experiments");
-        EN.put("HUD 字体", "HUD Font");
         EN.put("选择 HUD 文本使用的字体；切换后立即重新测量",
                 "Choose the font HUD text is drawn in; switching re-measures immediately");
         EN.put("字体栅格、字重与渲染实验", "Font raster, weight and rendering experiments");
@@ -662,7 +659,15 @@ public final class Localization {
         EN.put("已删除", "Deleted");
         EN.put("经典十字", "Classic cross");
         EN.put("空心方块", "Hollow square");
-    }
+    EN.put("名称不能为空", "Name cannot be empty");
+    EN.put("名称包含非法字符", "Name contains invalid characters");
+    EN.put("另存为主题", "Save as theme");
+    EN.put("名称", "Name");
+    EN.put("确认", "Confirm");
+    EN.put("已另存为 ", "Saved as ");
+    EN.put("另存失败，见日志", "Save failed, see log");
+    EN.put("内置主题不可删除", "Built-in themes cannot be deleted");
+}
 
     private Localization() {
     }

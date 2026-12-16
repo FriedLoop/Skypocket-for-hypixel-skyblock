@@ -1,7 +1,7 @@
 package dev.skypocket.hud;
 
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.render.HudText;
+import dev.skypocket.render.font.HudText;
 
 import java.util.List;
 

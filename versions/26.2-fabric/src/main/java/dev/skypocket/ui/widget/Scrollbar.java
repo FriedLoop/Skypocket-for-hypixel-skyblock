@@ -36,10 +36,6 @@ public final class Scrollbar extends Control {
     private boolean dragging;
     private float dragOffset;
 
-    public Scrollbar(ScrollView owner) {
-        this(owner, WidgetPalette.DARK);
-    }
-
     public Scrollbar(ScrollView owner, WidgetPalette palette) {
         super(Style.builder()
                         .position(Style.Position.ABSOLUTE)

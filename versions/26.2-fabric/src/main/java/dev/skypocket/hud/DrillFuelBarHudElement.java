@@ -2,7 +2,6 @@ package dev.skypocket.hud;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.render.HudText;
 import dev.skypocket.skyblock.DrillFuelTracker;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;

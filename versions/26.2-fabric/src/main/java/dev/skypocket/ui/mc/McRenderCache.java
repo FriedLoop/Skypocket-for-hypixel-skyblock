@@ -1,7 +1,7 @@
 package dev.skypocket.ui.mc;
 
-import dev.skypocket.render.GuiPanelCache;
-import dev.skypocket.render.ScissorTracker;
+import dev.skypocket.render.gui.GuiPanelCache;
+import dev.skypocket.render.gui.ScissorTracker;
 import dev.skypocket.ui.RenderCache;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 

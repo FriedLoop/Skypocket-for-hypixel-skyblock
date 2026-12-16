@@ -1,5 +1,6 @@
 package dev.skypocket.ui;
 
+import dev.skypocket.ui.widget.WidgetPalette;
 import dev.skypocket.ui.input.WheelEvent;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class ScrollViewTest {
         ScrollView scroll = new ScrollView(Style.builder()
                 .width(Dimension.points(100f))
                 .height(Dimension.points(100f))
-                .build(), content, 46f, false);
+                .build(), content, 46f, false, WidgetPalette.DARK);
         LayoutEngine.layout(scroll, 100f, 100f, MONO);
         return scroll;
     }

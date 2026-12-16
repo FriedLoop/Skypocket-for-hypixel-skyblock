@@ -3,7 +3,7 @@ package dev.skypocket.hud;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.render.HudText;
+import dev.skypocket.render.font.HudText;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;

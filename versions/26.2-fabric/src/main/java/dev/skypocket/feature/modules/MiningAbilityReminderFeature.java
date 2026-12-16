@@ -1,9 +1,18 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.skyblock.MiningAbilityTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.DropdownSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.MiningAbilityReminderConfig;
+import dev.skypocket.config.feature.MiningAbilityReminderConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
@@ -30,10 +39,6 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     public Category category() {
         return Category.MINING;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().miningAbilityReminderBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -54,25 +59,25 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         List<Setting> settings = new ArrayList<>();
-        settings.add(new Setting.Header("提醒", "调整技能名与可用颜色、缩放和提醒音效"));
-        settings.add(new Setting.ColorSetting("技能名颜色",
+        settings.add(new Header("提醒", "调整技能名与可用颜色、缩放和提醒音效"));
+        settings.add(new ColorSetting("技能名颜色",
                 () -> cfg.miningAbilityReminderBlock.miningAbilityNameColor, v -> cfg.miningAbilityReminderBlock.miningAbilityNameColor = v));
-        settings.add(new Setting.ColorSetting("可用颜色",
+        settings.add(new ColorSetting("可用颜色",
                 () -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor, v -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor = v));
-        settings.add(new Setting.SliderSetting("冷却缩放", 0.25, 6.0,
+        settings.add(new SliderSetting("冷却缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityScale,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityScale = (float) v, "%.2f", ModConfig.SCALE_GRID));
-        settings.add(new Setting.SliderSetting("提醒缩放", 0.25, 6.0,
+        settings.add(new SliderSetting("提醒缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale,
                 v -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale = (float) v, "%.2f", ModConfig.SCALE_GRID));
-        settings.add(new Setting.DropdownSetting("提醒音效", SoundManager::listAllSounds,
+        settings.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound = v));
         // Volume is stored as a 0..2 gain and shown as 0..200%.
-        settings.add(new Setting.SliderSetting("音量", 0, 200,
+        settings.add(new SliderSetting("音量", 0, 200,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume * 100,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume = (float) (v / 100.0), "%.0f%%", 1));
-        settings.add(new Setting.SliderSetting("音高", 0.5, 2.0,
+        settings.add(new SliderSetting("音高", 0.5, 2.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch = (float) v, "%.2f", 0.05));
         return settings;
@@ -119,5 +124,11 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     /** The config object the spec accessors receive. */
     private static MiningAbilityReminderConfig cfg(Object ignored) {
         return ConfigManager.get().miningAbilityReminderBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(MiningAbilityHudElement::register);
+        runtime.onInit(MiningAbilityTracker::init);
     }
 }

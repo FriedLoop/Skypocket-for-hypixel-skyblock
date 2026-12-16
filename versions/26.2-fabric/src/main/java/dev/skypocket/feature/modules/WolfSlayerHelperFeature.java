@@ -1,5 +1,16 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.world.WolfSlayerMarkerRenderer;
+
+import dev.skypocket.skyblock.WolfSlayerHelper;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -34,10 +45,6 @@ public final class WolfSlayerHelperFeature implements FeatureModule {
         return Category.COMBAT;
     }
 
-    @Override
-    public Object config() {
-        return ConfigManager.get().wolfSlayerHelperBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -58,34 +65,41 @@ public final class WolfSlayerHelperFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("召唤物",
+                new Header("召唤物",
                         "只对 Packmaster T5 生效；T1-T4 的召唤物结构不同"),
-                new Setting.BooleanSetting("隐藏未被附身的召唤物",
+                new BooleanSetting("隐藏未被附身的召唤物",
                         () -> cfg.wolfSlayerHelperBlock.wolfHelperHideSummons,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperHideSummons = v)
                         .hint("本体附身的那只保留，另外三只隐藏；本体不再附身时四只全隐藏"),
 
-                new Setting.Header("本体标记", "在 boss 碰撞箱上方画一个箭头"),
-                new Setting.BooleanSetting("显示标记",
+                new Header("本体标记", "在 boss 碰撞箱上方画一个箭头"),
+                new BooleanSetting("显示标记",
                         () -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerEnabled,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerEnabled = v)
                         .hint("穿透方块显示，本体被附身隐藏时也能看到位置"),
-                new Setting.SliderSetting("缩放", 0.5, 3.0,
+                new SliderSetting("缩放", 0.5, 3.0,
                         () -> (double) cfg.wolfSlayerHelperBlock.wolfHelperMarkerScale,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerScale = (float) v,
                         "%.2f", 0.05),
-                new Setting.SliderSetting("高度偏移", -0.5, 2.0,
+                new SliderSetting("高度偏移", -0.5, 2.0,
                         () -> (double) cfg.wolfSlayerHelperBlock.wolfHelperMarkerHeightOffset,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerHeightOffset = (float) v,
                         "%.2f", 0.05)
                         .hint("相对碰撞箱顶部，默认 +0.25 格"),
-                new Setting.SliderSetting("浮动幅度", 0.0, 0.5,
+                new SliderSetting("浮动幅度", 0.0, 0.5,
                         () -> (double) cfg.wolfSlayerHelperBlock.wolfHelperMarkerBob,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerBob = (float) v,
                         "%.2f", 0.02)
                         .hint("上下浮动的高度，0 关闭"),
-                new Setting.ColorSetting("标记颜色",
+                new ColorSetting("标记颜色",
                         () -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerColor,
                         v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerColor = v));
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(WolfSlayerHelper::init);
+        runtime.onInit(WolfSlayerMarkerRenderer::init);
+        runtime.onTick(WolfSlayerHelper::scan);
     }
 }

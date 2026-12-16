@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  *
  * <p>Prefer this class over implementing {@link Feature} directly for concrete
  * features: the constructor wires the enabled getter/setter and the settings list in
- * one place, which is the standard feature template used by {@link ModuleDefinitions}.
+ * one place, which is the standard feature template used by {@code ModuleAdapter}.
  */
 public final class Module implements Feature {
     private final String id;

@@ -10,7 +10,7 @@ import java.util.List;
  * One self-contained feature: its identity, its settings, its HUD element and its lifecycle.
  *
  * <p>This is the SPI that replaces the current arrangement, where adding a single feature means
- * touching six files - {@code ModuleDefinitions} (a register method plus a line in
+ * touching six files - {@code FeatureCatalog} (a register method plus a line in
  * {@code registerAll}), {@code ModConfig} (fields plus clamps), {@code HudPositionEditorScreen} (an
  * enum constant, a {@code SPECS} entry and two switch arms), {@code HudPositionSync} (a position
  * mapping), {@code SkyPocketMod} (register/init/tick), and the element's own class. Measured on the
@@ -21,10 +21,10 @@ import java.util.List;
  *
  * <h2>Status</h2>
  *
- * <p>All 36 features implement this and register through {@link ModuleAdapter}, so
- * {@code ModuleDefinitions} no longer builds a {@code Module} by hand. {@link #hud()} is fully
- * wired: every one of the position editor's 22 targets comes from a feature's spec, and
- * {@code HudPositionSync} derives its fallback positions from the same declarations.
+ * <p>All 38 features implement this and register through {@link ModuleAdapter} from
+ * {@link FeatureCatalog} at client init. {@link #hud()} is fully wired: every one of the position
+ * editor's 22 targets comes from a feature's spec, and {@code HudPositionSync} derives its
+ * fallback positions from the same declarations.
  *
  * <p><b>What this interface deliberately does not have: lifecycle hooks.</b> It used to declare
  * {@code init()} and {@code tick()}, meant to replace the hand-written registration lines in
@@ -75,21 +75,6 @@ public interface FeatureModule {
     }
 
     /**
-     * The feature's own config block, or {@code null} when it has no persisted state.
-     *
-     * <p>Returning a dedicated object instead of adding fields to {@code ModConfig} is the point:
-     * Gson serialises a nested object natively, so each block can carry its own shape, its own
-     * defaults and its own migration step without touching a 294-field class.
-     *
-     * <p>The framework writes the returned instance's fields into {@code skypocket.json} under
-     * {@link #id()}. Features must therefore return a stable object (a field, not a fresh instance
-     * per call) so in-place writes are observed.
-     */
-    default Object config() {
-        return null;
-    }
-
-    /**
      * Declarative settings, rendered into the shared settings page.
      *
      * <p>Same contract as today: a {@link Setting} list, and every setter must go through the
@@ -123,6 +108,16 @@ public interface FeatureModule {
     }
 
     /**
+     * Attaches runtime callbacks (startup, tick, session) for this feature.
+     *
+     * <p>Most features need nothing here. Keep the registration list free of per-feature wiring:
+     * a feature that needs startup work calls {@code runtime.onInit(...)} instead of adding a line
+     * to {@code SkyPocketMod}.
+     */
+    default void register(FeatureRuntime runtime) {
+    }
+
+    /**
      * Whether the feature is currently on.
      *
      * <p>Most features read one boolean out of their config block, so this is the single hook they
@@ -134,9 +129,8 @@ public interface FeatureModule {
     /**
      * Toggles the feature.
      *
-     * <p>Implementations must route the write through the config block so the panel cache
-     * invalidates; {@link FeatureRegistry} wraps this call in {@code ConfigManager.touch()}, so an
-     * implementation only has to store the value.
+     * <p>Implementations only have to store the value; the {@code Module} adapter wraps the call in
+     * {@code ConfigManager.touch()} so the panel cache invalidates.
      *
      * @throws UnsupportedOperationException when the feature is not togglable
      */

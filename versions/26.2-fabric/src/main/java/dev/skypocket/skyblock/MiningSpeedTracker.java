@@ -2,8 +2,6 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -306,7 +304,6 @@ public final class MiningSpeedTracker implements ClientSession.SessionScoped {
         if (mc.getConnection() == null) {
             // Disconnected: the tab text would otherwise stay readable forever.
             reset();
-            TabListText.clear();
             return;
         }
         boolean holding = MiningTools.holding();

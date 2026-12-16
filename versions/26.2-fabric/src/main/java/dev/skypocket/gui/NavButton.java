@@ -68,7 +68,7 @@ final class NavButton extends Control {
     @Override
     public void paint(UiPainter painter) {
         boolean on = enabled.getAsBoolean();
-        painter.surface(bounds(), dev.skypocket.gui.widget.ClickGuiStyle.controlRadius(),
+        painter.surface(bounds(), dev.skypocket.gui.theme.ClickGuiStyle.controlRadius(),
                 pressed ? palette.pressed()
                         : hovered && on ? palette.hover() : palette.background(), 0);
         float iconSize = PanelGeometry.NAV_ICON_SIZE;

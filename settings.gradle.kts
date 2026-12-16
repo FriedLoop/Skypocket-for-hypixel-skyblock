@@ -1,4 +1,13 @@
 pluginManagement {
+    // Pin the exact Loom release resolved by the plugin marker: "1.17-SNAPSHOT" is a moving
+    // version, while the build must not change when the snapshot is republished.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "net.fabricmc.fabric-loom") {
+                useModule("net.fabricmc:fabric-loom:1.17.21")
+            }
+        }
+    }
     repositories {
         // Deftu's multiversion / bloom plugins live outside the portal, and their toolkit pulls
         // architectury-loom from Essential's and pack200 from Architectury's maven.

@@ -1,8 +1,8 @@
 package dev.skypocket.mixin;
 
 import dev.skypocket.net.PingMonitor;
-import dev.skypocket.render.HotspotTracker;
-import dev.skypocket.render.TpsEstimator;
+import dev.skypocket.render.world.HotspotTracker;
+import dev.skypocket.render.world.TpsEstimator;
 import dev.skypocket.skyblock.DamageSplashCompactor;
 import dev.skypocket.skyblock.MiningBreakTracker;
 import dev.skypocket.skyblock.TabListText;

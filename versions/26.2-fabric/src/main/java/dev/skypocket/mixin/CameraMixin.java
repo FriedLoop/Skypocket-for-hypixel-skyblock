@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.render.ThirdPersonCamera;
+import dev.skypocket.render.world.ThirdPersonCamera;
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

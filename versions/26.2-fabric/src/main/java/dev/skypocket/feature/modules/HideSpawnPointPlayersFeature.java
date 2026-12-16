@@ -1,5 +1,8 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +27,6 @@ public final class HideSpawnPointPlayersFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().hideSpawnPointPlayersBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -48,8 +47,8 @@ public final class HideSpawnPointPlayersFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("行为", "隐藏站在 Hub 出生点的真实玩家"),
-                new Setting.SliderSetting("出生点范围", 0.1, 3.0,
+                new Header("行为", "隐藏站在 Hub 出生点的真实玩家"),
+                new SliderSetting("出生点范围", 0.1, 3.0,
                         () -> cfg.hideSpawnPointPlayersBlock.hideSpawnPointRadius,
                         v -> cfg.hideSpawnPointPlayersBlock.hideSpawnPointRadius = (float) v, "%.1f", 0.1));
     }

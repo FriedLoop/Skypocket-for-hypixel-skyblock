@@ -261,7 +261,13 @@ public final class ColorPickerPanel extends Control {
         float bx = bounds().x();
         float by = bounds().y();
 
-        if (painter instanceof McUiPainter mc && cacheStaticLayer) {
+        // The static cache assumes its content is drawn at 1:1 inside the cache texture. A host
+        // that wraps this panel in a scaled pose must use the live path; otherwise the texture is
+        // sized for the outer scale while the content still paints at full design size and its
+        // lower/right part is clipped (see UI-V2-CONTRACT.md 5.4).
+        if (painter instanceof McUiPainter mc && cacheStaticLayer
+                && Math.abs(mc.graphics().pose().m00() - 1f) < 0.001f
+                && Math.abs(mc.graphics().pose().m11() - 1f) < 0.001f) {
             // Static layer: hue ramp, checkerboard and preset fills. It gets its own stratum so
             // the cached blit can never land above the dynamic SV/alpha/marker layer.
             mc.graphics().nextStratum();

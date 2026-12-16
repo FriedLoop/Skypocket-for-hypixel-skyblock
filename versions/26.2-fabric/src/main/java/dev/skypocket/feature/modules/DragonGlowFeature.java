@@ -1,5 +1,8 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +27,6 @@ public final class DragonGlowFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().dragonGlowBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -48,8 +47,8 @@ public final class DragonGlowFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("外观", "调整末影龙发光的颜色"),
-                new Setting.ColorSetting("发光颜色",
+                new Header("外观", "调整末影龙发光的颜色"),
+                new ColorSetting("发光颜色",
                         () -> cfg.dragonGlowBlock.dragonGlowColor, v -> cfg.dragonGlowBlock.dragonGlowColor = v));
     }
 }

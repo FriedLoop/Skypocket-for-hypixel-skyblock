@@ -1,10 +1,23 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.world.StatsBarTexture;
+
+import dev.skypocket.skyblock.PlayerStatsTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.ActionSetting;
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ChoiceSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ColorDefaults;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.StatsDisplayConfig;
+import dev.skypocket.config.feature.StatsDisplayConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.OneClickScreen;
 import dev.skypocket.gui.setting.Setting;
@@ -44,10 +57,6 @@ public final class StatsDisplayFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().statsDisplayBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -73,9 +82,9 @@ public final class StatsDisplayFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示风格",
+                new Header("显示风格",
                         "经典沿用原版图标，现代改用条；切换后只显示对应风格的设置"),
-                new Setting.ChoiceSetting("风格", List.of("经典", "现代"),
+                new ChoiceSetting("风格", List.of("经典", "现代"),
                         () -> cfg.statsDisplayBlock.statsModernStyle ? 1 : 0,
                         index -> {
                             cfg.statsDisplayBlock.statsModernStyle = index == 1;
@@ -87,154 +96,154 @@ public final class StatsDisplayFeature implements FeatureModule {
 
                 // The vanilla HUD is its own card: the style switch above only chooses this module's
                 // presentation and must not visually own the vanilla-element toggles.
-                new Setting.Header("原版元素", "隐藏原版元素，避免和本模块重复绘制"),
-                new Setting.BooleanSetting("隐藏原版生命条",
+                new Header("原版元素", "隐藏原版元素，避免和本模块重复绘制"),
+                new BooleanSetting("隐藏原版生命条",
                         () -> cfg.statsDisplayBlock.statsHideVanillaHealth, v -> cfg.statsDisplayBlock.statsHideVanillaHealth = v)
                         .hint("本模块会自己画血量，留着会两层叠在一起"),
-                new Setting.BooleanSetting("隐藏原版饥饿条",
+                new BooleanSetting("隐藏原版饥饿条",
                         () -> cfg.statsDisplayBlock.statsHideVanillaFood, v -> cfg.statsDisplayBlock.statsHideVanillaFood = v)
                         .hint("饥饿那一行被法力占用"),
-                new Setting.BooleanSetting("隐藏原版空气泡",
+                new BooleanSetting("隐藏原版空气泡",
                         () -> cfg.statsDisplayBlock.statsHideVanillaAir, v -> cfg.statsDisplayBlock.statsHideVanillaAir = v)
                         .hint("它会正好落在法力的第二行上"),
-                new Setting.BooleanSetting("隐藏原版盔甲条",
+                new BooleanSetting("隐藏原版盔甲条",
                         () -> cfg.statsDisplayBlock.statsHideVanillaArmor, v -> cfg.statsDisplayBlock.statsHideVanillaArmor = v)
                         .hint("它和本模块的布局不冲突，所以默认留着"),
                 // The action bar has no switch: hiding it wholesale lost the fields this module does
                 // not replace (Soulflow armour, bow tiers, secrets). It is now rewritten per field, so
                 // a header explains that instead of offering a toggle that cannot express it.
-                new Setting.Header("动作栏",
+                new Header("动作栏",
                         "本模块接管了哪个数值，动作栏里对应的那一段就自动隐去；"
                                 + "没接管的（净魂护甲、弓 T1-T3、秘密数）照常显示"),
 
                 // Style-independent rows first, style-specific blocks last.
-                new Setting.Header("颜色", "现代风格的条与经典风格的数值文字共用同一套"),
-                new Setting.ColorSetting("生命颜色",
+                new Header("颜色", "现代风格的条与经典风格的数值文字共用同一套"),
+                new ColorSetting("生命颜色",
                         () -> cfg.statsDisplayBlock.statsHealthColor, v -> cfg.statsDisplayBlock.statsHealthColor = v),
-                new Setting.ColorSetting("吸收颜色",
+                new ColorSetting("吸收颜色",
                         () -> cfg.statsDisplayBlock.statsAbsorptionColor, v -> cfg.statsDisplayBlock.statsAbsorptionColor = v),
-                new Setting.ColorSetting("法力颜色",
+                new ColorSetting("法力颜色",
                         () -> cfg.statsDisplayBlock.statsManaColor, v -> cfg.statsDisplayBlock.statsManaColor = v),
-                new Setting.ColorSetting("溢出法力颜色",
+                new ColorSetting("溢出法力颜色",
                         () -> cfg.statsDisplayBlock.statsOverflowColor, v -> cfg.statsDisplayBlock.statsOverflowColor = v),
-                new Setting.ColorSetting("空气颜色",
+                new ColorSetting("空气颜色",
                         () -> cfg.statsDisplayBlock.statsAirColor, v -> cfg.statsDisplayBlock.statsAirColor = v),
-                new Setting.ColorSetting("防御颜色",
+                new ColorSetting("防御颜色",
                         () -> cfg.statsDisplayBlock.statsDefenseColor, v -> cfg.statsDisplayBlock.statsDefenseColor = v),
-                new Setting.ColorSetting("速度颜色",
+                new ColorSetting("速度颜色",
                         () -> cfg.statsDisplayBlock.statsSpeedColor, v -> cfg.statsDisplayBlock.statsSpeedColor = v),
-                new Setting.ColorSetting("活力颜色",
+                new ColorSetting("活力颜色",
                         () -> cfg.statsDisplayBlock.statsVitalityColor, v -> cfg.statsDisplayBlock.statsVitalityColor = v),
 
                 // Classic-only: the modern style renders these values inside its bars, so separate
                 // text rows would duplicate the same responsibility.
-                new Setting.Header("经典文字行", "仅经典风格；现代风格的条已经直接显示这些数值")
+                new Header("经典文字行", "仅经典风格；现代风格的条已经直接显示这些数值")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("防御文字",
+                new BooleanSetting("防御文字",
                         () -> cfg.statsDisplayBlock.statsDefenseEnabled, v -> cfg.statsDisplayBlock.statsDefenseEnabled = v)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("速度文字",
+                new BooleanSetting("速度文字",
                         () -> cfg.statsDisplayBlock.statsSpeedEnabled, v -> cfg.statsDisplayBlock.statsSpeedEnabled = v)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("活力文字",
+                new BooleanSetting("活力文字",
                         () -> cfg.statsDisplayBlock.statsVitalityEnabled, v -> cfg.statsDisplayBlock.statsVitalityEnabled = v)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("防御文字大小", 0.25, 6.0,
+                new SliderSetting("防御文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsDefenseScale,
                         v -> cfg.statsDisplayBlock.statsDefenseScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("速度文字大小", 0.25, 6.0,
+                new SliderSetting("速度文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsSpeedScale,
                         v -> cfg.statsDisplayBlock.statsSpeedScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("活力文字大小", 0.25, 6.0,
+                new SliderSetting("活力文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsVitalityScale,
                         v -> cfg.statsDisplayBlock.statsVitalityScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
 
-                new Setting.Header("经典布局",
+                new Header("经典布局",
                         "原版图标 + 精确数值；两行文字的位置在「HUD 位置调整」页里拖")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("法力不足时闪烁",
+                new BooleanSetting("法力不足时闪烁",
                         () -> cfg.statsDisplayBlock.statsManaBlink, v -> cfg.statsDisplayBlock.statsManaBlink = v)
                         .hint("剩余不足两格时按原版节奏闪烁")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("生命数值",
+                new BooleanSetting("生命数值",
                         () -> cfg.statsDisplayBlock.statsHealthTextEnabled, v -> cfg.statsDisplayBlock.statsHealthTextEnabled = v)
                         .hint("20 格图标表达不了一个点；这里给出精确值与吸收量")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("生命数值大小", 0.25, 6.0,
+                new SliderSetting("生命数值大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsHealthTextScale,
                         v -> cfg.statsDisplayBlock.statsHealthTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("法力数值",
+                new BooleanSetting("法力数值",
                         () -> cfg.statsDisplayBlock.statsManaTextEnabled, v -> cfg.statsDisplayBlock.statsManaTextEnabled = v)
                         .hint("精确值与溢出法力")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("法力数值大小", 0.25, 6.0,
+                new SliderSetting("法力数值大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsManaTextScale,
                         v -> cfg.statsDisplayBlock.statsManaTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
 
                 // Modern-only: the geometry all six bars share, then a switch and a size for each.
                 // Position comes from the HUD position editor, where every bar is its own target.
-                new Setting.Header("现代条",
+                new Header("现代条",
                         "位置在「HUD 位置调整」页里逐条拖拽与缩放，这里只管粗细与开关")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("条上显示数值",
+                new BooleanSetting("条上显示数值",
                         () -> cfg.statsDisplayBlock.statsBarShowValues, v -> cfg.statsDisplayBlock.statsBarShowValues = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("生命条",
+                new BooleanSetting("生命条",
                         () -> cfg.statsDisplayBlock.statsHealthBarEnabled, v -> cfg.statsDisplayBlock.statsHealthBarEnabled = v)
                         .hint("吸收血量作为第二层叠在它上面")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("生命条大小", 0.25, 6.0,
+                new SliderSetting("生命条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsHealthBarScale,
                         v -> cfg.statsDisplayBlock.statsHealthBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("法力条",
+                new BooleanSetting("法力条",
                         () -> cfg.statsDisplayBlock.statsManaBarEnabled, v -> cfg.statsDisplayBlock.statsManaBarEnabled = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("法力条大小", 0.25, 6.0,
+                new SliderSetting("法力条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsManaBarScale,
                         v -> cfg.statsDisplayBlock.statsManaBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("防御条",
+                new BooleanSetting("防御条",
                         () -> cfg.statsDisplayBlock.statsDefenseBarEnabled, v -> cfg.statsDisplayBlock.statsDefenseBarEnabled = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("防御条大小", 0.25, 6.0,
+                new SliderSetting("防御条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsDefenseBarScale,
                         v -> cfg.statsDisplayBlock.statsDefenseBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("速度条",
+                new BooleanSetting("速度条",
                         () -> cfg.statsDisplayBlock.statsSpeedBarEnabled, v -> cfg.statsDisplayBlock.statsSpeedBarEnabled = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("速度条大小", 0.25, 6.0,
+                new SliderSetting("速度条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsSpeedBarScale,
                         v -> cfg.statsDisplayBlock.statsSpeedBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("活力条",
+                new BooleanSetting("活力条",
                         () -> cfg.statsDisplayBlock.statsVitalityBarEnabled, v -> cfg.statsDisplayBlock.statsVitalityBarEnabled = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("活力条大小", 0.25, 6.0,
+                new SliderSetting("活力条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsVitalityBarScale,
                         v -> cfg.statsDisplayBlock.statsVitalityBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.BooleanSetting("空气条",
+                new BooleanSetting("空气条",
                         () -> cfg.statsDisplayBlock.statsAirBarEnabled, v -> cfg.statsDisplayBlock.statsAirBarEnabled = v)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.SliderSetting("空气条大小", 0.25, 6.0,
+                new SliderSetting("空气条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsAirBarScale,
                         v -> cfg.statsDisplayBlock.statsAirBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
 
                 // Advanced is its own card: a different kind of operation from the bar switches above.
-                new Setting.Header("重置与恢复", "重置条位置与恢复默认颜色")
+                new Header("重置与恢复", "重置条位置与恢复默认颜色")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.ActionSetting(() -> Localization.tr("重置条位置"),
+                new ActionSetting(() -> Localization.tr("重置条位置"),
                         () -> StatsBarHudElement.resetToDefaults(cfg))
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new Setting.ActionSetting(() -> Localization.tr("恢复默认颜色"),
+                new ActionSetting(() -> Localization.tr("恢复默认颜色"),
                         () -> {
                             cfg.statsDisplayBlock.statsHealthColor = ColorDefaults.STATS_HEALTH;
                             cfg.statsDisplayBlock.statsAbsorptionColor = ColorDefaults.STATS_ABSORPTION;
@@ -340,6 +349,11 @@ public final class StatsDisplayFeature implements FeatureModule {
                     @Override public int minHeight() { return ModConfig.BAR_MIN_H; }
                     @Override public int maxHeight() { return ModConfig.BAR_MAX_H; }
                 })
+                .preview((graphics, c) -> {
+                    ModConfig cfg = ConfigManager.get();
+                    graphics.pose().translate((float) StatsBarHudElement.iconWidth(cfg, kind), 0f);
+                    StatsBarHudElement.preview(graphics, cfg, kind);
+                })
                 .build();
     }
 
@@ -366,6 +380,7 @@ public final class StatsDisplayFeature implements FeatureModule {
                 .scale(c -> StatTextHudElement.scale(ConfigManager.get(), kind),
                         (c, v) -> StatTextHudElement.setScale(ConfigManager.get(), kind, (float) v))
                 .defaults(defaultX, defaultY)
+                .previewColor(c -> StatTextHudElement.color(ConfigManager.get(), kind))
                 .visibleWhen(visible)
                 .build();
     }
@@ -389,5 +404,13 @@ public final class StatsDisplayFeature implements FeatureModule {
                 screen.rebuildAfterSettingChange();
             }
         });
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(StatTextHudElement::register);
+        runtime.onInit(StatsBarHudElement::register);
+        runtime.onInit(PlayerStatsTracker::init);
+        runtime.onTick(StatsBarTexture::ensureRegistered);
     }
 }

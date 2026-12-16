@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.render.EntityStateDuck;
+import dev.skypocket.render.world.EntityStateDuck;
 import dev.skypocket.skyblock.WolfSlayerHelper;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;

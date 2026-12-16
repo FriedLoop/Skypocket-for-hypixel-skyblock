@@ -1,7 +1,6 @@
 package dev.skypocket.ui.widget;
 
 import dev.skypocket.ui.Box;
-import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.LayoutEngine;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
@@ -27,11 +26,6 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
     private final TextField hex;
     private final TextField[] channels = new TextField[4];
     private boolean open;
-
-    public ColorField(String label, IntSupplier value, IntConsumer setter) {
-        this(label, value, setter, "Close", Style.builder()
-                .width(Dimension.percent(100f)).height(20f).build(), WidgetPalette.DARK);
-    }
 
     public ColorField(String label, IntSupplier value, IntConsumer setter, String closeLabel,
                       Style style, WidgetPalette palette) {

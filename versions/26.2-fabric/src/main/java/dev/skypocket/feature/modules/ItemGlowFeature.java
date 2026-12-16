@@ -1,5 +1,7 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -29,10 +31,6 @@ public final class ItemGlowFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().itemGlowBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -52,6 +50,6 @@ public final class ItemGlowFeature implements FeatureModule {
     @Override
     public List<Setting> settings() {
         return List.of(
-                new Setting.Header("外观", "按物品稀有度给掉落物添加发光轮廓"));
+                new Header("外观", "按物品稀有度给掉落物添加发光轮廓"));
     }
 }

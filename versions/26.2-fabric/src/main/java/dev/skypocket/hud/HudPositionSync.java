@@ -41,30 +41,11 @@ public final class HudPositionSync {
      * instead of {@link #entry}. Its reader, writer and fallback position then all come from the
      * feature's own declaration, so there is one place to change and no way for the two to disagree.
      */
-    private static final List<Entry> REPAIRED = List.of(
-            // Migrated: position, scale and fallback position all live on the feature's HudSpec.
-            spec("CLOCK"),
-            spec("DAY_COUNT"),
-            spec("MINING_ABILITY"),
-            spec("MINING_ABILITY_SUBTITLE"),
-            spec("FPS_TPS_PING"),
-            spec("COMMISSION"),
-            spec("SKILL_DISPLAY"),
-            spec("THUNDER_BOTTLE"),
-            spec("ITEM_PICKUP_LOG"),
-            // stats_display's eleven elements. The bars keep a separate entry below (see BARS),
-            // because their off-screen repair is per-bar rather than part of this list.
-            spec("STAT_HEALTH"),
-            spec("STAT_MANA"),
-            spec("STAT_DEFENSE"),
-            spec("STAT_SPEED"),
-            spec("STAT_VITALITY"),
-            spec("DRILL_FUEL_BAR"));
-    // Every entry above is a spec now, so this table no longer repeats any fallback coordinate.
-    //
-    // The held-item name is deliberately absent: it stores an offset from the hotbar anchor rather
-    // than a position, so rescaling it here would apply the ratio twice. Its bounds are recomputed
-    // from the live window size instead - see HeldItemNameFeature.hud().
+    /** Target names owned by {@link StatsBarHudElement}; those keep the per-bar reset path below. */
+    private static final List<String> BAR_TARGETS = List.of(
+            "BAR_HEALTH", "BAR_MANA", "BAR_DEFENSE", "BAR_SPEED", "BAR_VITALITY", "BAR_AIR");
+
+    private static final List<Entry> REPAIRED = repaired();
 
     /** The bars. Their defaults are not per bar: {@link StatsBarHudElement#resetToDefaults} owns them. */
     private static final List<Entry> BARS = bars();
@@ -91,16 +72,30 @@ public final class HudPositionSync {
      * after the HUD started drawing). Failing loudly at class-initialisation names the element,
      * where a null would silently drop one element's resize handling for the session.
      */
-    private static Entry spec(String targetName) {
-        HudSpec spec = HudSpecRegistry.byTarget(targetName);
-        if (spec == null) {
-            throw new IllegalStateException("HUD target '" + targetName + "' has no HudSpec; "
-                    + "features must register before the HUD starts drawing (see SkyPocketMod)");
-        }
+    private static Entry forSpec(HudSpec spec) {
         return new Entry(
                 cfg -> spec.x(cfg), (cfg, value) -> spec.setX(cfg, value),
                 cfg -> spec.y(cfg), (cfg, value) -> spec.setY(cfg, value),
                 spec.defaultX(), spec.defaultY());
+    }
+
+    /**
+     * Every registered spec that takes part in position sync. The list is derived from
+     * {@link HudSpecRegistry}, so a newly added HUD element no longer has to be added here.
+     */
+    private static List<Entry> repaired() {
+        if (HudSpecRegistry.count() == 0) {
+            throw new IllegalStateException(
+                    "HUD specs are not registered; features must register before the HUD starts drawing");
+        }
+        List<Entry> list = new ArrayList<>();
+        for (HudSpec spec : HudSpecRegistry.all()) {
+            if (!spec.synced() || BAR_TARGETS.contains(spec.targetName())) {
+                continue;
+            }
+            list.add(forSpec(spec));
+        }
+        return List.copyOf(list);
     }
 
     /** A bar, ditto. The defaults are unused: the set is reset together. */

@@ -1,97 +1,40 @@
 package dev.skypocket.gui;
 
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.SkyPocketMod;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.config.ConfigManager;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.config.ModConfig;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.i18n.Localization;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.render.ClickGuiBlur;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.util.GuiMetrics;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.gui.widget.GuiTheme;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.render.ClickGuiFonts;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.render.ClickGuiMetrics;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.render.FontLab;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.render.GuiPanelCache;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.ui.input.InputKeys;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.ui.input.Modifiers;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import dev.skypocket.ui.input.PreeditEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.Minecraft;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
-import net.minecraft.client.gui.screens.Screen;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.input.CharacterEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.input.KeyEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.client.input.MouseButtonEvent;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import net.minecraft.network.chat.Component;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import org.joml.Matrix3x2fStack;
 
 import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
+import dev.skypocket.ui.input.MouseButtons;
+import dev.skypocket.SkyPocketMod;
+import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
+import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.i18n.Localization;
+import dev.skypocket.render.gui.ClickGuiBlur;
+import dev.skypocket.util.GuiMetrics;
+import dev.skypocket.gui.theme.GuiTheme;
+import dev.skypocket.render.font.ClickGuiFonts;
+import dev.skypocket.render.gui.ClickGuiMetrics;
+import dev.skypocket.render.font.FontLab;
+import dev.skypocket.render.gui.GuiPanelCache;
+import dev.skypocket.ui.input.Modifiers;
+import dev.skypocket.ui.input.PreeditEvent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import org.joml.Matrix3x2fStack;
+
 import java.net.URI;
 import java.util.List;
 
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
 import static dev.skypocket.gui.PanelGeometry.*;
 
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import static dev.skypocket.render.GuiPixels.popDeviceSpace;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import static dev.skypocket.render.GuiPixels.pushDeviceSpace;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import static dev.skypocket.render.GuiPixels.scissorFloor;
-import dev.skypocket.util.Easing;
-import dev.skypocket.util.MouseButtons;
-import static dev.skypocket.render.GuiPixels.scissorRow;
+import static dev.skypocket.render.gui.GuiPixels.popDeviceSpace;
+import static dev.skypocket.render.gui.GuiPixels.pushDeviceSpace;
+import static dev.skypocket.render.gui.GuiPixels.scissorFloor;
 
 /**
  * The Click GUI, styled after modern Lunar/Badlion. Everything is laid out in a fixed
@@ -138,23 +81,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private static final String MODRINTH_URL =
             "https://modrinth.com/mod/skypocket-for-hypixel-skyblock-friedloop";
 
-    // ---- title block ----
-    /** The logo's size and origin; the title block centres on its vertical midpoint. */
-    private static final int LOGO_SIZE = 46;
-    private static final int LOGO_X = 24;
-    private static final int LOGO_Y = 16;
-    /** Gap between the logo's right edge and the first text column. */
-    private static final int TITLE_LOGO_GAP = 12;
-    /**
-     * The version line's scale.
-     *
-     * <p>0.82 is what the settings page uses for the description under a group header, and the
-     * version line is the same kind of text: a quieter second line under a bold first one. Sharing
-     * the number keeps the two reading as one typography rather than two that happen to be small.
-     */
-    private static final float VERSION_SCALE = 0.82f;
-    /** Space between the title's and the version's text boxes. Matches the settings page's gap. */
-    private static final float TITLE_VERSION_GAP = 2f;
     private String search = "";
     private Category selected = null;
     private Feature viewingFeature;
@@ -192,15 +118,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private boolean spinnerFading;
     private long loadingStartMs;
     private static final long LOADING_MIN_MS = 200L;
-    private static final long LOADING_SPIN_PERIOD_MS = 600L;
 
     public OneClickScreen() {
         super(Component.literal("SkyPocket"));
-        // Already registered during client init (see SkyPocketMod); this is a no-op that keeps the
-        // panel constructible on its own, e.g. from a screen opened in a test harness.
-        ModuleRegistry.init();
         this.features = ModuleRegistry.features();
-        this.panelSettings = buildPanelSettings();
+        this.panelSettings = PanelSettings.build(this::toggleDevDrawer);
         this.panelFeature = new Feature() {
             @Override public String id() { return "__settings"; }
             @Override public String name() { return Localization.tr("设置"); }
@@ -361,8 +283,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 moduleChrome.rebuild();
             }
         }
-        @Override public boolean canGoBack() { return !backStack.isEmpty(); }
-        @Override public boolean canGoForward() { return !forwardStack.isEmpty(); }
+        @Override public boolean canGoBack() { return navigator.canGoBack(); }
+        @Override public boolean canGoForward() { return navigator.canGoForward(); }
         @Override public void goBack() { OneClickScreen.this.goBack(); }
         @Override public void goForward() { OneClickScreen.this.goForward(); }
         @Override public void open(Feature feature) { navigate(feature.id()); }
@@ -564,136 +486,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
 
     private int panelSettingsHeight() {
-        int h = 0;
-        for (Setting s : panelSettings) {
-            h += s.height();
-        }
-        return h;
-    }
-
-    private List<Setting> buildPanelSettings() {
-        ModConfig cfg = ConfigManager.get();
-        return List.of(
-                new Setting.Header("外观", "调整主题、毛玻璃、透明度和文字阴影"),
-                // Palette. The setter applies it immediately; Setting already wraps it with touch(), so
-                // the panel cache drops its baked texture and the very next frame is drawn with the new
-                // colours (see GuiTheme).
-                new Setting.DropdownSetting("主题", dev.skypocket.gui.widget.ThemeStore::names,
-                        () -> cfg.clickGuiTheme, v -> {
-                            cfg.clickGuiTheme = v;
-                            dev.skypocket.gui.widget.ThemeStore.apply(v);
-                        }),
-                new Setting.BooleanSetting("毛玻璃效果", () -> cfg.clickGuiBlur, v -> {
-                    cfg.clickGuiBlur = v;
-                    ClickGuiBlur.apply();
-                }),
-                new Setting.SliderSetting("毛玻璃强度", 0, 100, () -> cfg.clickGuiBlurIntensity, v -> {
-                    cfg.clickGuiBlurIntensity = (int) Math.round(v);
-                    ClickGuiBlur.apply();
-                }, "%.0f%%", 1),
-                new Setting.SliderSetting("背景透明度", 0, 255, () -> cfg.clickGuiBackgroundAlpha,
-                        v -> cfg.clickGuiBackgroundAlpha = (int) Math.round(v), "%.0f", 1),
-                new Setting.BooleanSetting("文字阴影", () -> cfg.clickGuiTextShadow, v -> cfg.clickGuiTextShadow = v),
-
-                new Setting.Header("布局与动画", "调整 ClickGUI 缩放和打开/关闭动画"),
-                new Setting.SliderSetting("ClickGUI 缩放",
-                        ModConfig.CLICK_GUI_SCALE_MIN, ModConfig.CLICK_GUI_SCALE_MAX,
-                        () -> cfg.clickGuiScale, v -> cfg.clickGuiScale = (float) v, "%.1f",
-                        ModConfig.CLICK_GUI_SCALE_STEP),
-                new Setting.SliderSetting("动画时长", 0, 600, () -> cfg.clickGuiAnimDuration,
-                        v -> cfg.clickGuiAnimDuration = (int) Math.round(v), "%.0fms", 10),
-                new Setting.DropdownSetting("缓动曲线", Easing::ids,
-                        () -> cfg.clickGuiEasing, v -> cfg.clickGuiEasing = v),
-
-                new Setting.Header("行为", "控制模块生效范围和界面语言"),
-                new Setting.BooleanSetting("SkyBlock 模块仅在 SkyBlock 生效", () -> cfg.skyBlockModulesOnly,
-                        v -> cfg.skyBlockModulesOnly = v),
-                new Setting.DropdownSetting("语言",
-                        () -> List.of("跟随系统", "中文", "English"),
-                        Localization::displayName,
-                        value -> {
-                            String code = switch (value) {
-                                case "中文" -> "zh_cn";
-                                case "English" -> "en_us";
-                                default -> "system";
-                            };
-                            if (code.equals(cfg.language)) {
-                                return;
-                            }
-                            cfg.language = code;
-                            ConfigManager.save();
-                            Minecraft mc = Minecraft.getInstance();
-                            mc.schedule(() -> {
-                                if (mc.gui.screen() instanceof OneClickScreen s) {
-                                    s.rebuildAfterLanguageChange();
-                                }
-                            });
-                        }),
-
-                new Setting.Header("性能", "控制面板渲染缓存"),
-                new Setting.BooleanSetting("面板渲染缓存", () -> cfg.clickGuiPanelCache, v -> {
-                    cfg.clickGuiPanelCache = v;
-                    if (!v) {
-                        GuiPanelCache.release();
-                    }
-                }),
-
-                // Everything diagnostic lives here, folded away: these rows only write to the log and
-                // are of no use to a player. Giving the next debug switch an obvious home beats
-                // sprinkling them through the panel's settings.
-                new Setting.GroupSetting("调试", List.of(
-                        // Live token editor: gallery on the left, tokens in the middle, editor on the right.
-                        new Setting.ActionSetting("主题工作室", this::toggleDevDrawer),
-                        // Master switch for the mod's information logs; warnings and errors always print.
-                        new Setting.BooleanSetting("调试日志", () -> cfg.debugLog, v -> {
-                            cfg.debugLog = v;
-                            dev.skypocket.SkyPocketLog.apply(v);
-                        }),
-                        // Five-second line: frames, blits, bakes, and which gate a frame stopped at.
-                        new Setting.BooleanSetting("面板缓存统计", () -> cfg.panelCacheStats,
-                                v -> cfg.panelCacheStats = v),
-                        // UI v2 font comparison. These knobs are intentionally not persisted config:
-                        // they are temporary experiment controls and disappear when a policy is chosen.
-                        new Setting.Header("字体实验", "字体栅格、字重与渲染实验"),
-                        new Setting.BooleanSetting("实验：整数 advance", FontLab::integerAdvance,
-                                FontLab::setIntegerAdvance),
-                        new Setting.DropdownSetting("实验：原点定位", FontLab::originIds,
-                                FontLab::originId, FontLab::setOrigin),
-                        new Setting.DropdownSetting("实验：Hinting", FontLab::hintingIds,
-                                FontLab::hintingId, FontLab::setHinting),
-                        new Setting.DropdownSetting("实验：字重", FontLab::weightIds,
-                                FontLab::weightId, FontLab::setWeight),
-                        new Setting.DropdownSetting("实验：光栅倍率", FontLab::oversampleIds,
-                                FontLab::oversampleId, FontLab::setOversample),
-                        new Setting.BooleanSetting("实验：线性字体采样", FontLab::linearFilter,
-                                FontLab::setLinearFilter),
-                        new Setting.BooleanSetting("实验：自研字形图集", FontLab::atlasText,
-                                FontLab::setAtlasText),
-                        new Setting.SliderSetting("实验：覆盖率 Gamma", 0.8, 1.4,
-                                FontLab::gamma, FontLab::setGamma, "%.2f", 0.05),
-                        new Setting.ActionSetting("实验：应用最佳预设", () -> {
-                            FontLab.applyBestPreset();
-                            ConfigManager.touch();
-                        }),
-                        new Setting.ActionSetting("实验：应用 2x 平滑", () -> {
-                            FontLab.applySmoothPreset();
-                            ConfigManager.touch();
-                        }),
-                        new Setting.ActionSetting("实验：恢复原生字体", () -> {
-                            FontLab.applyCrispPreset();
-                            ConfigManager.touch();
-                        }),
-                        new Setting.ActionSetting("UI v2 测试页", () ->
-                                Minecraft.getInstance().gui.setScreen(new DevUiTestScreen()))
-                ), false).subtitle("字体与渲染调试选项"),
-
-                new Setting.Header("HUD 字体", "选择 HUD 文本使用的字体；切换后立即重新测量"),
-                new Setting.BooleanSetting("使用 SkyPocket 字体", () -> cfg.hudSkyPocketFont,
-                        v -> {
-                            cfg.hudSkyPocketFont = v;
-                            ConfigManager.touch();
-                        })
-        );
+        return PanelSettings.height(panelSettings);
     }
 
     private void rebuildSettingsWidgets() {
@@ -735,46 +528,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * {@code alpha} scales both colours so the same drawing can fade out with the panel's opening
      * animation.
      */
-    private void drawSpinner(GuiGraphicsExtractor graphics, long nowMs, float alpha) {
-        if (alpha <= 0f) {
-            return;
-        }
-        Matrix3x2fStack pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(offX, offY);
-        pose.scale(scaleX, scaleY);
-        final String label = "SkyPocket";
-        float textWidth = ClickGuiFonts.width(label);
-        float lineHeight = ClickGuiFonts.lineHeight();
-        float iconSize = 28f;
-        float gap = 10f;
-        float total = iconSize + gap + textWidth;
-        float x = PANEL_W / 2f - total / 2f;
-        float y = PANEL_H / 2f - iconSize / 2f;
-        long elapsed = Math.max(0L, nowMs - loadingStartMs);
-        float angle = (elapsed % LOADING_SPIN_PERIOD_MS) / (float) LOADING_SPIN_PERIOD_MS
-                * (float) (Math.PI * 2.0);
-        float iconCx = x + iconSize / 2f;
-        float iconCy = y + iconSize / 2f;
-        pose.pushMatrix();
-        pose.translate(iconCx, iconCy);
-        pose.rotate(angle);
-        pose.translate(-iconCx, -iconCy);
-        IconAtlas.paint(new dev.skypocket.ui.mc.McUiPainter(graphics), IconAtlas.Icon.LOADER,
-                new dev.skypocket.ui.Rect(x, y, iconSize, iconSize),
-                withAlpha(dev.skypocket.gui.widget.ClickGuiStyle.accent(), alpha));
-        pose.popMatrix();
-        ClickGuiFonts.drawText(graphics, label, x + iconSize + gap,
-                PANEL_H / 2f - lineHeight / 2f,
-                withAlpha(dev.skypocket.gui.widget.ClickGuiStyle.text(), alpha), true);
-        pose.popMatrix();
-    }
-
-    private static int withAlpha(int color, float alpha) {
-        int a = Math.round(((color >>> 24) & 0xFF) * alpha);
-        return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
-    }
-
     /**
      * Offscreen first paint of the panel while the loading animation is on screen.
      *
@@ -805,10 +558,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * than keeping it on an element - the footer buttons and the shell cache key both read it.
      */
     private void paintPanel(GuiGraphicsExtractor graphics, double mouseX, double mouseY, float delta) {
-        dev.skypocket.render.ScissorTracker.reset(graphics);
+        dev.skypocket.render.gui.ScissorTracker.reset(graphics);
         if (loading) {
             long nowMs = System.currentTimeMillis();
-            if (!dev.skypocket.render.GuiCornerTextures.hasPending() && !loadingWarmDone) {
+            if (!dev.skypocket.render.gui.GuiCornerTextures.hasPending() && !loadingWarmDone) {
                 // Masks are baked: rehearse the panel's first paint off screen while the spinner is
                 // on screen, warming AtlasText glyphs, icon atlases and the draw path.
                 prewarmPanelFirstPaint();
@@ -823,7 +576,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 animStartMs = nowMs;
                 spinnerFading = true;
             } else {
-                drawSpinner(graphics, nowMs, 1f);
+                PanelRenderer.drawSpinner(graphics, offX, offY, scaleX, scaleY,
+                        nowMs, loadingStartMs, 1f);
                 return;
             }
         }
@@ -875,7 +629,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             spinnerFading = false;
             return;
         }
-        drawSpinner(graphics, now, alpha);
+        PanelRenderer.drawSpinner(graphics, offX, offY, scaleX, scaleY,
+                now, loadingStartMs, alpha);
     }
 
 
@@ -923,7 +678,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             pose.translate(dx, 0);
             ClickGuiFonts.drawText(graphics, feature.name(), SIDEBAR_W + 35,
                     contentTop() - paneScroll + 4,
-                    dev.skypocket.gui.widget.ClickGuiStyle.text(), true);
+                    dev.skypocket.gui.theme.ClickGuiStyle.text(), true);
             SettingsPage page = feature == transitionPageFeature && transitionPage != null
                     ? transitionPage
                     : statsPageFeature == feature ? statsPage : null;
@@ -938,47 +693,41 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     /** The current view with a different feature/scroll, for drawing the outgoing side. */
-        /** Browser-style history for the card pane: "" is the grid, otherwise a module id. */
-    private final java.util.ArrayDeque<String> backStack = new java.util.ArrayDeque<>();
-    private final java.util.ArrayDeque<String> forwardStack = new java.util.ArrayDeque<>();
+    private final PanelNavigator navigator = new PanelNavigator();
 
     /** Opens a module (or the grid when {@code id} is null), remembering where we came from. */
     private void navigate(String id) {
         String target = id == null ? "" : id;
-        if (target.equals(currentId())) {
-            return;
-        }
-        if (!target.isEmpty()) {
-            Feature feature = resolve(target);
+        if (!navigator.navigate(target, t -> {
+            if (t.isEmpty()) {
+                return true;
+            }
+            Feature feature = resolve(t);
             // A module without settings has no detail page; the card click is already swallowed,
             // but keyboard/history paths must not create one either.
-            if (feature == null || !feature.hasSettings()) {
-                return;
-            }
+            return feature != null && feature.hasSettings();
+        })) {
+            return;
         }
-        backStack.push(currentId());
-        forwardStack.clear();
-        applyNavigation(target);
+        applyNavigation(navigator.current());
     }
 
     private void goBack() {
-        if (backStack.isEmpty()) {
-            return;
+        String target = navigator.back();
+        if (target != null) {
+            applyNavigation(target);
         }
-        forwardStack.push(currentId());
-        applyNavigation(backStack.pop());
     }
 
     private void goForward() {
-        if (forwardStack.isEmpty()) {
-            return;
+        String target = navigator.forward();
+        if (target != null) {
+            applyNavigation(target);
         }
-        backStack.push(currentId());
-        applyNavigation(forwardStack.pop());
     }
 
     private String currentId() {
-        return viewingFeature == null ? "" : viewingFeature.id();
+        return navigator.current();
     }
 
     private void applyNavigation(String id) {
@@ -1030,7 +779,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     private void drawPanel(GuiGraphicsExtractor graphics, int lmx, int lmy, float delta) {
-        dev.skypocket.render.ScissorTracker.reset(graphics);
+        dev.skypocket.render.gui.ScissorTracker.reset(graphics);
         PanelRenderer.drawBackground(graphics, view());
         // The footer is drawn live, in sequence, with nothing cached above it.
         //
@@ -1076,7 +825,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 dev.skypocket.ui.mc.McUiPainter titlePainter =
                         new dev.skypocket.ui.mc.McUiPainter(graphics);
                 titlePainter.text(viewingFeature.name(), SIDEBAR_W + 35,
-                        top - scrollY + 4, dev.skypocket.gui.widget.ClickGuiStyle.text());
+                        top - scrollY + 4, dev.skypocket.gui.theme.ClickGuiStyle.text());
             }
             paintPaneLayer(graphics, statsLayer);
             graphics.disableScissor();
@@ -1091,39 +840,12 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         paintPaneLayer(graphics, topBarLayer);
 
         // Title sits above the cached shell; the footer is part of the shell slot.
-        int logoSource = ClickGuiMetrics.nearestLogoSample(LOGO_SIZE);
-        net.minecraft.resources.Identifier logo = ModuleIcon.logo(logoSource);
-        boolean hasLogo = !Minecraft.getInstance().getResourceManager()
-                .getResourceStack(logo).isEmpty();
-        int titleX = 32;
-        if (hasLogo) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, logo,
-                    LOGO_X, LOGO_Y, 0, 0, LOGO_SIZE, LOGO_SIZE, logoSource, logoSource,
-                    logoSource, logoSource, 0xFFFFFFFF);
-            titleX = LOGO_X + LOGO_SIZE + TITLE_LOGO_GAP;
-        }
-        // The title and the version are laid out as one block centred on the logo's vertical
-        // midpoint, so the pair reads as belonging to the mark rather than the title alone being
-        // positioned and the version tacked on below it.
-        // lineHeight() is the design size, which is what a scale multiplies.
-        float titleLine = ClickGuiFonts.lineHeight() * ClickGuiFonts.HEADING_SCALE;
-        float versionLine = ClickGuiFonts.lineHeight() * VERSION_SCALE;
-        float blockTop = LOGO_Y + LOGO_SIZE / 2f
-                - (titleLine + TITLE_VERSION_GAP + versionLine) / 2f;
-        ClickGuiFonts.drawTextWeighted(graphics, "SkyPocket", titleX, blockTop,
-                dev.skypocket.gui.widget.ClickGuiStyle.text(), true,
-                ClickGuiFonts.HEADING_SCALE, dev.skypocket.render.FontLab.Weight.SEMIBOLD);
-        // The version line mirrors the settings page's description rows: same scale, same REGULAR
-        // weight, same textSecondary colour token. In ClickGuiStyle that token is named
-        // description(), which is exactly the role this line plays under the title.
-        ClickGuiFonts.drawTextWeighted(graphics, SkyPocketMod.version(), titleX,
-                blockTop + titleLine + TITLE_VERSION_GAP,
-                dev.skypocket.gui.widget.ClickGuiStyle.description(), true,
-                VERSION_SCALE, dev.skypocket.render.FontLab.Weight.REGULAR);
+        PanelRenderer.drawTitle(graphics);
     }
 
     /** The theme editor drawer (replaces the old studio screen; see {@link DevDrawer}). */
     private final DevDrawer devDrawer = new DevDrawer();
+    private final DrawerLayer drawerLayer = new DrawerLayer();
 
     /** Opens the drawer, or closes it - closing restores the palette it was opened with. */
     private void toggleDevDrawer() {
@@ -1344,11 +1066,123 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 }
             });
 
+    /**
+     * The drawer floats above the panel in screen space, so its layer converts host design
+     * coordinates back into screen units; its bounds cover the full screen and
+     * {@link #contains(float, float)} narrows hit testing to the open drawer's actual rectangle.
+     */
+    private final class DrawerLayer implements dev.skypocket.ui.host.Layer {
+        private boolean pointerCaptured;
+
+        @Override
+        public dev.skypocket.ui.Rect boundsOnScreen() {
+            return new dev.skypocket.ui.Rect((float) localX(0), (float) localY(0),
+                    (float) (localX(width) - localX(0)), (float) (localY(height) - localY(0)));
+        }
+
+        @Override
+        public float scale() {
+            return (float) (1.0 / (animScale() * scaleX));
+        }
+
+        @Override
+        public boolean isOpen() {
+            return devDrawer.isOpen();
+        }
+
+        @Override
+        public boolean contains(float hostX, float hostY) {
+            if (!devDrawer.isOpen()) {
+                return false;
+            }
+            dev.skypocket.ui.Rect b = boundsOnScreen();
+            float s = scale();
+            return devDrawer.containsScreen((hostX - b.x()) / s, (hostY - b.y()) / s, width, height);
+        }
+
+        @Override
+        public void paint(dev.skypocket.ui.UiPainter painter) {
+            // Painted in paintHost after the panel, in screen space.
+        }
+
+        @Override
+        public boolean pointerDown(float x, float y, int button, int modifiers) {
+            boolean used = devDrawer.mouseClicked(x, y, width, height,
+                    dev.skypocket.ui.input.Modifiers.shift(modifiers),
+                    dev.skypocket.ui.input.Modifiers.control(modifiers));
+            pointerCaptured = used;
+            return used;
+        }
+
+        @Override
+        public boolean pointerMove(float x, float y, int modifiers) {
+            if (!devDrawer.isOpen()) {
+                return false;
+            }
+            if (pointerCaptured) {
+                devDrawer.mouseDragged(x, y, width, height);
+            } else {
+                devDrawer.mouseMoved(x, y, width, height);
+            }
+            return true;
+        }
+
+        @Override
+        public boolean pointerUp(float x, float y, int button, int modifiers) {
+            if (!devDrawer.isOpen()) {
+                return false;
+            }
+            devDrawer.mouseReleased();
+            pointerCaptured = false;
+            return true;
+        }
+
+        @Override
+        public boolean wheel(float x, float y, float delta, int modifiers) {
+            return devDrawer.mouseScrolled(x, y, delta, width, height);
+        }
+
+        @Override
+        public boolean keyDown(dev.skypocket.ui.input.KeyEvent event) {
+            return devDrawer.keyDown(event);
+        }
+
+        @Override
+        public boolean keyUp(dev.skypocket.ui.input.KeyEvent event) {
+            return devDrawer.keyUp(event);
+        }
+
+        @Override
+        public boolean textInput(String text) {
+            return !text.isEmpty() && devDrawer.charTyped(text.charAt(0));
+        }
+
+        @Override
+        public boolean preedit(dev.skypocket.ui.input.PreeditEvent event) {
+            return devDrawer.preedit(event == null ? "" : event.text());
+        }
+
+        @Override
+        public boolean hasFocus() {
+            return devDrawer.isOpen();
+        }
+
+        @Override
+        public void clearFocus() {
+        }
+
+        @Override
+        public boolean hasPointerCapture() {
+            return pointerCaptured;
+        }
+    }
+
     @Override
     protected java.util.List<dev.skypocket.ui.host.Layer> layers() {
         // Lowest first. The top bar is above both pages; the settings column sits to the right of
-        // the chrome, so their hit areas do not overlap except on the boundary row.
-        return java.util.List.of(modulesLayer, moduleChromeLayer, statsLayer, topBarLayer);
+        // the chrome, so their hit areas do not overlap except on the boundary row. The drawer is
+        // last: it floats above everything in screen space.
+        return java.util.List.of(modulesLayer, moduleChromeLayer, statsLayer, topBarLayer, drawerLayer);
     }
 
     /**
@@ -1390,12 +1224,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (closing) {
             return false;
         }
-        // The drawer is not a layer yet, and it floats above every layer that is. It has to be asked
-        // before the host, or a press inside it lands on the page underneath: the host dispatches
-        // top-down over layers only, and the drawer is not in that list.
-        if (devDrawer.mouseClicked(event.x(), event.y(), width, height, shiftDown, ctrlDown)) {
-            return true;
-        }
         if (super.mouseClicked(event, doubled)) {
             return true;
         }
@@ -1403,8 +1231,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         double lx = localX(event.x());
         double ly = localY(event.y());
 
-        if (!dev.skypocket.util.MouseButtons.isLeft(event.button())) {
-            return super.mouseClicked(new MouseButtonEvent(lx, ly, event.buttonInfo()), doubled);
+        if (!MouseButtons.isLeft(event.button())) {
+            // The host already offered this press to every layer once, with its real mapped
+            // button. A non-left click never reaches the footer buttons.
+            return false;
         }
 
         // The pages and the top bar are layers, so the host already offered them the press. What is
@@ -1412,7 +1242,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         PanelInput.Hit hit = PanelInput.hit(lx, ly);
         switch (hit.kind()) {
             case FOOTER_BUTTON -> {
-                Minecraft.getInstance().gui.setScreen(new HudPositionEditorScreen(this));
+                net.minecraft.client.gui.screens.Screen editor = HudEditorLauncher.open(this);
+                if (editor != null) {
+                    Minecraft.getInstance().gui.setScreen(editor);
+                }
                 return true;
             }
             case FOOTER_SETTINGS -> {
@@ -1437,7 +1270,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (!inBody(lx, ly)) {
             return false;
         }
-        return super.mouseClicked(new MouseButtonEvent(lx, ly, event.buttonInfo()), doubled);
+        return false;
     }
 
 
@@ -1449,9 +1282,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (modulesPage != null) {
             modulesPage.clearHover();
         }
-        backStack.push(currentId());
-        forwardStack.clear();
-        applyNavigation(PANEL_SETTINGS_ID);
+        if (navigator.navigate(PANEL_SETTINGS_ID, t -> true)) {
+            applyNavigation(PANEL_SETTINGS_ID);
+        }
     }
 
     /**
@@ -1484,23 +1317,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (loading) {
             return false;
         }
-        // The drawer floats above the layers and is not one of them, so it is asked first - the
-        // same order mouseClicked uses. Asking the host first meant a drag started inside the drawer
-        // was delivered to the page underneath, and the drawer never saw its own drag.
-        if (devDrawer.mouseDragged(event.x(), event.y(), width, height)) {
-            return true;
-        }
-        if (super.mouseDragged(event, deltaX, deltaY)) {
-            return true;
-        }
-        layout();
-        double lx = localX(event.x());
-        double ly = localY(event.y());
-        // Every pane and the top bar are layers, so the host already routed the drag to whichever
-        // of them captured it; only the drawer's own drag handling is left above.
-        float anim = animScale();
-        return super.mouseDragged(new MouseButtonEvent(lx, ly, event.buttonInfo()),
-                deltaX / (scaleX * anim), deltaY / (scaleY * anim));
+        return super.mouseDragged(event, deltaX, deltaY);
     }
 
     @Override
@@ -1508,28 +1325,13 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (loading) {
             return false;
         }
-        // Released before the host, and unconditionally: the drawer's router clears its pressed
-        // state here. Letting the host consume the release first left the drawer believing the
-        // button was still down, so the next press on it did nothing.
-        devDrawer.mouseReleased();
-        if (super.mouseReleased(event)) {
-            return true;
-        }
-        layout();
-        double lx = localX(event.x());
-        double ly = localY(event.y());
-        // Layers released their own captures inside the host.
-        return super.mouseReleased(new MouseButtonEvent(lx, ly, event.buttonInfo()));
+        return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (loading) {
             return false;
-        }
-        // Drawer first, for the same reason as the press: it is above every layer.
-        if (devDrawer.mouseScrolled(mouseX, mouseY, verticalAmount, width, height)) {
-            return true;
         }
         if (super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
             return true;
@@ -1550,51 +1352,19 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         return true;
     }
 
-    /**
-     * Modifier state, tracked from the key events themselves - the same way the HUD editor does it.
-     *
-     * <p>{@code Screen} has no portable "is control down" helper in this mapping, and polling GLFW while
-     * an event is dispatched proved unreliable. Without this the settings page passed {@code false} for
-     * both modifiers, so Ctrl+C/V worked in the card's fields but not in the page's - the two hosts had
-     * silently drifted apart.
-     */
-    private boolean shiftDown;
-    private boolean ctrlDown;
-
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
         if (loading) {
             return;
         }
         super.mouseMoved(mouseX, mouseY);
-        // Every page is a layer and the host gave the move to whichever one is under the pointer.
-        // The drawer is the last holdout, and it floats above everything, so it gets the move after
-        // the host - and swallows it while open.
-        if (devDrawer.isOpen()) {
-            devDrawer.mouseMoved(mouseX, mouseY, width, height);
-        }
     }
-
 
     @Override
     public boolean keyReleased(KeyEvent event) {
         if (loading) {
             return false;
         }
-        if (super.keyReleased(event)) {
-            return true;
-        }
-        if (devDrawer.keyReleased(event)) {
-            return true;
-        }
-        int key = event.key();
-        if (InputKeys.isShift(event)) {
-            shiftDown = false;
-        }
-        if (InputKeys.isControl(event)) {
-            ctrlDown = false;
-        }
-        // Layers were offered the key inside the host.
         return super.keyReleased(event);
     }
 
@@ -1603,58 +1373,25 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (loading) {
             return false;
         }
+        if (SkyPocketMod.getClickGuiKey() != null && SkyPocketMod.getClickGuiKey().matches(event)) {
+            onClose();
+            return true;
+        }
         if (super.keyPressed(event)) {
             return true;
         }
         if (closing) {
             return true;
         }
-        int key = event.key();
-        if (InputKeys.isShift(event)) {
-            shiftDown = true;
-        }
-        if (InputKeys.isControl(event)) {
-            ctrlDown = true;
-        }
-        if (SkyPocketMod.getClickGuiKey() != null && SkyPocketMod.getClickGuiKey().matches(event)) {
-            onClose();
-            return true;
-        }
-        // The drawer owns its picker's fields; ESC closes the drawer before it closes the screen.
-        if (devDrawer.keyPressed(event)) {
-            return true;
-        }
-        if (devDrawer.isOpen() && InputKeys.isEscape(event)) {
-            devDrawer.close();
-            return true;
-        }
-        // Every pane is a layer now, and the host has already offered the key to the one that owns
-        // focus - and closed the screen on ESC when none did. What is left is the screen's own key
-        // handling: the shortcut that opens this GUI, which no pane should see.
-        return super.keyPressed(event);
+        return false;
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (loading) {
+        if (loading || closing) {
             return false;
         }
-        if (super.charTyped(event)) {
-            return true;
-        }
-        if (closing) {
-            return false;
-        }
-        // The drawer is not a layer yet, so it still gets typed characters here. Every page moved to
-        // the host, which is why the old "append to search when nothing else wanted it" fallback is
-        // gone: the search box is a control in the top bar layer and takes its own input.
-        if (event.isAllowedChatCharacter()) {
-            String typed = event.codepointAsString();
-            if (!typed.isEmpty() && devDrawer.charTyped(typed.charAt(0))) {
-                return true;
-            }
-        }
-        return false;
+        return super.charTyped(event);
     }
 
     @Override
@@ -1662,11 +1399,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (loading) {
             return false;
         }
-        if (super.preeditUpdated(event)) {
-            return true;
-        }
-        // Only the drawer is left outside the host; every page takes its own composition now.
-        return devDrawer.preedit(event == null ? "" : event.fullText());
+        return super.preeditUpdated(event);
     }
 
     @Override

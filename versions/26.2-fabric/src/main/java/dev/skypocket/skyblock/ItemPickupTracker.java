@@ -1,6 +1,7 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -29,7 +30,7 @@ import java.util.Map;
  * items there come from the creative item picker rather than from the world, and deleting a stack is a
  * real inventory edit that should still be reported.
  */
-public final class ItemPickupTracker {
+public final class ItemPickupTracker implements ClientSession.SessionScoped {
     /** Hypixel's SkyBlock menu, which occupies the last hotbar slot and must not count as an item. */
     private static final int SLOT_SKYBLOCK_MENU = 8;
 
@@ -38,8 +39,18 @@ public final class ItemPickupTracker {
     /** Frozen when a container screen opens, compared when it closes. */
     private static Map<String, Snapshot> containerSnapshot;
     private static ClientLevel lastLevel;
+    private static final ItemPickupTracker INSTANCE = new ItemPickupTracker();
 
     private ItemPickupTracker() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        clear();
     }
 
     public static void tick(Minecraft mc) {
@@ -159,6 +170,7 @@ public final class ItemPickupTracker {
         ENTRIES.clear();
         previous = null;
         containerSnapshot = null;
+        lastLevel = null;
     }
 
     public static final class Entry {

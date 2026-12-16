@@ -7,12 +7,10 @@ import dev.skypocket.ui.ScrollView;
 import dev.skypocket.ui.Size;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextMeasurer;
-import dev.skypocket.ui.UiElement;
+import dev.skypocket.ui.widget.WidgetPalette;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -65,7 +63,7 @@ class HoverScrollTest {
         content.add(first);
         content.add(second);
         content.add(third);
-        ScrollView view = new ScrollView(sized(100f, 100f), content, 20f);
+        ScrollView view = new ScrollView(sized(100f, 100f), content, 20f, true, WidgetPalette.DARK);
         root.add(view);
         LayoutEngine.layout(root, 100f, 100f, MONO);
         view.refresh();

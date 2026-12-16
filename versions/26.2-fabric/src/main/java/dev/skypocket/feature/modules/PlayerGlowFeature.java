@@ -1,5 +1,8 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +27,6 @@ public final class PlayerGlowFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().playerGlowBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -43,8 +42,8 @@ public final class PlayerGlowFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("外观", "调整玩家发光的颜色"),
-                new Setting.ColorSetting("发光颜色",
+                new Header("外观", "调整玩家发光的颜色"),
+                new ColorSetting("发光颜色",
                         () -> cfg.playerGlowBlock.playerGlowColor, v -> cfg.playerGlowBlock.playerGlowColor = v));
     }
 }

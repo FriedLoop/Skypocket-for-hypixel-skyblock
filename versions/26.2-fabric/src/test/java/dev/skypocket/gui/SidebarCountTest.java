@@ -1,12 +1,10 @@
 package dev.skypocket.gui;
 
 import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.gui.widget.ClickGuiStyle;
-import dev.skypocket.ui.Dimension;
+import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.ui.LayoutEngine;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Size;
-import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextWeight;
 import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.TextMeasurer;

@@ -1,9 +1,20 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.render.world.TpsEstimator;
+
+import dev.skypocket.net.PingMonitor;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ChoiceSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.FpsTpsPingConfig;
+import dev.skypocket.config.feature.FpsTpsPingConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.FpsTpsPingHudElement;
@@ -29,10 +40,6 @@ public final class FpsTpsPingFeature implements FeatureModule {
     public Category category() {
         return Category.HUD;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().fpsTpsPingBlock;
-    }
 
     @Override
     public boolean isEnabled() {
@@ -48,18 +55,18 @@ public final class FpsTpsPingFeature implements FeatureModule {
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "选择显示项目、大小与排版"),
-                new Setting.BooleanSetting("FPS",
+                new Header("显示", "选择显示项目、大小与排版"),
+                new BooleanSetting("FPS",
                         () -> cfg.fpsTpsPingBlock.fpsTpsPingShowFps, v -> cfg.fpsTpsPingBlock.fpsTpsPingShowFps = v),
-                new Setting.BooleanSetting("TPS",
+                new BooleanSetting("TPS",
                         () -> cfg.fpsTpsPingBlock.fpsTpsPingShowTps, v -> cfg.fpsTpsPingBlock.fpsTpsPingShowTps = v),
-                new Setting.BooleanSetting("Ping",
+                new BooleanSetting("Ping",
                         () -> cfg.fpsTpsPingBlock.fpsTpsPingShowPing, v -> cfg.fpsTpsPingBlock.fpsTpsPingShowPing = v),
-                new Setting.SliderSetting("大小", 0.25, 6.0,
+                new SliderSetting("大小", 0.25, 6.0,
                         () -> cfg.fpsTpsPingBlock.fpsTpsPingScale,
                         v -> cfg.fpsTpsPingBlock.fpsTpsPingScale = (float) v, "%.2f", ModConfig.SCALE_GRID),
                 // A boolean field shown as a two-option choice: index 0 is vertical.
-                new Setting.ChoiceSetting("排版", List.of("竖向排版", "横向排版"),
+                new ChoiceSetting("排版", List.of("竖向排版", "横向排版"),
                         () -> cfg.fpsTpsPingBlock.fpsTpsPingVertical ? 0 : 1,
                         index -> cfg.fpsTpsPingBlock.fpsTpsPingVertical = index == 0));
     }
@@ -79,6 +86,7 @@ public final class FpsTpsPingFeature implements FeatureModule {
                 .y(c -> cfg(c).fpsTpsPingY, (c, v) -> cfg(c).fpsTpsPingY = v)
                 .scale(c -> cfg(c).fpsTpsPingScale, (c, v) -> cfg(c).fpsTpsPingScale = (float) v)
                 .defaults(4, 4)
+                .lineHeight(c -> FpsTpsPingHudElement.lineHeight(Minecraft.getInstance(), ConfigManager.get()))
                 .visibleWhen(c -> cfg(c).fpsTpsPingEnabled)
                 .build());
     }
@@ -86,5 +94,13 @@ public final class FpsTpsPingFeature implements FeatureModule {
     /** The config object the spec accessors receive. */
     private static FpsTpsPingConfig cfg(Object ignored) {
         return ConfigManager.get().fpsTpsPingBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(FpsTpsPingHudElement::register);
+        runtime.onInit(PingMonitor::init);
+        runtime.onInit(TpsEstimator::init);
+        runtime.onTick(PingMonitor::onClientTick);
     }
 }

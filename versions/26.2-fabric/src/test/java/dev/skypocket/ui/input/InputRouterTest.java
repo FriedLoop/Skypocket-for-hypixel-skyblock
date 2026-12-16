@@ -8,6 +8,7 @@ import dev.skypocket.ui.Size;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextMeasurer;
 import dev.skypocket.ui.UiElement;
+import dev.skypocket.ui.widget.WidgetPalette;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -394,7 +395,8 @@ class InputRouterTest {
         content.add(first);
         content.add(second);
         ScrollView view = new ScrollView(Style.builder()
-                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 50f);
+                .width(Dimension.points(100f)).height(Dimension.points(100f)).build(), content, 50f,
+                true, WidgetPalette.DARK);
         root.add(view);
         InputRouter router = routerFor(root);
         view.refresh();

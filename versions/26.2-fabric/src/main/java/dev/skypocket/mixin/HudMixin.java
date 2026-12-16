@@ -2,7 +2,7 @@ package dev.skypocket.mixin;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.render.StatsOverlayRenderer;
+import dev.skypocket.render.world.StatsOverlayRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.world.entity.player.Player;

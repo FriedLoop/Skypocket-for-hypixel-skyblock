@@ -1,5 +1,7 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.gui.setting.Header;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -24,10 +26,6 @@ public final class HideOtherPlayersPresentsFeature implements FeatureModule {
     public Category category() {
         return Category.ESP;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().hideOtherPlayersPresentsBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -47,6 +45,6 @@ public final class HideOtherPlayersPresentsFeature implements FeatureModule {
     @Override
     public List<Setting> settings() {
         return List.of(
-                new Setting.Header("行为", "隐藏既不是给你的、也不是你送出的 Jerry 礼物"));
+                new Header("行为", "隐藏既不是给你的、也不是你送出的 Jerry 礼物"));
     }
 }

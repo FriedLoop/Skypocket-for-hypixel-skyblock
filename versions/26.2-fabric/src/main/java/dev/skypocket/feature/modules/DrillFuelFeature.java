@@ -1,9 +1,18 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.skyblock.DrillFuelTracker;
+
+import dev.skypocket.feature.FeatureRuntime;
+
+import dev.skypocket.gui.setting.BooleanSetting;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.SliderSetting;
+
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.feature.config.DrillFuelBarConfig;
+import dev.skypocket.config.feature.DrillFuelBarConfig;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.DrillFuelBarHudElement;
@@ -28,10 +37,6 @@ public final class DrillFuelFeature implements FeatureModule {
     public Category category() {
         return Category.MINING;
     }
-    @Override
-    public Object config() {
-        return ConfigManager.get().drillFuelBarBlock;
-    }
 
     @Override
     public boolean skyBlockOnly() {
@@ -52,16 +57,16 @@ public final class DrillFuelFeature implements FeatureModule {
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
         return List.of(
-                new Setting.Header("显示", "手持钻头时显示燃料条，使用现有条形纹理"),
-                new Setting.BooleanSetting("显示数字",
+                new Header("显示", "手持钻头时显示燃料条，使用现有条形纹理"),
+                new BooleanSetting("显示数字",
                         () -> cfg.drillFuelBarBlock.drillFuelShowNumber, v -> cfg.drillFuelBarBlock.drillFuelShowNumber = v),
-                new Setting.ColorSetting("燃料条颜色",
+                new ColorSetting("燃料条颜色",
                         () -> cfg.drillFuelBarBlock.drillFuelBarColor, v -> cfg.drillFuelBarBlock.drillFuelBarColor = v),
                 // Width and height are ints; the slider still reports a double and truncates.
-                new Setting.SliderSetting("宽度", 40, 400,
+                new SliderSetting("宽度", 40, 400,
                         () -> cfg.drillFuelBarBlock.drillFuelBarWidth, v -> cfg.drillFuelBarBlock.drillFuelBarWidth = (int) v,
                         "%.0f", 1),
-                new Setting.SliderSetting("高度", 8, 20,
+                new SliderSetting("高度", 8, 20,
                         () -> cfg.drillFuelBarBlock.drillFuelBarHeight, v -> cfg.drillFuelBarBlock.drillFuelBarHeight = (int) v,
                         "%.0f", 1));
     }
@@ -98,11 +103,18 @@ public final class DrillFuelFeature implements FeatureModule {
                     @Override public int minHeight() { return 8; }
                     @Override public int maxHeight() { return 20; }
                 })
+                .preview((graphics, c) -> DrillFuelBarHudElement.preview(graphics, ConfigManager.get()))
                 .build());
     }
 
     /** The config block the spec accessors receive. */
     private static DrillFuelBarConfig cfg(Object ignored) {
         return ConfigManager.get().drillFuelBarBlock;
+    }
+
+    @Override
+    public void register(FeatureRuntime runtime) {
+        runtime.onInit(DrillFuelBarHudElement::register);
+        runtime.onInit(DrillFuelTracker::init);
     }
 }

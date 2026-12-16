@@ -3,6 +3,7 @@ package dev.skypocket.chat;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.mixin.ChatComponentAccessor;
+import dev.skypocket.net.ClientSession;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,7 @@ import java.util.Map;
  * <p>Dividers (a line of {@code -}, {@code =} or {@code ▬}) never compact: on Hypixel they bracket a
  * group of lines, and collapsing them would eat the block they delimit.
  */
-public final class ChatCompactor {
+public final class ChatCompactor implements ClientSession.SessionScoped {
 
     /** One run of a message: how many times it was seen, when, and the line currently showing it. */
     private record Entry(int count, long lastSeenMs, GuiMessage line) {
@@ -42,8 +43,18 @@ public final class ChatCompactor {
     private static Component pendingKey;
     private static int pendingCount;
     private static long pendingSeenMs;
+    private static final ChatCompactor INSTANCE = new ChatCompactor();
 
     private ChatCompactor() {
+    }
+
+    public static void init() {
+        ClientSession.register(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        clear();
     }
 
     /**
@@ -141,5 +152,7 @@ public final class ChatCompactor {
     public static void clear() {
         SEEN.clear();
         pendingKey = null;
+        pendingCount = 0;
+        pendingSeenMs = 0;
     }
 }
