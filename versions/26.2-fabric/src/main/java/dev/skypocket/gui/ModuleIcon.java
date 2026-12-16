@@ -23,7 +23,7 @@ public final class ModuleIcon {
                 "textures/gui/sprites/icons/skyblockmarker_40.png");
     }
 
-    /** The ClickGUI title-bar logo. A text-free variant wins when supplied. */
+    /** The ClickGUI title-bar logo. Transparent background: the title text sits beside it. */
     public static Identifier logo() {
         return logo(48);
     }
@@ -35,7 +35,7 @@ public final class ModuleIcon {
             default -> 96;
         };
         return Identifier.fromNamespaceAndPath(SkyPocketMod.MOD_ID,
-                "textures/gui/sprites/logos/skypocketiconforclickgui_rounded_" + size + ".png");
+                "textures/gui/sprites/logos/skypocket_logo_" + size + ".png");
     }
 
     /** Whether a custom icon texture has been provided for the module. */
