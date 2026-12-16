@@ -1,0 +1,58 @@
+<p align="center">
+  <img src="versions/26.2-fabric/src/main/resources/assets/skypocket/icon.png" width="96" alt="SkyPocket">
+</p>
+
+# SkyPocket
+
+[简体中文](README.md) · **English**
+
+SkyPocket is a client-side Fabric mod for **Hypixel SkyBlock**. Track commissions and drill fuel while mining, see fishing hotspots on the water, and check a Slayer boss’s health and timer above its head.
+
+Search for features in the settings panel, drag HUD elements into place, and customize the theme and colors. The interface supports English and Simplified Chinese.
+
+[Download SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [Features](#features) · [Report an issue](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
+
+## Getting started
+
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** or **26.3** and use **Java 25**.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and [SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) for your Minecraft version. Place both JARs in your instance’s `mods` folder. For 26.3, choose the file starting with `skypocket-26.3-fabric-`. Skip files ending in `-sources.jar`.
+3. In game, press **Right Shift** by default or type `/skypocket` to open settings. You can also open them through [Mod Menu](https://modrinth.com/mod/modmenu) if installed.
+
+## Features
+
+### Mining
+
+- Sort commissions and check remaining fuel while holding a drill.
+- Track your mining ability cooldown. Enable **Pickaxe Ability** in SkyBlock’s `/widgets` menu to see the countdown.
+- Use block outlines and sound cues to time your next block. Adjust the timing to suit your play style.
+
+### Fishing
+
+- Mark hotspots on the water and customize their appearance and display distance.
+- Show a warning when a Legendary or Mythic sea creature spawns.
+- Track the charge of Thunder in a Bottle, Storm in a Bottle or Hurricane in a Bottle.
+
+### Slayer and combat
+
+- Show boss health and timers on name tags, including remaining shield hits for Voidgloom Seraph.
+- Mark Sven Packmaster with an arrow and hide unpossessed summons during T5 fights.
+- Merge damage numbers, highlight players and Ender Dragons, and disable camera shake when hit.
+
+### HUD and items
+
+- Display health and mana as classic icons or modern bars, and track skill progress.
+- Review items gained or lost, highlight drops by rarity, and scroll through long tooltips.
+- Resize held items and reposition their names.
+
+### Visibility, chat and utilities
+
+- Hide players near NPCs or the Hub spawn, grass, arrows and other players’ Jerry gifts.
+- Customize your crosshair, block outlines, hitboxes and post-processing effects.
+- Merge repeated chat messages and customize the text and sound of mention alerts.
+- Toggle sprint and display FPS, TPS, ping, a clock and the world day count.
+
+## License
+
+Copyright (C) 2026 bitveil
+
+SkyPocket is licensed under the GNU LGPL v3 or later. See [LICENSE](LICENSE), [LICENSE.GPL-3.0](LICENSE.GPL-3.0) and [third-party notices](THIRD-PARTY-NOTICES.md).

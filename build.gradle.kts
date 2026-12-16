@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
 import java.lang.module.ModuleDescriptor
 import org.gradle.api.plugins.BasePluginExtension
 import org.gradle.api.plugins.JavaPluginExtension
@@ -219,12 +221,48 @@ bloom {
     }
 }
 
+val modMetadata = mapOf(
+    "version" to project.version.toString(),
+    "minecraftVersion" to mcVersion,
+    "loaderVersion" to versioned("loader_version"),
+    "javaVersion" to versioned("java_version")
+)
 tasks.named<ProcessResources>("processResources") {
-    inputs.property("version", project.version)
+    inputs.properties(modMetadata)
     filesMatching("fabric.mod.json") {
-        expand(mapOf("version" to project.version))
+        expand(modMetadata)
     }
 }
+
+val notices = listOf("LICENSE", "LICENSE.GPL-3.0", "LICENSE.LGPL-2.1",
+    "THIRD-PARTY-NOTICES.md", "tools/ICON-LICENSES.md")
+tasks.withType<Jar>().configureEach {
+    from(rootProject.projectDir) { include(notices) }
+}
+
+// Check the distributable itself, including version-specific resource expansion.
+val checkModJar by tasks.registering {
+    group = "verification"
+    val archive = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    inputs.file(archive)
+    doLast {
+        ZipFile(archive.get().asFile).use { zip ->
+            for (path in notices + "assets/skypocket/font/OFL.txt") {
+                check((zip.getEntry(path)?.size ?: 0L) > 0) { "Missing or empty: $path" }
+            }
+            val metadata = zip.getInputStream(zip.getEntry("fabric.mod.json")).use {
+                JsonSlurper().parse(it) as Map<*, *>
+            }
+            val deps = metadata["depends"] as Map<*, *>
+            check(metadata["version"] == modMetadata["version"])
+            check(metadata["license"] == "LGPL-3.0-or-later")
+            check(deps["minecraft"] == mcVersion) { "Expected Minecraft $mcVersion, got ${deps["minecraft"]}" }
+            check(deps["fabricloader"] == ">=${modMetadata["loaderVersion"]}")
+            check(deps["java"] == ">=${modMetadata["javaVersion"]}")
+        }
+    }
+}
+tasks.named("check") { dependsOn(checkModJar) }
 
 // Sources are generated. The hand-edited tree lives in versions/<mainProject>/src with //#if
 // directives; resolveSources writes the resolved copy for this version into build/preprocessed, and
@@ -273,7 +311,7 @@ configure<org.gradle.api.tasks.SourceSetContainer> {
         // Compile every test under src/test/java. A package allow-list silently skipped tests added
         // under any package it did not name (config/feature/hud/net/util...), which made a green
         // build indistinguishable from tests that never ran.
-        resources.setSrcDirs(listOf("src/test/resources"))
+        resources.setSrcDirs(listOf(File(preprocessedDir, "test/resources")))
     }
 }
 

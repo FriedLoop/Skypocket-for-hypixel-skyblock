@@ -10,14 +10,15 @@ SkyPocket 的源码以 GNU Lesser General Public License v3.0（或更高版本�
 ### JLayer 1.0.1
 
 - 用途：MP3 解码，用于自定义提及提示音（`javazoom:jlayer:1.0.1`，通过 Loom 的 `include` 以嵌套 jar 形式打进产物）
-- 许可：GNU Lesser General Public License v2.1
+- 许可：GNU Lesser General Public License v2.1，见 [许可全文](LICENSE.LGPL-2.1)
+- 源码：[JLayer 1.0.1 源码包](https://repo.maven.apache.org/maven2/javazoom/jlayer/1.0.1/jlayer-1.0.1-sources.jar)
 - 上游：<https://www.javazoom.net/javalayer/javalayer.html>
 - 合规说明：JLayer 以独立嵌套 jar 形式分发、未做修改，其许可声明与源码获取途径需随产物保留；
   修改 JLayer 自身时须按 LGPL-2.1 公开改动。
 
 ### Inter
 
-- 文件：`assets/skypocket/font/inter.ttf`
+- 文件：`assets/skypocket/font/` 下的 `inter-regular.otf`、`inter-medium.ttf` 和 `inter-semibold.ttf`
 - 用途：ClickGUI 矢量字体
 - 许可：SIL Open Font License 1.1
 - 版权：Copyright (c) 2016 The Inter Project Authors
@@ -32,6 +33,10 @@ SkyPocket 的源码以 GNU Lesser General Public License v3.0（或更高版本�
 - 上游：<https://fonts.google.com/noto/specimen/Noto+Sans+SC>
 
 > OFL 1.1 允许随软件一起分发与嵌入，但不得单独销售字体本身；再分发时须保留上述版权与许可声明。
+
+### 界面图标
+
+Lucide、Primer Octicons 和 Simple Icons 的来源与许可见 [图标许可说明](tools/ICON-LICENSES.md)。
 
 ## 构建期依赖（不打包，除注明外）
 

@@ -4,6 +4,12 @@
 
 # SkyPocket
 
+**简体中文** · [English](README_EN.md)
+
+[![Downloads](https://img.shields.io/github/downloads/FriedLoop/Skypocket-for-hypixel-skyblock/total)](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-507B39)](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)
+[![Fabric](https://img.shields.io/badge/Loader-Fabric-6C5949)](https://fabricmc.net/use/installer/)
+
 SkyPocket 是为 **Hypixel SkyBlock** 玩家开发的 Fabric 客户端模组。挖矿时，你可以在屏幕上查看委托进度和钻头燃料。钓鱼时，可以直接在水面上看到热点范围。打 Slayer 时，Boss 头顶会显示血量和倒计时。
 
 你可以在同一个设置面板里搜索并开关各项功能，用 HUD 编辑器调整信息在屏幕上的位置。界面支持中文和英文，可自定义主题与配色。

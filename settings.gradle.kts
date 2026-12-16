@@ -26,7 +26,7 @@ rootProject.name = "skypocket"
 // The shared build script is applied by the version subprojects, so the root needs its own.
 rootProject.buildFileName = "root.gradle.kts"
 
-// One subproject per Minecraft version. Adding a version = one line here + a versions/<name>/src.
+// Each project directory must exist on a fresh checkout. Keep a .gitkeep for generated versions.
 listOf("26.2-fabric", "26.3-fabric").forEach { name ->
     include(":$name")
     project(":$name").apply {

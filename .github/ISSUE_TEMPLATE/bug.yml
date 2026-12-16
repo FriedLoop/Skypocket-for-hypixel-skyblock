@@ -1,0 +1,33 @@
+name: Bug report / 问题反馈
+description: Report a crash or unexpected behavior / 报告崩溃或异常行为
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Versions / 版本信息
+      placeholder: |
+        SkyPocket
+        Minecraft
+        Fabric Loader
+        Fabric API
+        Other relevant mods / 其他相关模组
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Include your location in SkyBlock and relevant settings. / 请注明所在区域和相关模块设置。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际表现
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots / 日志或截图
+      description: Remove personal information before attaching files. / 上传前请隐去个人信息。
