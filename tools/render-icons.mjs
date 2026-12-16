@@ -140,6 +140,8 @@ const SMALL = {
     // The scrollbar's top/bottom end indicators.
     { name: 'CHEVRON_UP', file: 'chevron-up' },
     { name: 'CHEVRON_DOWN', file: 'chevron-down' },
+    // Warning badge on a module card that needs a Hypixel widget enabled.
+    { name: 'CIRCLE_EXCLAMATION', file: 'circle-exclamation-point' },
   ],
 };
 
@@ -175,7 +177,7 @@ const LARGE = {
   columns: 8,
   out: join(TEX_DIR, 'icons-large.png'),
   icons: [
-    { name: 'auto_sprint', file: 'footprints' },
+    { name: 'toggle_sprint', file: 'footprints' },
     { name: 'block_outline', file: 'box-select' },
     { name: 'chat_compact', file: 'message-square' },
     { name: 'clock', file: 'clock' },

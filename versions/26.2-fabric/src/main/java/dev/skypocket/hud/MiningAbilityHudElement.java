@@ -40,17 +40,21 @@ public final class MiningAbilityHudElement {
         if (!cfg.miningAbilityReminderBlock.miningAbilityReminderEnabled) {
             return;
         }
-        String line = MiningAbilityTracker.hudLine();
-        if (line != null) {
-            Matrix3x2fStack pose = graphics.pose();
-            pose.pushMatrix();
-            pose.translate(cfg.miningAbilityReminderBlock.miningAbilityX, cfg.miningAbilityReminderBlock.miningAbilityY);
-            pose.scale(cfg.miningAbilityReminderBlock.miningAbilityScale, cfg.miningAbilityReminderBlock.miningAbilityScale);
-            HudText.draw(graphics, cfg, line, 0, 0, MiningAbilityTracker.hudColor(), true,
-                    cfg.miningAbilityReminderBlock.miningAbilityScale);
-            pose.popMatrix();
+        if (cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled) {
+            String line = MiningAbilityTracker.hudLine();
+            if (line != null) {
+                Matrix3x2fStack pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(cfg.miningAbilityReminderBlock.miningAbilityX, cfg.miningAbilityReminderBlock.miningAbilityY);
+                pose.scale(cfg.miningAbilityReminderBlock.miningAbilityScale, cfg.miningAbilityReminderBlock.miningAbilityScale);
+                HudText.draw(graphics, cfg, line, 0, 0, MiningAbilityTracker.hudColor(), true,
+                        cfg.miningAbilityReminderBlock.miningAbilityScale);
+                pose.popMatrix();
+            }
         }
-        renderReminder(graphics, cfg);
+        if (cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled) {
+            renderReminder(graphics, cfg);
+        }
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.config.feature.MiningAbilityReminderConfig;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.sound.SoundManager;
@@ -96,8 +97,11 @@ public final class MiningAbilityTracker implements ClientSession.SessionScoped {
 
     /** Per-frame entry from the HUD element; polls the tab list at a fixed interval. */
     public static void update(Minecraft mc) {
-        ModConfig cfg = ConfigManager.get();
-        if (!cfg.miningAbilityReminderBlock.miningAbilityReminderEnabled) {
+        MiningAbilityReminderConfig block = ConfigManager.get().miningAbilityReminderBlock;
+        // Only the cooldown display consumes the polled tab state; the alert part is driven by
+        // chat and must not have its state overwritten by a tab poll when the cooldown display is
+        // switched off.
+        if (!block.miningAbilityReminderEnabled || !block.miningAbilityCooldownEnabled) {
             return;
         }
         if (!SkyBlockDetector.isActive()) {
@@ -117,7 +121,11 @@ public final class MiningAbilityTracker implements ClientSession.SessionScoped {
     }
 
     private static void onChat(String text) {
-        if (!ConfigManager.get().miningAbilityReminderBlock.miningAbilityReminderEnabled || text == null) {
+        MiningAbilityReminderConfig block = ConfigManager.get().miningAbilityReminderBlock;
+        if (!block.miningAbilityReminderEnabled || text == null) {
+            return;
+        }
+        if (!block.miningAbilityAlertEnabled && !block.miningAbilityCooldownEnabled) {
             return;
         }
         for (MiningAbility a : MiningAbility.values()) {
@@ -127,7 +135,8 @@ public final class MiningAbilityTracker implements ClientSession.SessionScoped {
                 long now = System.currentTimeMillis();
                 boolean transition = state != State.AVAILABLE;
                 markAvailable(a, now);
-                if (transition && now - lastReminderMs > REMINDER_DEDUP_MS) {
+                if (transition && block.miningAbilityAlertEnabled
+                        && now - lastReminderMs > REMINDER_DEDUP_MS) {
                     lastReminderMs = now;
                     remind(a);
                 }
@@ -243,6 +252,35 @@ public final class MiningAbilityTracker implements ClientSession.SessionScoped {
     /** The ability the active reminder is about (null when no window is open). */
     public static MiningAbility reminderAbility() {
         return reminderRemainingMs() > 0 ? reminderAbility : null;
+    }
+
+    /**
+     * Whether the pickaxe-ability tab entry has been read this session and the tracker still
+     * holds state derived from it. Used by the GUI warning: if the cooldown display is on, the
+     * player is in a mining area, and this is false, the Pickaxe Ability widget is treated as off.
+     */
+    public static boolean tabEntryPresent() {
+        return lastSeenMs > 0
+                && System.currentTimeMillis() - lastSeenMs <= STALE_TTL_MS;
+    }
+
+    /**
+     * Whether the module card should show its "enable the Pickaxe Ability widget" warning.
+     *
+     * <p>The widget is configured per island; the warning is only relevant while the cooldown
+     * display sub-feature is enabled and the player is actually in a mining area.
+     */
+    public static boolean needsWidgetHint() {
+        MiningAbilityReminderConfig block = ConfigManager.get().miningAbilityReminderBlock;
+        if (!block.miningAbilityReminderEnabled || !block.miningAbilityCooldownEnabled) {
+            return false;
+        }
+        // The HUD may not render while the Click GUI is open; poll from here as well (throttled
+        // inside update) so the badge reflects the tab list instead of a stale state.
+        update(Minecraft.getInstance());
+        return SkyBlockDetector.isActive()
+                && MiningAreaTracker.isInMiningArea()
+                && !tabEntryPresent();
     }
 
     private static void reset() {

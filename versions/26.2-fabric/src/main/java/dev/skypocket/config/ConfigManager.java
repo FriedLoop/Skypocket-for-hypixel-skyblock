@@ -18,7 +18,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 13;
+    public static final int CURRENT_VERSION = 14;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -86,6 +86,13 @@ public final class ConfigManager {
             // the per-pixel parallax behaviour every existing config already had, so there is no
             // conversion to write - a player who never opens the setting keeps the look they had.
             cfg -> {
+            },
+            // v13 -> v14: mining_ability_reminder was split into an alert part and a cooldown
+            // display part, each with its own switch. Both parts used to be covered by the single
+            // module switch, so both new flags stay on; the master switch keeps its old value.
+            cfg -> {
+                cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled = true;
+                cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled = true;
             });
 
     /**

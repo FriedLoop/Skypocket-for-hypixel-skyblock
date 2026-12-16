@@ -61,7 +61,7 @@ public final class FeatureCatalog {
         add(new dev.skypocket.feature.modules.SkillDisplayFeature());
         add(new dev.skypocket.feature.modules.ThunderBottleFeature());
         add(new dev.skypocket.feature.modules.ItemPickupLogFeature());
-        add(new dev.skypocket.feature.modules.AutoSprintFeature());
+        add(new dev.skypocket.feature.modules.ToggleSprintFeature());
         add(new dev.skypocket.feature.modules.ScrollableTooltipsFeature());
     }
 

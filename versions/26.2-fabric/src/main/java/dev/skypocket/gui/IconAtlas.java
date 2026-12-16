@@ -53,6 +53,8 @@ final class IconAtlas {
         /** The scrollbar's top and bottom end indicators. */
         CHEVRON_UP,
         CHEVRON_DOWN,
+        /** The module card's live warning badge. */
+        CIRCLE_EXCLAMATION,
     }
 
     private static final int CELL = AtlasSize.smallCell();

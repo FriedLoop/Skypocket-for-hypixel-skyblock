@@ -10,7 +10,6 @@ import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.gui.setting.SliderSetting;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.render.font.FontLab;
 import dev.skypocket.render.gui.ClickGuiBlur;
 import dev.skypocket.render.gui.GuiPanelCache;
 import dev.skypocket.util.Easing;
@@ -99,7 +98,7 @@ final class PanelSettings {
                 // sprinkling them through the panel's settings.
                 new GroupSetting("调试", List.of(
                         // Live token editor: gallery on the left, tokens in the middle, editor on the right.
-                        new ActionSetting("主题工作室", toggleDevDrawer),
+                        new ActionSetting("主题工作室", "打开", toggleDevDrawer),
                         // Master switch for the mod's information logs; warnings and errors always print.
                         new BooleanSetting("调试日志", () -> cfg.debugLog, v -> {
                             cfg.debugLog = v;
@@ -107,39 +106,8 @@ final class PanelSettings {
                         }),
                         // Five-second line: frames, blits, bakes, and which gate a frame stopped at.
                         new BooleanSetting("面板缓存统计", () -> cfg.panelCacheStats,
-                                v -> cfg.panelCacheStats = v),
-                        // UI v2 font comparison. These knobs are intentionally not persisted config:
-                        // they are temporary experiment controls and disappear when a policy is chosen.
-                        new Header("字体实验", "字体栅格、字重与渲染实验"),
-                        new BooleanSetting("实验：整数 advance", FontLab::integerAdvance,
-                                FontLab::setIntegerAdvance),
-                        new DropdownSetting("实验：原点定位", FontLab::originIds,
-                                FontLab::originId, FontLab::setOrigin),
-                        new DropdownSetting("实验：Hinting", FontLab::hintingIds,
-                                FontLab::hintingId, FontLab::setHinting),
-                        new DropdownSetting("实验：字重", FontLab::weightIds,
-                                FontLab::weightId, FontLab::setWeight),
-                        new DropdownSetting("实验：光栅倍率", FontLab::oversampleIds,
-                                FontLab::oversampleId, FontLab::setOversample),
-                        new BooleanSetting("实验：线性字体采样", FontLab::linearFilter,
-                                FontLab::setLinearFilter),
-                        new BooleanSetting("实验：自研字形图集", FontLab::atlasText,
-                                FontLab::setAtlasText),
-                        new SliderSetting("实验：覆盖率 Gamma", 0.8, 1.4,
-                                FontLab::gamma, FontLab::setGamma, "%.2f", 0.05),
-                        new ActionSetting("实验：应用最佳预设", () -> {
-                            FontLab.applyBestPreset();
-                            ConfigManager.touch();
-                        }),
-                        new ActionSetting("实验：应用 2x 平滑", () -> {
-                            FontLab.applySmoothPreset();
-                            ConfigManager.touch();
-                        }),
-                        new ActionSetting("实验：恢复原生字体", () -> {
-                            FontLab.applyCrispPreset();
-                            ConfigManager.touch();
-                        })
-                )).subtitle("字体与渲染调试选项")
+                                v -> cfg.panelCacheStats = v)
+                )).subtitle("主题、日志与面板缓存调试选项")
         );
     }
 

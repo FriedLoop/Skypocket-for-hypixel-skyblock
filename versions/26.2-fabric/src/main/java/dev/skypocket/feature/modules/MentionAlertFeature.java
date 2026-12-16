@@ -66,7 +66,7 @@ public final class MentionAlertFeature implements FeatureModule {
         settings.add(new SliderSetting("音高", 0.5, 2.0,
                 () -> cfg.mentionAlertBlock.mentionAlertPitch,
                 v -> cfg.mentionAlertBlock.mentionAlertPitch = (float) v, "%.2f", 0.05));
-        settings.add(new ActionSetting("快捷上传自定义音频",
+        settings.add(new ActionSetting("快捷上传自定义音频", "上传",
                 MentionSoundManager::pickAndImport));
         settings.add(new TextFieldSetting("自定义提醒文本",
                 () -> cfg.mentionAlertBlock.mentionAlertCustomText, v -> cfg.mentionAlertBlock.mentionAlertCustomText = v, "在此输入文本"));

@@ -240,10 +240,10 @@ public final class StatsDisplayFeature implements FeatureModule {
                 // Advanced is its own card: a different kind of operation from the bar switches above.
                 new Header("重置与恢复", "重置条位置与恢复默认颜色")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new ActionSetting(() -> Localization.tr("重置条位置"),
+                new ActionSetting("条位置", "重置",
                         () -> StatsBarHudElement.resetToDefaults(cfg))
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
-                new ActionSetting(() -> Localization.tr("恢复默认颜色"),
+                new ActionSetting("颜色设置", "恢复默认",
                         () -> {
                             cfg.statsDisplayBlock.statsHealthColor = ColorDefaults.STATS_HEALTH;
                             cfg.statsDisplayBlock.statsAbsorptionColor = ColorDefaults.STATS_ABSORPTION;

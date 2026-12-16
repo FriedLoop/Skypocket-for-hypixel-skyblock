@@ -93,7 +93,8 @@ public final class MiningBreakPredictFeature implements FeatureModule {
         // is a plain GroupSetting rather than one with a getter/setter pair.
         List<Setting> advanced = new ArrayList<>();
         advanced.add(new ActionSetting(
-                () -> Localization.tr("重置矿物强度识别") + " (" + MiningStrengthTable.size() + ")",
+                () -> Localization.tr("矿物强度识别") + " (" + MiningStrengthTable.size() + ")",
+                "重置",
                 MiningStrengthTable::clear));
         advanced.add(new DropdownSetting("取整方式",
                 () -> List.of("ceil", "floor", "round"),

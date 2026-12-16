@@ -399,7 +399,11 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                 .padding(16f)
                 .gap(4f)
                 .direction(Style.Direction.COLUMN)
-                .build(), palette);
+                // A card is a surface, not a control: using the palette's control background here
+                // made settings cards indistinguishable from the buttons resting on them. Card
+                // widgets keep the palette passed in for their children; only this surface colour
+                // is swapped for the theme's card token.
+                .build(), palette.withBackground(ClickGuiStyle.card()));
     }
 
     private Card newCard(String title, String description) {
@@ -482,10 +486,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             parent.add(field);
             colorFields.add(field);
         } else if (setting instanceof ActionSetting action) {
-            parent.add(new Button(action.text(), () -> {
-                action.run();
-                rebuild();
-            }, Style.builder().width(Dimension.percent(100f)).height(46f).build(), palette));
+            parent.add(actionRow(action));
         } else if (setting instanceof V2CustomSetting custom) {
             Box row = new Box(Style.builder()
                     .width(Dimension.percent(100f))
@@ -538,5 +539,37 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             field.onChange(textSetting::setValue);
             parent.add(field);
         }
+    }
+
+    /**
+     * One action row: the description at the left, a compact button at the right. Matching the
+     * other rows keeps labels and controls on the same columns instead of every action taking a
+     * full-width bar of its own.
+     */
+    private Box actionRow(ActionSetting action) {
+        String label = action.labelText();
+        String caption = action.text();
+        float line = Math.max(18f, ClickGuiFonts.lineHeight());
+        float rowH = action.height();
+        float buttonH = 32f;
+        float buttonW = Math.max(64f, Math.min(200f,
+                ClickGuiFonts.width(caption) + 24f));
+        Box row = new Box(Style.builder()
+                .width(Dimension.percent(100f))
+                .height(rowH)
+                .build());
+        row.add(new Text(label, Style.builder()
+                .position(Style.Position.ABSOLUTE)
+                .left(11f).right(buttonW + 12f)
+                .top((rowH - line) / 2f).height(line).build(),
+                1f, TextWeight.REGULAR).color(palette.text()));
+        row.add(new Button(caption, () -> {
+            action.run();
+            rebuild();
+        }, Style.builder()
+                .position(Style.Position.ABSOLUTE)
+                .right(0f).top((rowH - buttonH) / 2f)
+                .width(buttonW).height(buttonH).build(), palette));
+        return row;
     }
 }

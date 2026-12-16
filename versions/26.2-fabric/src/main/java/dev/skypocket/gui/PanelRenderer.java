@@ -3,7 +3,7 @@ package dev.skypocket.gui;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.SkyPocketMod;
 import dev.skypocket.render.font.ClickGuiFonts;
-import dev.skypocket.render.font.FontLab;
+import dev.skypocket.render.font.FontWeight;
 import dev.skypocket.render.gui.ClickGuiMetrics;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.gui.theme.ClickGuiStyle;
@@ -148,13 +148,13 @@ public final class PanelRenderer {
         float blockTop = LOGO_Y + LOGO_SIZE / 2f
                 - (titleLine + TITLE_VERSION_GAP + versionLine) / 2f;
         ClickGuiFonts.drawTextWeighted(graphics, "SkyPocket", titleX, blockTop,
-                ClickGuiStyle.text(), true, ClickGuiFonts.HEADING_SCALE, FontLab.Weight.SEMIBOLD);
+                ClickGuiStyle.text(), true, ClickGuiFonts.HEADING_SCALE, FontWeight.SEMIBOLD);
         // The version line mirrors the settings page's description rows: same scale, same REGULAR
         // weight, same textSecondary colour token. In ClickGuiStyle that token is named
         // description(), which is exactly the role this line plays under the title.
         ClickGuiFonts.drawTextWeighted(graphics, SkyPocketMod.version(), titleX,
                 blockTop + titleLine + TITLE_VERSION_GAP,
-                ClickGuiStyle.description(), true, VERSION_SCALE, FontLab.Weight.REGULAR);
+                ClickGuiStyle.description(), true, VERSION_SCALE, FontWeight.REGULAR);
     }
 
     /** Draws the one-per-launch loading spinner in panel-local space. */

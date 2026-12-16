@@ -7,6 +7,7 @@ import dev.skypocket.i18n.Localization;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Default {@link Feature} implementation for the Click GUI. Its settings are a
@@ -26,6 +27,8 @@ public final class Module implements Feature {
     private final List<Setting> settings;
     private boolean skyBlockOnly;
     private boolean wip;
+    private BooleanSupplier warningVisible = () -> false;
+    private Supplier<String> warningTooltip = () -> null;
 
     public Module(String id, String name, Category category, BooleanSupplier enabled, Consumer<Boolean> setEnabled, List<Setting> settings) {
         this.id = id;
@@ -75,6 +78,22 @@ public final class Module implements Feature {
 
     @Override public boolean wip() {
         return wip;
+    }
+
+    /** Wires the live warning icon state and its tooltip text. */
+    public Module warning(BooleanSupplier visible, Supplier<String> tooltip) {
+        this.warningVisible = visible == null ? () -> false : visible;
+        this.warningTooltip = tooltip == null ? () -> null : tooltip;
+        return this;
+    }
+
+    @Override public boolean warningVisible() {
+        return warningVisible.getAsBoolean();
+    }
+
+    @Override public String warningTooltip() {
+        String text = warningTooltip.get();
+        return text == null ? null : Localization.tr(text);
     }
 
     @Override public boolean isEnabled() {

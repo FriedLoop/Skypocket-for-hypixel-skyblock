@@ -49,6 +49,23 @@ public final class Localization {
         // mining ability reminder
         EN.put("挖矿技能提醒", "Mining Ability Reminder");
         EN.put("挖矿破坏预测", "Mining Break Prediction");
+        EN.put("冷却显示", "Cooldown Display");
+        EN.put("倒计时功能需要 /widgets 中的 Pickaxe Ability widget 为开启状态",
+                "The countdown requires the Pickaxe Ability widget to be enabled in /widgets");
+        EN.put("打开 /widgets", "Open /widgets");
+        // action rows: left label and right button caption
+        EN.put("上传", "Upload");
+        EN.put("矿物强度识别", "Block Identification");
+        EN.put("重置", "Reset");
+        EN.put("条位置", "Bar Positions");
+        EN.put("颜色设置", "Colour Settings");
+        EN.put("恢复默认", "Reset to Defaults");
+        EN.put("打开", "Open");
+        EN.put("最佳字体预设", "Best Font Preset");
+        EN.put("2x 平滑字体", "2x Smooth Font");
+        EN.put("原生字体", "Native Font");
+        EN.put("应用", "Apply");
+        EN.put("恢复", "Restore");
     EN.put("抗锯齿", "Anti-Aliasing");
     EN.put("画面调色", "Color Grading");
     EN.put("预设", "Preset");
@@ -519,7 +536,7 @@ public final class Localization {
         EN.put("始终可滚动", "Always Scrollable");
         EN.put("滚动灵敏度", "Scroll Sensitivity");
         EN.put("时钟", "Clock");
-        EN.put("自动疾跑", "Auto Sprint");
+        EN.put("切换疾跑", "Toggle Sprint");
         // common
         EN.put("开", "ON");
         EN.put("关", "OFF");
@@ -636,6 +653,7 @@ public final class Localization {
         EN.put("让高亮区域产生柔和光晕", "Add a soft glow around bright areas");
         EN.put("调试信息与高级显示选项", "Debug information and advanced display options");
         EN.put("字体与渲染调试选项", "Font and rendering experiments");
+        EN.put("主题、日志与面板缓存调试选项", "Theme, log and panel cache debug options");
         EN.put("选择 HUD 文本使用的字体；切换后立即重新测量",
                 "Choose the font HUD text is drawn in; switching re-measures immediately");
         EN.put("字体栅格、字重与渲染实验", "Font raster, weight and rendering experiments");

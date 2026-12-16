@@ -75,7 +75,7 @@ public final class SkyPocketMod implements ClientModInitializer {
                 (text, maxWidth) -> new dev.skypocket.ui.Size(
                         dev.skypocket.render.font.ClickGuiFonts.widthWeighted(
                                 dev.skypocket.i18n.Localization.auto(text),
-                                dev.skypocket.render.font.FontLab.Weight.MEDIUM),
+                                dev.skypocket.render.font.FontWeight.MEDIUM),
                         dev.skypocket.render.font.ClickGuiFonts.lineHeight()),
                 () -> net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(),
                 new dev.skypocket.ui.Clipboard() {

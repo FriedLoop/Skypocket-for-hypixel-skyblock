@@ -15,6 +15,13 @@ public final class MiningAbilityReminderConfig implements ConfigSection {
     public int miningAbilityAvailableColor = -16711936;
     public int miningAbilityNameColor = -256;
     public boolean miningAbilityReminderEnabled = false;
+    /**
+     * Sub-feature switches under the module's master switch. Both default to on: the module
+     * master switch is still the one that turns the feature on, and once it is on both parts
+     * are available unless the player turns one of them off.
+     */
+    public boolean miningAbilityAlertEnabled = true;
+    public boolean miningAbilityCooldownEnabled = true;
     public float miningAbilityReminderPitch = 1.0f;
     public String miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";
     public float miningAbilityReminderVolume = 1.0f;
@@ -33,16 +40,16 @@ public final class MiningAbilityReminderConfig implements ConfigSection {
      * ModConfig.sanitize(), which stays the single entry point.
      */
     public void sanitize() {
-        miningAbilityReminderVolume = ColorUtil.clamp(miningAbilityReminderVolume, 0f, 2f);
-        miningAbilityReminderPitch = ColorUtil.clamp(miningAbilityReminderPitch, 0.5f, 2f);
-        miningAbilityX = ColorUtil.clamp(miningAbilityX, -100000, 100000);
-        miningAbilityY = ColorUtil.clamp(miningAbilityY, -100000, 100000);
-        miningAbilityScale = ColorUtil.clamp(miningAbilityScale, 0.25f, 6f);
-        miningAbilitySubtitleX = ColorUtil.clamp(miningAbilitySubtitleX, -100000, 100000);
-        miningAbilitySubtitleY = ColorUtil.clamp(miningAbilitySubtitleY, -100000, 100000);
-        miningAbilitySubtitleScale = ColorUtil.clamp(miningAbilitySubtitleScale, 0.25f, 6f);
-        if (miningAbilityReminderSound == null || miningAbilityReminderSound.isEmpty()) {
-            miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";
+        miningAbilityReminderVolume = ColorUtil.clamp(miningAbilityReminderVolume, 0f, 2f);
+        miningAbilityReminderPitch = ColorUtil.clamp(miningAbilityReminderPitch, 0.5f, 2f);
+        miningAbilityX = ColorUtil.clamp(miningAbilityX, -100000, 100000);
+        miningAbilityY = ColorUtil.clamp(miningAbilityY, -100000, 100000);
+        miningAbilityScale = ColorUtil.clamp(miningAbilityScale, 0.25f, 6f);
+        miningAbilitySubtitleX = ColorUtil.clamp(miningAbilitySubtitleX, -100000, 100000);
+        miningAbilitySubtitleY = ColorUtil.clamp(miningAbilitySubtitleY, -100000, 100000);
+        miningAbilitySubtitleScale = ColorUtil.clamp(miningAbilitySubtitleScale, 0.25f, 6f);
+        if (miningAbilityReminderSound == null || miningAbilityReminderSound.isEmpty()) {
+            miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";
         }
     }
 }

@@ -2,7 +2,7 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
-import dev.skypocket.config.feature.AutoSprintConfig;
+import dev.skypocket.config.feature.ToggleSprintConfig;
 import dev.skypocket.gui.Category;
 
 /**
@@ -10,19 +10,19 @@ import dev.skypocket.gui.Category;
  *
  * <p>Not a SkyBlock feature: sprinting matters everywhere, so this is a plain movement toggle.
  *
- * <p>State lives in {@link AutoSprintConfig}. The toggle is read by {@code KeyboardInputMixin}, which
+ * <p>State lives in {@link ToggleSprintConfig}. The toggle is read by {@code KeyboardInputMixin}, which
  * is why the block is reached through {@code ConfigManager.get()} there rather than injected.
  */
-public final class AutoSprintFeature implements FeatureModule {
+public final class ToggleSprintFeature implements FeatureModule {
 
     @Override
     public String id() {
-        return "auto_sprint";
+        return "toggle_sprint";
     }
 
     @Override
     public String name() {
-        return "自动疾跑";
+        return "切换疾跑";
     }
 
     @Override
@@ -33,11 +33,11 @@ public final class AutoSprintFeature implements FeatureModule {
 
     @Override
     public boolean isEnabled() {
-        return ConfigManager.get().autoSprintBlock.autoSprintEnabled;
+        return ConfigManager.get().toggleSprintBlock.toggleSprintEnabled;
     }
 
     @Override
     public void setEnabled(boolean value) {
-        ConfigManager.get().autoSprintBlock.autoSprintEnabled = value;
+        ConfigManager.get().toggleSprintBlock.toggleSprintEnabled = value;
     }
 }

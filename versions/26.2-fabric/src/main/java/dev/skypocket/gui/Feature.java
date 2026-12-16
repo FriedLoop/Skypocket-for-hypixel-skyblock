@@ -47,6 +47,16 @@ public interface Feature {
         return false;
     }
 
+    /** Whether the module card should show a live warning icon right now. */
+    default boolean warningVisible() {
+        return false;
+    }
+
+    /** Tooltip text for the warning icon, or null when the module has no warning. */
+    default String warningTooltip() {
+        return null;
+    }
+
     boolean isEnabled();
 
     void setEnabled(boolean value);

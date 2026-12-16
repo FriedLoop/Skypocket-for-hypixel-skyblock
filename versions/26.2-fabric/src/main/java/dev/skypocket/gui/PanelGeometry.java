@@ -107,6 +107,10 @@ public final class PanelGeometry {
     public static final int CARD_STATUS_Y = 140;
     public static final int CARD_STATUS_W = CARD_W - CARD_PAD * 2;
     public static final int CARD_STATUS_H = 32;
+    /** Live warning badge in the card's top-right corner (for example the widget hint). */
+    public static final int CARD_WARN_SIZE = 18;
+    public static final int CARD_WARN_X = CARD_W - CARD_PAD - CARD_WARN_SIZE;
+    public static final int CARD_WARN_Y = CARD_PAD - 4;
 
     // ---- sidebar ----
     public static final int SIDEBAR_W = 290;

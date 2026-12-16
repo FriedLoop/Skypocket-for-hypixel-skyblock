@@ -11,7 +11,7 @@ final class ModuleIconIds {
 
     /** Module id for each atlas cell, in cell order. */
     static final String[] CELLS = {
-            "auto_sprint",                              // 0
+            "toggle_sprint",                            // 0
             "block_outline",                            // 1
             "chat_compact",                             // 2
             "clock",                                    // 3

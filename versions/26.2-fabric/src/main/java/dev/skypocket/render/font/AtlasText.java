@@ -1,6 +1,5 @@
 package dev.skypocket.render.font;
 
-import dev.skypocket.render.font.FontLab;
 import dev.skypocket.render.gui.GuiPanelCache;
 import dev.skypocket.render.gui.ScissorTracker;
 
@@ -40,7 +39,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A small, self-contained glyph atlas used by the UI v2 text experiment.
+ * The small, self-contained glyph atlas used by the UI text renderer.
  *
  * <p>It deliberately does not use MC's {@code Font} / {@code FontTexture} path: that path hard-codes
  * nearest-neighbour sampling and a 0.01-normalized UV inset, so linear sampling either bleeds
@@ -117,7 +116,7 @@ public final class AtlasText {
         return true;
     }
 
-    /** Drops pages and layouts when the experimental font settings change. */
+    /** Drops pages and layouts so the next frame rebuilds the atlas from scratch. */
     public static void reset() {
         for (AtlasPage page : PAGES) {
             page.texture.close();
@@ -141,15 +140,14 @@ public final class AtlasText {
     }
 
     /** Width in panel design units. */
-    public static int width(String text, float scale, float deviceFactor, int pixelSize,
-                            int oversample) {
-        return width(text, scale, deviceFactor, pixelSize, oversample, FontLab.weight());
+    public static int width(String text, float scale, float deviceFactor, int pixelSize) {
+        return width(text, scale, deviceFactor, pixelSize, FontWeight.REGULAR);
     }
 
     public static int width(String text, float scale, float deviceFactor, int pixelSize,
-                            int oversample, FontLab.Weight weight) {
-        Run run = run(text, scale, deviceFactor, pixelSize, oversample, weight);
-        return Math.round(run.advanceRaster / (deviceFactor * oversample));
+                            FontWeight weight) {
+        Run run = run(text, scale, deviceFactor, pixelSize, weight);
+        return Math.round(run.advanceRaster / deviceFactor);
     }
 
     /**
@@ -158,48 +156,44 @@ public final class AtlasText {
      */
     public static void draw(GuiGraphicsExtractor graphics, String text, float x, float y, int color,
                             boolean shadow, float scale, float deviceFactor, int pixelSize,
-                            int oversample) {
-        draw(graphics, text, x, y, color, shadow, scale, deviceFactor, pixelSize, oversample,
-                FontLab.weight());
+                            FontWeight weight) {
+        drawInternal(graphics, text, x, y, color, shadow, scale, deviceFactor, pixelSize,
+                weight, false);
     }
 
     public static void draw(GuiGraphicsExtractor graphics, String text, float x, float y, int color,
-                            boolean shadow, float scale, float deviceFactor, int pixelSize,
-                            int oversample, FontLab.Weight weight) {
-        drawInternal(graphics, text, x, y, color, shadow, scale, deviceFactor, pixelSize,
-                oversample, weight, false);
+                            boolean shadow, float scale, float deviceFactor, int pixelSize) {
+        draw(graphics, text, x, y, color, shadow, scale, deviceFactor, pixelSize,
+                FontWeight.REGULAR);
     }
 
-    /** HUD text uses the same atlas but honours its own shadow flag, not the ClickGUI setting. */
     public static void drawHud(GuiGraphicsExtractor graphics, String text, int x, int y, int color,
                                boolean shadow, float deviceFactor, int pixelSize) {
         drawHud(graphics, text, x, y, color, shadow, deviceFactor, pixelSize,
-                FontLab.Weight.REGULAR);
+                FontWeight.REGULAR);
     }
 
     public static void drawHud(GuiGraphicsExtractor graphics, String text, int x, int y, int color,
                                boolean shadow, float deviceFactor, int pixelSize,
-                               FontLab.Weight weight) {
-        drawInternal(graphics, text, x, y, color, shadow, 1.0f, deviceFactor, pixelSize, 1,
+                               FontWeight weight) {
+        drawInternal(graphics, text, x, y, color, shadow, 1.0f, deviceFactor, pixelSize,
                 weight, true);
     }
 
     private static void drawInternal(GuiGraphicsExtractor graphics, String text, float x, float y,
                                      int color, boolean shadow, float scale, float deviceFactor,
-                                     int pixelSize, int oversample, FontLab.Weight weight,
+                                     int pixelSize, FontWeight weight,
                                      boolean forceShadow) {
-        Run run = run(text, scale, deviceFactor, pixelSize, oversample, weight);
+        Run run = run(text, scale, deviceFactor, pixelSize, weight);
         flushBeforeDraw();
         if (run.glyphs.isEmpty()) {
             return;
         }
-        float originStep = FontLab.origin().step;
-        if (originStep > 0f) {
-            float grid = 1.0f / (deviceFactor * originStep);
-            x = Math.round(x / grid) * grid;
-            y = Math.round(y / grid) * grid;
-        }
-        float rasterToDesign = 1.0f / (deviceFactor * oversample);
+        // Device-pixel origin snapping.
+        float grid = 1.0f / deviceFactor;
+        x = Math.round(x / grid) * grid;
+        y = Math.round(y / grid) * grid;
+        float rasterToDesign = 1.0f / deviceFactor;
         if (shadow && forceShadow) {
             // One device pixel, not one raster pixel: a 2x atlas would otherwise halve the shadow.
             float offset = 1.0f / deviceFactor;
@@ -254,9 +248,9 @@ public final class AtlasText {
     }
 
     private static Run run(String text, float scale, float deviceFactor, int pixelSize,
-                           int oversample, FontLab.Weight weight) {
+                           FontWeight weight) {
         RunKey key = new RunKey(text, pixelSize, Float.floatToIntBits(scale),
-                Float.floatToIntBits(deviceFactor), oversample, weight.asset);
+                Float.floatToIntBits(deviceFactor), weight.asset);
         Run cached = RUNS.get(key);
         if (cached != null) {
             return cached;
@@ -285,7 +279,7 @@ public final class AtlasText {
                 i += Character.charCount(text.codePointAt(i));
                 continue;
             }
-            Glyph glyph = glyph(cp, pixelSize, oversample, weight);
+            Glyph glyph = glyph(cp, pixelSize, weight);
             if (glyph == null) {
                 continue;
             }
@@ -293,15 +287,11 @@ public final class AtlasText {
             float shift = 0.0f;
             if (sharesDigitSlot(cp, signed)) {
                 if (digitSlot <= 0.0f) {
-                    digitSlot = digitSlot(pixelSize, oversample, weight, signed);
+                    digitSlot = digitSlot(pixelSize, weight, signed);
                 }
                 if (digitSlot > 0.0f) {
-                    // Keep the glyph on the raster pixel grid when advances are integers - that is
-                    // what keeps it sharp and its 1px shadow even. The smooth preset deliberately
-                    // runs on fractional pen positions, so there the shift stays fractional too
-                    // instead of pulling the glyph back off the sub-pixel phase it was given.
                     float centred = (digitSlot - advance) * 0.5f;
-                    shift = FontLab.integerAdvance() ? Math.round(centred) : centred;
+                    shift = Math.round(centred);
                     advance = digitSlot;
                 }
             }
@@ -334,9 +324,9 @@ public final class AtlasText {
      * proportional {@code +} and {@code -} differ by a third of an em (12 vs 8 px at 18 px), so any
      * column holding a signed number jumps sideways when the value crosses zero.
      */
-    private static float digitSlot(int pixelSize, int oversample, FontLab.Weight weight,
+    private static float digitSlot(int pixelSize, FontWeight weight,
                                    boolean signed) {
-        SlotKey key = new SlotKey(weight.asset, pixelSize, FontLab.hinting(), signed);
+        SlotKey key = new SlotKey(weight.asset, pixelSize, signed);
         synchronized (DIGIT_SLOTS) {
             Float cached = DIGIT_SLOTS.get(key);
             if (cached != null) {
@@ -344,7 +334,7 @@ public final class AtlasText {
             }
             float widest = 0.0f;
             for (int digit = '0'; digit <= '9' && widest >= 0.0f; digit++) {
-                Glyph glyph = glyph(digit, pixelSize, oversample, weight);
+                Glyph glyph = glyph(digit, pixelSize, weight);
                 if (glyph == null || glyph.advance <= 0.0f) {
                     // A face that cannot supply all ten digits must not be forced onto a shared
                     // slot: the missing one would silently collapse the neighbouring glyph.
@@ -355,7 +345,7 @@ public final class AtlasText {
             }
             if (widest > 0.0f && signed) {
                 for (int cp : SIGN_CODEPOINTS) {
-                    Glyph glyph = glyph(cp, pixelSize, oversample, weight);
+                    Glyph glyph = glyph(cp, pixelSize, weight);
                     if (glyph == null || glyph.advance <= 0.0f) {
                         // Same rule as the digits: every participant must be measurable.
                         widest = -1.0f;
@@ -402,22 +392,21 @@ public final class AtlasText {
         return false;
     }
 
-    private static Glyph glyph(int codepoint, int pixelSize, int oversample,
-                               FontLab.Weight weight) {
+    private static Glyph glyph(int codepoint, int pixelSize, FontWeight weight) {
         String asset = weight.asset;
-        GlyphKey key = new GlyphKey(asset, pixelSize, codepoint, FontLab.hinting());
+        GlyphKey key = new GlyphKey(asset, pixelSize, codepoint);
         Glyph cached = GLYPHS.get(key);
         if (cached != null) {
             return cached;
         }
         Glyph glyph;
         try {
-            glyph = rasterize(asset, codepoint, pixelSize, oversample);
+            glyph = rasterize(asset, codepoint, pixelSize);
             if (glyph == null && !asset.equals(NOTO)) {
                 // Latin font has no CJK coverage; the UI's Chinese glyphs come from Noto.
-                glyph = rasterize(NOTO, codepoint, pixelSize, oversample);
+                glyph = rasterize(NOTO, codepoint, pixelSize);
                 if (glyph != null) {
-                    key = new GlyphKey(NOTO, pixelSize, codepoint, FontLab.hinting());
+                    key = new GlyphKey(NOTO, pixelSize, codepoint);
                 }
             }
         } catch (Throwable t) {
@@ -433,7 +422,7 @@ public final class AtlasText {
         return glyph;
     }
 
-    private static Glyph rasterize(String asset, int codepoint, int pixelSize, int oversample) {
+    private static Glyph rasterize(String asset, int codepoint, int pixelSize) {
         FT_Face face = face(asset);
         if (face == null) {
             return null;
@@ -449,24 +438,14 @@ public final class AtlasText {
             if (index == 0) {
                 return null;
             }
-            int loadFlags = switch (FontLab.hinting()) {
-                case LIGHT -> FreeType.FT_LOAD_DEFAULT | (FreeType.FT_RENDER_MODE_LIGHT << 16);
-                case NORMAL -> FreeType.FT_LOAD_DEFAULT;
-                case NONE -> FreeType.FT_LOAD_NO_HINTING;
-            };
-            if (FreeType.FT_Load_Glyph(face, index, loadFlags) != 0) {
+            if (FreeType.FT_Load_Glyph(face, index, FreeType.FT_LOAD_NO_HINTING) != 0) {
                 return null;
             }
             FT_GlyphSlot slot = face.glyph();
-            int renderMode = FontLab.hinting() == FontLab.Hinting.LIGHT
-                    ? FreeType.FT_RENDER_MODE_LIGHT : FreeType.FT_RENDER_MODE_NORMAL;
-            if (FreeType.FT_Render_Glyph(slot, renderMode) != 0) {
+            if (FreeType.FT_Render_Glyph(slot, FreeType.FT_RENDER_MODE_NORMAL) != 0) {
                 return null;
             }
-            float advance = slot.advance().x() / 64.0f;
-            if (FontLab.integerAdvance()) {
-                advance = Math.round(advance);
-            }
+            float advance = Math.round(slot.advance().x() / 64.0f);
             FT_Bitmap bitmap = slot.bitmap();
             int inkW = bitmap.width();
             int inkH = bitmap.rows();
@@ -511,7 +490,7 @@ public final class AtlasText {
                 int row = pitch >= 0 ? y : inkH - 1 - y;
                 int base = row * stride;
                 for (int x = 0; x < inkW; x++) {
-                    int coverage = FontLab.coverage(src.get(base + x) & 0xFF);
+                    int coverage = src.get(base + x) & 0xFF;
                     if (coverage != 0) {
                         image.setPixel(x + GLYPH_PAD, y + GLYPH_PAD,
                                 (coverage << 24) | 0x00FFFFFF);
@@ -593,7 +572,7 @@ public final class AtlasText {
         }
     }
 
-    private record GlyphKey(String asset, int pixelSize, int codepoint, FontLab.Hinting hinting) {
+    private record GlyphKey(String asset, int pixelSize, int codepoint) {
     }
 
     /**
@@ -602,11 +581,10 @@ public final class AtlasText {
      * <p>{@code signed} is part of the key because the slot's value depends on whether the signs
      * joined it: the same face and size has two different shared advances.
      */
-    private record SlotKey(String asset, int pixelSize, FontLab.Hinting hinting, boolean signed) {
+    private record SlotKey(String asset, int pixelSize, boolean signed) {
     }
 
-    private record RunKey(String text, int pixelSize, int scaleBits, int deviceBits, int oversample,
-                          String asset) {
+    private record RunKey(String text, int pixelSize, int scaleBits, int deviceBits, String asset) {
     }
 
     private record Run(List<PlacedGlyph> glyphs, float advanceRaster) {

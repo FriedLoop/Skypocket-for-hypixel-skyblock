@@ -75,6 +75,21 @@ public interface FeatureModule {
     }
 
     /**
+     * Whether the module card should show a live warning icon right now.
+     *
+     * <p>Unlike {@link #skyBlockOnly()} and {@link #wip()}, this is live runtime state, not a
+     * declaration: the card asks it every frame and repaints when the warning is active.
+     */
+    default boolean warningVisible() {
+        return false;
+    }
+
+    /** Tooltip text for the warning icon, or null when there is no warning. */
+    default String warningTooltip() {
+        return null;
+    }
+
+    /**
      * Declarative settings, rendered into the shared settings page.
      *
      * <p>Same contract as today: a {@link Setting} list, and every setter must go through the

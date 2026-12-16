@@ -155,13 +155,13 @@ public final class McUiPainter implements UiPainter {
     public void text(String text, float x, float y, int color) {
         // UI v2 body copy is Medium; headers and explanations use textWeighted.
         ClickGuiFonts.drawTextWeighted(graphics, dev.skypocket.i18n.Localization.auto(text),
-                x, y, color, 1f, dev.skypocket.render.font.FontLab.Weight.MEDIUM);
+                x, y, color, 1f, dev.skypocket.render.font.FontWeight.MEDIUM);
     }
 
     @Override
     public void textRaw(String text, float x, float y, int color) {
         ClickGuiFonts.drawTextWeighted(graphics, text, x, y, color, 1f,
-                dev.skypocket.render.font.FontLab.Weight.MEDIUM);
+                dev.skypocket.render.font.FontWeight.MEDIUM);
     }
 
     @Override
@@ -173,10 +173,10 @@ public final class McUiPainter implements UiPainter {
     @Override
     public void textWeighted(String text, float x, float y, int color, float scale,
                              dev.skypocket.ui.TextWeight weight) {
-        dev.skypocket.render.font.FontLab.Weight mapped = switch (weight) {
-            case MEDIUM -> dev.skypocket.render.font.FontLab.Weight.MEDIUM;
-            case SEMIBOLD -> dev.skypocket.render.font.FontLab.Weight.SEMIBOLD;
-            default -> dev.skypocket.render.font.FontLab.Weight.REGULAR;
+        dev.skypocket.render.font.FontWeight mapped = switch (weight) {
+            case MEDIUM -> dev.skypocket.render.font.FontWeight.MEDIUM;
+            case SEMIBOLD -> dev.skypocket.render.font.FontWeight.SEMIBOLD;
+            default -> dev.skypocket.render.font.FontWeight.REGULAR;
         };
         ClickGuiFonts.drawTextWeighted(graphics, dev.skypocket.i18n.Localization.auto(text),
                 x, y, color, scale, mapped);
@@ -187,7 +187,7 @@ public final class McUiPainter implements UiPainter {
         // text() draws Medium; measuring Regular made centred labels drift right by the
         // difference between the two faces.
         return ClickGuiFonts.widthWeighted(dev.skypocket.i18n.Localization.auto(text),
-                dev.skypocket.render.font.FontLab.Weight.MEDIUM);
+                dev.skypocket.render.font.FontWeight.MEDIUM);
     }
 
     @Override

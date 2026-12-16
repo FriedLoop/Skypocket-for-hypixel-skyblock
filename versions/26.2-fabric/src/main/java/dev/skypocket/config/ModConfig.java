@@ -2,7 +2,7 @@ package dev.skypocket.config;
 
 import dev.skypocket.util.ColorUtil;
 
-import dev.skypocket.config.feature.AutoSprintConfig;
+import dev.skypocket.config.feature.ToggleSprintConfig;
 import dev.skypocket.config.feature.BlockOutlineConfig;
 import dev.skypocket.config.feature.ChatCompactConfig;
 import dev.skypocket.config.feature.ClockConfig;
@@ -541,7 +541,9 @@ public class ModConfig {
     //
     // Each feature owns its own state object; Gson writes them as nested objects under the field
     // name. Blocks that clamp their fields implement ConfigSection and are found by sanitize().
-    public AutoSprintConfig autoSprintBlock = new AutoSprintConfig();
+    @com.google.gson.annotations.SerializedName(value = "toggleSprintBlock",
+            alternate = {"autoSprintBlock"})
+    public ToggleSprintConfig toggleSprintBlock = new ToggleSprintConfig();
     public NoHurtCameraConfig noHurtCameraBlock = new NoHurtCameraConfig();
 
     // ---- Per-feature config blocks ----

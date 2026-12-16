@@ -73,6 +73,7 @@ public final class ModuleAdapter {
         if (feature.wip()) {
             module.markWip();
         }
+        module.warning(feature::warningVisible, feature::warningTooltip);
         return module;
     }
 }

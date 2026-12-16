@@ -13,7 +13,6 @@ import dev.skypocket.util.GuiMetrics;
 import dev.skypocket.gui.theme.GuiTheme;
 import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.render.gui.ClickGuiMetrics;
-import dev.skypocket.render.font.FontLab;
 import dev.skypocket.render.gui.GuiPanelCache;
 import dev.skypocket.ui.input.Modifiers;
 import dev.skypocket.ui.input.PreeditEvent;

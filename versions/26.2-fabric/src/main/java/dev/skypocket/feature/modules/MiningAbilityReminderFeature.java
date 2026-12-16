@@ -1,12 +1,14 @@
 package dev.skypocket.feature.modules;
 
 import dev.skypocket.skyblock.MiningAbilityTracker;
+import dev.skypocket.skyblock.MiningAreaTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 
 import dev.skypocket.gui.setting.ColorSetting;
 import dev.skypocket.gui.setting.DropdownSetting;
-import dev.skypocket.gui.setting.Header;
+import dev.skypocket.gui.setting.ActionSetting;
+import dev.skypocket.gui.setting.GroupSetting;
 import dev.skypocket.gui.setting.SliderSetting;
 
 import dev.skypocket.config.ConfigManager;
@@ -18,6 +20,7 @@ import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
 import dev.skypocket.hud.MiningAbilityHudElement;
 import dev.skypocket.sound.SoundManager;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,31 +59,73 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     }
 
     @Override
+    public boolean warningVisible() {
+        return MiningAbilityTracker.needsWidgetHint();
+    }
+
+    @Override
+    public String warningTooltip() {
+        return "倒计时功能需要 /widgets 中的 Pickaxe Ability widget 为开启状态";
+    }
+
+    @Override
     public List<Setting> settings() {
         ModConfig cfg = ConfigManager.get();
-        List<Setting> settings = new ArrayList<>();
-        settings.add(new Header("提醒", "调整技能名与可用颜色、缩放和提醒音效"));
-        settings.add(new ColorSetting("技能名颜色",
-                () -> cfg.miningAbilityReminderBlock.miningAbilityNameColor, v -> cfg.miningAbilityReminderBlock.miningAbilityNameColor = v));
-        settings.add(new ColorSetting("可用颜色",
-                () -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor, v -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor = v));
-        settings.add(new SliderSetting("冷却缩放", 0.25, 6.0,
+        List<Setting> cooldown = new ArrayList<>();
+        cooldown.add(new SliderSetting("冷却缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityScale,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityScale = (float) v, "%.2f", ModConfig.SCALE_GRID));
-        settings.add(new SliderSetting("提醒缩放", 0.25, 6.0,
+        cooldown.add(new ActionSetting("Pickaxe Ability widget", "打开 /widgets",
+                MiningAbilityReminderFeature::openWidgetsMenu));
+
+        List<Setting> alert = new ArrayList<>();
+        alert.add(new ColorSetting("技能名颜色",
+                () -> cfg.miningAbilityReminderBlock.miningAbilityNameColor, v -> cfg.miningAbilityReminderBlock.miningAbilityNameColor = v));
+        alert.add(new ColorSetting("可用颜色",
+                () -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor, v -> cfg.miningAbilityReminderBlock.miningAbilityAvailableColor = v));
+        alert.add(new SliderSetting("提醒缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale,
                 v -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale = (float) v, "%.2f", ModConfig.SCALE_GRID));
-        settings.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,
+        alert.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound = v));
         // Volume is stored as a 0..2 gain and shown as 0..200%.
-        settings.add(new SliderSetting("音量", 0, 200,
+        alert.add(new SliderSetting("音量", 0, 200,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume * 100,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume = (float) (v / 100.0), "%.0f%%", 1));
-        settings.add(new SliderSetting("音高", 0.5, 2.0,
+        alert.add(new SliderSetting("音高", 0.5, 2.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch = (float) v, "%.2f", 0.05));
+
+        List<Setting> settings = new ArrayList<>();
+        settings.add(new GroupSetting("冷却显示",
+                () -> cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled,
+                v -> cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled = v,
+                cooldown)
+                .subtitle("倒计时功能需要 /widgets 中的 Pickaxe Ability widget 为开启状态"));
+        settings.add(new GroupSetting("技能提醒",
+                () -> cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled,
+                v -> cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled = v,
+                alert)
+                .subtitle("调整技能名与可用颜色、缩放和提醒音效"));
         return settings;
+    }
+
+    /** Closes the Click GUI and asks Hypixel to open the widget settings menu. */
+    private static void openWidgetsMenu() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getConnection() == null) {
+            return;
+        }
+        mc.schedule(() -> {
+            // Closing the screen directly bypasses OneClickScreen.onClose(), which is where the
+            // config is normally saved, so flush it here before leaving the GUI.
+            ConfigManager.save();
+            mc.gui.setScreen(null);
+            if (mc.player != null && mc.getConnection() != null) {
+                mc.player.connection.sendCommand("widgets");
+            }
+        });
     }
 
     /**
@@ -103,7 +148,8 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                         .scale(c -> cfg(c).miningAbilityScale,
                                 (c, v) -> cfg(c).miningAbilityScale = (float) v)
                         .defaults(10, 70)
-                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled)
+                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled
+                                && cfg(c).miningAbilityCooldownEnabled)
                         .build(),
                 HudSpec.builder()
                         .label("技能提醒")
@@ -117,7 +163,8 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                         .scale(c -> cfg(c).miningAbilitySubtitleScale,
                                 (c, v) -> cfg(c).miningAbilitySubtitleScale = (float) v)
                         .defaults(120, 90)
-                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled)
+                        .visibleWhen(c -> cfg(c).miningAbilityReminderEnabled
+                                && cfg(c).miningAbilityAlertEnabled)
                         .build());
     }
 
@@ -130,5 +177,6 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     public void register(FeatureRuntime runtime) {
         runtime.onInit(MiningAbilityHudElement::register);
         runtime.onInit(MiningAbilityTracker::init);
+        runtime.onInit(MiningAreaTracker::init);
     }
 }
