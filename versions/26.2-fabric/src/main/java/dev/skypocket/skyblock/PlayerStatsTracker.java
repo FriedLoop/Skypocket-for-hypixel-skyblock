@@ -1,9 +1,7 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.chat.ChatText;
-import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.net.ClientSession;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 
 import java.util.regex.Matcher;
@@ -94,30 +92,7 @@ public final class PlayerStatsTracker implements ClientSession.SessionScoped {
     private PlayerStatsTracker() {
     }
 
-    /**
-     * Registers the action bar hook. Called once from the client initializer.
-     *
-     * <p><b>Why {@code ALLOW_GAME} and not {@code GAME}.</b> {@code ALLOW_GAME} runs before
-     * {@code MODIFY_GAME}, and {@code MODIFY_GAME} is where {@link ActionBarFieldHider} deletes the
-     * fields this class parses. A listener on {@code GAME} would therefore be handed the rewritten
-     * line - the health, mana and defense numbers already cut out - and the HUD would show zeros
-     * precisely when the hiding started working. {@code ALLOW_GAME} sees the message as received.
-     *
-     * <p>It returns {@code true} unconditionally: this hook observes the line, it does not suppress
-     * it. Hiding a field from the drawn bar is the hider's job.
-     */
     public static void init() {
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-            if (!overlay) {
-                return true; // the action bar is the overlay game message; chat is not a stats line
-            }
-            if (!SkyBlockDetector.isActive()) {
-                reset();
-                return true;
-            }
-            accept(ChatText.formatted(message));
-            return true;
-        });
         ClientSession.register(INSTANCE);
     }
 

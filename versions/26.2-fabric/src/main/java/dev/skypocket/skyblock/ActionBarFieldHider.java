@@ -146,11 +146,8 @@ public final class ActionBarFieldHider {
      * <h2>Order against the parsers - this is load-bearing</h2>
      *
      * <p>Fabric runs {@code MODIFY_GAME} <em>before</em> {@code GAME}, and passes the modified
-     * component on to the {@code GAME} listeners. That is why {@link PlayerStatsTracker} and
-     * {@link SkillDisplayTracker} listen on {@code ALLOW_GAME}, which runs before any of this: they
-     * must parse the message as received, because the sections removed here are exactly the sections
-     * they read. Had they stayed on {@code GAME} they would see the bar already stripped, and the HUD
-     * would blank out the moment the hiding started working.
+     * component on to the {@code GAME} listeners. {@link ActionBarInput} reads the original in
+     * {@code ALLOW_GAME} so the trackers receive the fields this modifier removes.
      *
      * <p>It holds because the decision below is made from the <em>config</em> - which fields the HUD
      * draws - and never from a parsed value, so nothing here depends on their output.
@@ -176,10 +173,10 @@ public final class ActionBarFieldHider {
      *         is replaced or the structure cannot be mapped
      */
     public static Component rewrite(Component message) {
-        if (message == null) {
-            return null;
-        }
-        ModConfig cfg = ConfigManager.get();
+        return message == null ? null : rewrite(message, ConfigManager.get());
+    }
+
+    static Component rewrite(Component message, ModConfig cfg) {
         boolean hideStats = cfg.statsDisplayBlock.statsEnabled;
         boolean hideSkill = cfg.skillDisplayBlock.skillDisplayEnabled;
         boolean hideDrill = cfg.drillFuelBarBlock.drillFuelBarEnabled;

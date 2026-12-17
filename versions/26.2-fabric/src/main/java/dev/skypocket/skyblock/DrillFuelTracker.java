@@ -1,11 +1,7 @@
 package dev.skypocket.skyblock;
 
-import dev.skypocket.chat.ChatText;
-import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.net.ClientSession;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import java.text.DecimalFormat;
@@ -43,34 +39,13 @@ public final class DrillFuelTracker implements ClientSession.SessionScoped {
     }
 
     public static void init() {
-        // ALLOW_GAME, not GAME: the fuel section is one of the sections ActionBarFieldHider removes
-        // when the fuel bar is on, and a GAME listener would only ever see the bar after that removal -
-        // it would never find the number it is meant to draw. ALLOW_GAME runs before the rewrite, for
-        // the same reason PlayerStatsTracker and SkillDisplayTracker use it.
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-            onMessage(message, overlay);
-            return true;
-        });
         ClientSession.register(INSTANCE);
     }
 
-    private static void onMessage(Component message, boolean overlay) {
-        if (!overlay) {
-            return;
-        }
-        if (!SkyBlockDetector.isActive()) {
-            reset();
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !SkyBlockItem.isDrill(mc.player.getMainHandItem())) {
-            reset();
-            return;
-        }
+    static void acceptFormatted(String formatted) {
         // Replace colour codes with a separator before flattening. Without this, the digit at the
         // end of the previous action-bar section can be glued to the fuel number (2 + 26,921).
-        String text = ChatText.formatted(message).replaceAll("§[0-9a-fk-or]", " ");
-        accept(text);
+        accept(formatted.replaceAll("§[0-9a-fk-or]", " "));
     }
 
     static void accept(String text) {
