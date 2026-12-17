@@ -1,7 +1,7 @@
 package dev.skypocket.feature.modules;
 
-import dev.skypocket.skyblock.MiningAbilityTracker;
-import dev.skypocket.skyblock.MiningAreaTracker;
+import dev.skypocket.skyblock.mining.MiningAbilityTracker;
+import dev.skypocket.skyblock.mining.MiningAreaTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 

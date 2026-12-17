@@ -16,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SessionCoverageTest {
     private static final List<String> REQUIRED = List.of(
             "skyblock/TabListText.java",
-            "skyblock/CommissionTracker.java",
-            "skyblock/MiningAbilityEvents.java",
-            "skyblock/MiningAbilityTracker.java",
-            "skyblock/MiningSpeedTracker.java",
-            "skyblock/MiningBreakTracker.java",
+            "skyblock/mining/CommissionTracker.java",
+            "skyblock/mining/MiningAbilityEvents.java",
+            "skyblock/mining/MiningAbilityTracker.java",
+            "skyblock/mining/MiningSpeedTracker.java",
+            "skyblock/mining/MiningBreakTracker.java",
             "skyblock/ItemPickupTracker.java",
             "skyblock/DamageSplashCompactor.java",
             "render/world/HotspotTracker.java",

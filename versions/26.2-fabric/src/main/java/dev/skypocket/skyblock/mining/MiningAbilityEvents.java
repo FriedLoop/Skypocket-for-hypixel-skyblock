@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;

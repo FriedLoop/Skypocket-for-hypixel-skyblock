@@ -1,6 +1,8 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.skyblock.ParseWatchdog;
+import dev.skypocket.skyblock.SkyBlockItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,12 +17,12 @@ public final class DrillFuelTracker implements ClientSession.SessionScoped {
     /**
      * The action bar's drill-fuel readout.
      *
-     * <p>Package-private so {@link ActionBarFieldHider} can decide whether to remove the section with
-     * the very same pattern that reads it. Two copies of this rule had already drifted once: the
+     * <p>The action bar hider uses this same pattern to identify the section. Separate copies
+     * of this rule had already drifted once: the
      * hider's copy omitted the {@code [kmbKMB]} magnitude suffix, so {@code "217,083/50k Drill Fuel"}
      * parsed fine here while the hider failed to recognise it and left the duplicate on screen.
      */
-    static final Pattern FUEL = Pattern.compile(
+    public static final Pattern FUEL = Pattern.compile(
             "(?<fuel>[0-9][0-9,.]*[kmbKMB]?)\\s*/\\s*(?<max>[0-9][0-9,.]*[kmbKMB]?)\\s+Drill(?:\\s+Fuel)?",
             Pattern.CASE_INSENSITIVE);
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0",
@@ -42,7 +44,8 @@ public final class DrillFuelTracker implements ClientSession.SessionScoped {
         ClientSession.register(INSTANCE);
     }
 
-    static void acceptFormatted(String formatted) {
+    /** Reads the shared action bar text while the player is holding a drill. */
+    public static void acceptFormatted(String formatted) {
         // Replace colour codes with a separator before flattening. Without this, the digit at the
         // end of the previous action-bar section can be glued to the fuel number (2 + 26,921).
         accept(formatted.replaceAll("§[0-9a-fk-or]", " "));

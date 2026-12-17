@@ -1,6 +1,6 @@
 package dev.skypocket.feature.modules;
 
-import dev.skypocket.skyblock.CommissionTracker;
+import dev.skypocket.skyblock.mining.CommissionTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 

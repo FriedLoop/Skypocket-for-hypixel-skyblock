@@ -102,7 +102,7 @@ public final class SkyPocketMod implements ClientModInitializer {
         dev.skypocket.feature.FeatureCatalog.registerAll();
         TabListText.init();
         dev.skypocket.net.SidebarSnapshot.init();
-        dev.skypocket.skyblock.MiningAbilityEvents.init();
+        dev.skypocket.skyblock.mining.MiningAbilityEvents.init();
         dev.skypocket.feature.FeatureRuntime.start(dev.skypocket.feature.FeatureCatalog.modules());
         dev.skypocket.skyblock.ActionBarInput.init();
         // Rewrites the action bar before it is drawn, removing only the fields the HUD draws itself.

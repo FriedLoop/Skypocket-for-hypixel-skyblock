@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;

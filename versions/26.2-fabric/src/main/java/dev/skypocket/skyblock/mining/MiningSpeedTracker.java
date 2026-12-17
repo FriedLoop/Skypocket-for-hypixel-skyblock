@@ -1,6 +1,8 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.skyblock.ParseWatchdog;
+import dev.skypocket.skyblock.TabListText;
 import net.minecraft.client.Minecraft;
 
 import java.util.Locale;

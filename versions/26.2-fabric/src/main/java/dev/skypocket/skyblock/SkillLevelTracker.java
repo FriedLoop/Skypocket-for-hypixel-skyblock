@@ -68,7 +68,8 @@ public final class SkillLevelTracker {
         return -1;
     }
 
-    static boolean isSkillLabel(String label) {
+    /** Whether a Tab entry label names a skill followed by its level. */
+    public static boolean isSkillLabel(String label) {
         int separator = label.lastIndexOf(' ');
         if (separator < 0 || separator == label.length() - 1) {
             return false;

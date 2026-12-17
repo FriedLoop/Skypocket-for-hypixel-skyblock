@@ -1,6 +1,7 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.skyblock.mining.DrillFuelTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;

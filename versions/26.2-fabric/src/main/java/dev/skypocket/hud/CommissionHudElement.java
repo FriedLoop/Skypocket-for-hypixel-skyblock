@@ -5,7 +5,7 @@ import dev.skypocket.config.ModConfig;
 import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.util.ColorUtil;
 import dev.skypocket.render.font.HudText;
-import dev.skypocket.skyblock.CommissionTracker;
+import dev.skypocket.skyblock.mining.CommissionTracker;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;

@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import java.util.HashMap;
 import java.util.Map;

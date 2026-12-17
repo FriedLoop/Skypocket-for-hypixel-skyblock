@@ -1,6 +1,6 @@
 package dev.skypocket.feature.modules;
 
-import dev.skypocket.skyblock.DrillFuelTracker;
+import dev.skypocket.skyblock.mining.DrillFuelTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 

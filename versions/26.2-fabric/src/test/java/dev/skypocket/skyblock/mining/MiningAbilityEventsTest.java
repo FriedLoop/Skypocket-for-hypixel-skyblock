@@ -1,10 +1,10 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import org.junit.jupiter.api.Test;
 
-import static dev.skypocket.skyblock.MiningAbility.MINING_SPEED_BOOST;
-import static dev.skypocket.skyblock.MiningAbilityEvents.Source.PLAYER_CHAT;
-import static dev.skypocket.skyblock.MiningAbilityEvents.Source.SYSTEM;
+import static dev.skypocket.skyblock.mining.MiningAbility.MINING_SPEED_BOOST;
+import static dev.skypocket.skyblock.mining.MiningAbilityEvents.Source.PLAYER_CHAT;
+import static dev.skypocket.skyblock.mining.MiningAbilityEvents.Source.SYSTEM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;

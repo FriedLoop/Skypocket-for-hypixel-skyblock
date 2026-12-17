@@ -6,7 +6,7 @@ import dev.skypocket.net.SidebarSnapshot;
 import dev.skypocket.render.world.HotspotTracker;
 import dev.skypocket.render.world.TpsEstimator;
 import dev.skypocket.skyblock.DamageSplashCompactor;
-import dev.skypocket.skyblock.MiningBreakTracker;
+import dev.skypocket.skyblock.mining.MiningBreakTracker;
 import dev.skypocket.skyblock.TabListText;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.Minecraft;

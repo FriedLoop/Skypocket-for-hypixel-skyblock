@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.feature.MiningAbilityReminderConfig;
@@ -6,6 +6,8 @@ import dev.skypocket.i18n.Localization;
 import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.SidebarSnapshot;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.skyblock.ParseWatchdog;
+import dev.skypocket.skyblock.TabListText;
 import dev.skypocket.sound.SoundManager;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;

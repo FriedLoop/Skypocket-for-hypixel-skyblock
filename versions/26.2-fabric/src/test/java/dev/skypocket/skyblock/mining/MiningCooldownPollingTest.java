@@ -1,10 +1,10 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import org.junit.jupiter.api.Test;
 
-import static dev.skypocket.skyblock.MiningCooldownPolling.Sample.AVAILABLE;
-import static dev.skypocket.skyblock.MiningCooldownPolling.Sample.COUNTDOWN;
-import static dev.skypocket.skyblock.MiningCooldownPolling.Sample.MISSING;
+import static dev.skypocket.skyblock.mining.MiningCooldownPolling.Sample.AVAILABLE;
+import static dev.skypocket.skyblock.mining.MiningCooldownPolling.Sample.COUNTDOWN;
+import static dev.skypocket.skyblock.mining.MiningCooldownPolling.Sample.MISSING;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

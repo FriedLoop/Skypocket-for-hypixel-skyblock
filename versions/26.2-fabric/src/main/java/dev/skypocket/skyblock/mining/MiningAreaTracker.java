@@ -1,10 +1,11 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.SidebarSnapshot;
 import dev.skypocket.net.SkyBlockDetector;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
+import dev.skypocket.skyblock.TabListText;
 import net.minecraft.client.Minecraft;
 
 import java.util.List;

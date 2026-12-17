@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 /**
  * The six Hypixel pickaxe ("mining") abilities. {@link #matchName} is the exact

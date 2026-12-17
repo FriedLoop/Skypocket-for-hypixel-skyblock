@@ -1,6 +1,5 @@
 #!/usr/bin/env pwsh
-# Verifies the top-level package dependency matrix documented in
-# docs/ARCHITECTURE-REMEDIATION-PLAN-2026-12.md.
+# Verifies the top-level package dependency matrix and the SkyBlock mining package.
 #
 # A line in tools/package-deps.baseline exempts an existing violation by its
 # "from -> to" key. New violations fail the build; remove baseline entries as
@@ -31,6 +30,14 @@ $allowed = @{
     'gui'       = @('ui', 'render', 'config', 'i18n', 'util', 'crosshair', 'gui')
 }
 
+# Mining can read shared SkyBlock data and helpers. The common Action Bar pipeline
+# is the only caller inside the SkyBlock package that needs a mining tracker.
+$miningSharedTypes = @('ParseWatchdog', 'SkillLevelTracker', 'SkyBlockItem', 'TabListText')
+$miningBridges = @{
+    'skyblock/ActionBarInput.java'      = 'DrillFuelTracker'
+    'skyblock/ActionBarFieldHider.java' = 'DrillFuelTracker'
+}
+
 $baseline = @{}
 $baselinePath = Join-Path $PSScriptRoot 'package-deps.baseline'
 if (Test-Path -LiteralPath $baselinePath) {
@@ -50,6 +57,21 @@ foreach ($file in $files) {
     if ($from -eq 'mixin' -or -not $allowed.ContainsKey($from)) { continue }
 
     $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
+    if ($from -eq 'skyblock') {
+        $inMining = $rel.StartsWith('skyblock/mining/')
+        $skyblockReferences = [regex]::Matches($text, 'dev\.skypocket\.skyblock\.(?:\*|[A-Za-z][A-Za-z0-9_]*)(?:\.[A-Za-z][A-Za-z0-9_]*)?') |
+            ForEach-Object { $_.Value } | Sort-Object -Unique
+        foreach ($reference in $skyblockReferences) {
+            $target = $reference.Substring('dev.skypocket.skyblock.'.Length) -split '\.'
+            if ($inMining -and $target[0] -ne 'mining' -and $miningSharedTypes -notcontains $target[0]) {
+                [void]$problems.Add("$rel references $reference (mining may only depend on shared SkyBlock helpers)")
+            }
+            if (!$inMining -and $target[0] -eq 'mining' -and
+                    (!$miningBridges.ContainsKey($rel) -or $target[1] -ne $miningBridges[$rel])) {
+                [void]$problems.Add("$rel references $reference (only the Action Bar pipeline may use the drill tracker from SkyBlock)")
+            }
+        }
+    }
     $targets = @{}
     foreach ($m in [regex]::Matches($text, 'dev\.skypocket\.([a-z][a-z0-9]*)\.')) {
         $targets[$m.Groups[1].Value] = $true
@@ -74,7 +96,7 @@ foreach ($file in $files) {
 }
 
 if ($problems.Count -eq 0) {
-    Write-Host 'package deps OK - top-level dependency direction is consistent'
+    Write-Host 'package deps OK - top-level and SkyBlock mining dependencies are consistent'
     exit 0
 }
 Write-Host "package dep violations: $($problems.Count)"

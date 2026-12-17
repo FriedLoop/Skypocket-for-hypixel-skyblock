@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.Item;

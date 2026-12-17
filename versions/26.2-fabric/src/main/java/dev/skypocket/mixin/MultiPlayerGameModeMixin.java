@@ -1,6 +1,6 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.skyblock.MiningBreakTracker;
+import dev.skypocket.skyblock.mining.MiningBreakTracker;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

@@ -4,8 +4,8 @@ import dev.skypocket.hud.MiningBreakHudElement;
 
 import dev.skypocket.render.world.MiningBreakRenderer;
 
-import dev.skypocket.skyblock.MiningBreakTracker;
-import dev.skypocket.skyblock.MiningSpeedTracker;
+import dev.skypocket.skyblock.mining.MiningBreakTracker;
+import dev.skypocket.skyblock.mining.MiningSpeedTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 
@@ -23,7 +23,7 @@ import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.i18n.Localization;
-import dev.skypocket.skyblock.MiningStrengthTable;
+import dev.skypocket.skyblock.mining.MiningStrengthTable;
 import dev.skypocket.sound.SoundManager;
 
 import java.util.ArrayList;

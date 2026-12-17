@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.mining;
 
 /** Schedules the normal widget poll and the short retries used after an arrival or cast. */
 final class MiningCooldownPolling {

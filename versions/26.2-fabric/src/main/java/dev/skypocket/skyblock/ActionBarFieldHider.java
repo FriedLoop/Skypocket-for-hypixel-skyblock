@@ -3,6 +3,7 @@ package dev.skypocket.skyblock;
 import dev.skypocket.chat.ComponentRanges;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.skyblock.mining.DrillFuelTracker;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;

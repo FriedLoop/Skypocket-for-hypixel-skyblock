@@ -4,6 +4,7 @@ import dev.skypocket.chat.ChatText;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.feature.SkillDisplayConfig;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.skyblock.mining.DrillFuelTracker;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.network.chat.Component;
 
