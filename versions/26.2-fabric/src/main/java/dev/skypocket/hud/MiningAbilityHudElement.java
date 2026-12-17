@@ -3,6 +3,7 @@ package dev.skypocket.hud;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.i18n.Localization;
+import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.render.font.HudText;
 import dev.skypocket.skyblock.MiningAbility;
 import dev.skypocket.skyblock.MiningAbilityTracker;
@@ -33,14 +34,12 @@ public final class MiningAbilityHudElement {
 
     private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        // Poll first (throttled inside) so reminders fire even while the HUD is hidden.
-        MiningAbilityTracker.update(mc);
         ModConfig cfg = ConfigManager.get();
         HudPositionSync.sync(mc, cfg);
         if (!cfg.miningAbilityReminderBlock.miningAbilityReminderEnabled) {
             return;
         }
-        if (cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled) {
+        if (cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled && SkyBlockDetector.isActive()) {
             String line = MiningAbilityTracker.hudLine();
             if (line != null) {
                 Matrix3x2fStack pose = graphics.pose();

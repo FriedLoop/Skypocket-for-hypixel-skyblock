@@ -178,5 +178,7 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
         runtime.onInit(MiningAbilityHudElement::register);
         runtime.onInit(MiningAbilityTracker::init);
         runtime.onInit(MiningAreaTracker::init);
+        runtime.onTick(MiningAreaTracker::tick);
+        runtime.onTick(MiningAbilityTracker::tick);
     }
 }

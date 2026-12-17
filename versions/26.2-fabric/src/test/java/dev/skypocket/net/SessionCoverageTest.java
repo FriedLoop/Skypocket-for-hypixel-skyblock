@@ -17,7 +17,10 @@ class SessionCoverageTest {
     private static final List<String> REQUIRED = List.of(
             "skyblock/TabListText.java",
             "skyblock/CommissionTracker.java",
-            "skyblock/MiningSpeedBoostTracker.java",
+            "skyblock/MiningAbilityEvents.java",
+            "skyblock/MiningAbilityTracker.java",
+            "skyblock/MiningSpeedTracker.java",
+            "skyblock/MiningBreakTracker.java",
             "skyblock/ItemPickupTracker.java",
             "skyblock/DamageSplashCompactor.java",
             "render/world/HotspotTracker.java",

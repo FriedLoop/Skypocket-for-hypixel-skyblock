@@ -80,15 +80,28 @@ public final class MiningSpeedTracker implements ClientSession.SessionScoped {
     private MiningSpeedTracker() {
     }
 
-    /** Per-frame entry point; polls the tab list at a fixed interval. */
-    public static void update(Minecraft mc, long now) {
-        if (!registered) {
-            // This tracker has no init() of its own - it is driven from the HUD element's per-frame
-            // path - so it joins the session boundary on first use. Registration is idempotent and
-            // happens before any state can be derived from a server, because this runs before parse().
-            registered = true;
-            ClientSession.register(INSTANCE);
+    public static void init() {
+        ClientSession.registerLevelScoped(INSTANCE);
+        MiningAbilityEvents.CHAT_TRANSITION.register(transition -> {
+            if (transition.ability() != MiningAbility.MINING_SPEED_BOOST
+                    || !dev.skypocket.net.SkyBlockDetector.isActive()) return;
+            switch (transition.kind()) {
+                case USED -> onBoostStarted(transition.receivedAtMs());
+                case EXPIRED -> onBoostEnded(transition.receivedAtMs());
+                case READY -> {}
+            }
+        });
+    }
+
+    /** Polls independently of the HUD, preserving the existing sample interval. */
+    public static void tick(Minecraft mc) {
+        if (mc.player == null || !MiningBreakTracker.enabled()
+                || !dev.skypocket.net.SkyBlockDetector.isActive()) {
+            reset();
+            lastPollMs = 0;
+            return;
         }
+        long now = System.currentTimeMillis();
         if (now - lastPollMs < POLL_INTERVAL_MS) {
             return;
         }
@@ -364,14 +377,12 @@ public final class MiningSpeedTracker implements ClientSession.SessionScoped {
      * can keep a reference to the logic that clears them. */
     private static final MiningSpeedTracker INSTANCE = new MiningSpeedTracker();
 
-    /** Whether this tracker has joined the session boundary; see update(). */
-    private static boolean registered;
-
     /** Session boundary: a format that worked on the last server says nothing about this one. */
     @Override
     public void resetSession() {
         WATCHDOG.resetSession();
         reported = false;
+        lastPollMs = 0;
         reset();
     }
 }

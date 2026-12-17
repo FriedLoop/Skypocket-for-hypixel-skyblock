@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Parses Hypixel's commission list out of the tab list.
@@ -25,8 +24,8 @@ import java.util.Locale;
  * documents the same trap and matches its {@code "<ability>: <n>s"} line on its own for the same
  * reason.
  *
- * <p>What keeps a stat line from being mistaken for a commission is the value shape (a percentage or
- * {@code DONE}) plus the four-entry cap, since the commission slots only go up to 4. When the header
+ * <p>Known skill widgets share the progress format, so they are excluded before applying the
+ * four-entry cap. When the header
  * disappears - left the area, or the tab list has not arrived yet - {@link #entries()} goes empty,
  * which hides the HUD element on its own.
  *
@@ -53,7 +52,7 @@ public final class CommissionTracker implements ClientSession.SessionScoped {
     }
 
     public static void init() {
-        ClientSession.register(INSTANCE);
+        ClientSession.registerLevelScoped(INSTANCE);
     }
 
     @Override
@@ -62,8 +61,13 @@ public final class CommissionTracker implements ClientSession.SessionScoped {
         entries = List.of();
     }
 
-    /** Re-reads the tab list (throttled); call once per frame. */
-    public static void update(Minecraft mc) {
+    /** Refreshes the active commission list at the client tick. */
+    public static void tick(Minecraft mc) {
+        if (mc.player == null || !dev.skypocket.config.ConfigManager.get().commissionsBlock.commissionsEnabled
+                || !dev.skypocket.net.SkyBlockDetector.isActive()) {
+            INSTANCE.resetSession();
+            return;
+        }
         long now = System.currentTimeMillis();
         if (now - lastPoll < POLL_INTERVAL_MS) {
             return;
@@ -77,7 +81,7 @@ public final class CommissionTracker implements ClientSession.SessionScoped {
         return entries;
     }
 
-    private static List<Entry> parse(List<String> lines) {
+    static List<Entry> parse(List<String> lines) {
         // The header is only a gate, so it is looked up on its own: it may sit anywhere in the
         // iteration order, and a cap applied while scanning must not stop us from seeing it.
         boolean inCommissionArea = false;
@@ -119,7 +123,10 @@ public final class CommissionTracker implements ClientSession.SessionScoped {
         }
         String name = line.substring(0, sep).trim();
         String value = line.substring(sep + 2).trim();
-        boolean done = value.toUpperCase(Locale.ROOT).contains("DONE");
+        if (name.isEmpty() || SkillLevelTracker.isSkillLabel(name)) {
+            return null;
+        }
+        boolean done = value.equalsIgnoreCase("DONE");
         float progress = done ? 1f : percent(value);
         if (!done && progress < 0f) {
             return null;
@@ -134,7 +141,8 @@ public final class CommissionTracker implements ClientSession.SessionScoped {
         }
         try {
             String number = value.substring(0, value.length() - 1).trim().replace(",", "");
-            return Math.max(0f, Math.min(1f, Float.parseFloat(number) / 100f));
+            float progress = Float.parseFloat(number);
+            return Float.isFinite(progress) ? Math.max(0f, Math.min(1f, progress / 100f)) : -1;
         } catch (NumberFormatException e) {
             return -1f;
         }

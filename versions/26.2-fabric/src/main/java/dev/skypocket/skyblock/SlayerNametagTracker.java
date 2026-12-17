@@ -211,10 +211,10 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      * a composite boss has exactly one entity whose health matches the printed number. A record that
      * does exist is also re-pointed rather than duplicated - see {@link #scan}.
      */
-    private static final Map<Entity, Tracked> TRACKED = new WeakHashMap<>();
+    private static final Map<Entity, Tracked> TRACKED = new java.util.IdentityHashMap<>();
 
     /** One record per stand, so a re-match cannot leave a stale card behind. */
-    private static final Map<Entity, Tracked> BY_STAND = new WeakHashMap<>();
+    private static final Map<Entity, Tracked> BY_STAND = new java.util.IdentityHashMap<>();
 
     /**
      * A health pair in a nametag line: {@code "101.4M/210M"} or {@code "4,500/4,500"}.
@@ -247,7 +247,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
     }
 
     public static void init() {
-        ClientSession.register(INSTANCE);
+        ClientSession.registerLevelScoped(INSTANCE);
     }
 
     @Override
@@ -402,15 +402,13 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) {
-            TRACKED.clear();
+            reset();
             return;
         }
         ModConfig cfg = ConfigManager.get();
         if (!cfg.slayerNametagBlock.slayerNametagEnabled
                 || !dev.skypocket.net.SkyBlockDetector.isActive()) {
-            if (!TRACKED.isEmpty()) {
-                TRACKED.clear();
-            }
+            reset();
             return;
         }
 
@@ -441,6 +439,8 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
                 it.remove();
             }
         }
+        BY_STAND.entrySet().removeIf(entry -> entry.getKey().isRemoved()
+                || TRACKED.get(entry.getValue().boss) != entry.getValue());
 
         // Candidates come from a bounding-box query rather than entitiesForRendering(): the renderer
         // culls anything it judges off-screen or too far, so a nametag that happens to be culled on a
@@ -502,7 +502,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
                 // that succeeds, never by clearing the binding and starting over.
                 if (byStand.boss.isRemoved() || !byStand.boss.isAlive()) {
                     Entity replacement = attach(entity, stripped, bossName);
-                    if (replacement != null) {
+                    if (replacement != null && !TRACKED.containsKey(replacement)) {
                         TRACKED.remove(byStand.boss);
                         byStand.rebind(replacement);
                         TRACKED.put(replacement, byStand);

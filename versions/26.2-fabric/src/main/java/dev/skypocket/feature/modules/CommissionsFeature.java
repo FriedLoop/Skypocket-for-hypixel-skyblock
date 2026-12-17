@@ -101,5 +101,6 @@ public final class CommissionsFeature implements FeatureModule {
     public void register(FeatureRuntime runtime) {
         runtime.onInit(CommissionHudElement::register);
         runtime.onInit(CommissionTracker::init);
+        runtime.onTick(CommissionTracker::tick);
     }
 }

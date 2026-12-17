@@ -218,7 +218,7 @@ public final class MiningStrengthTable {
         dirty = true;
     }
 
-    /** Debounced persistence; call every frame. */
+    /** Debounced persistence from the client tick. */
     public static void tickPersistence() {
         if (!dirty) {
             return;
@@ -235,13 +235,19 @@ public final class MiningStrengthTable {
     /** Forgets every resolved disguise (the "reset" setting button). */
     public static void clear() {
         resolved().clear();
-        VOTES.clear();
-        MISMATCHES.clear();
+        resetObservations();
         dirty = false;
         // The fitted scales were learned against these strengths, so they are meaningless now: drop them
         // and the samples, otherwise the old corrections fight the corrected table.
         MiningBreakTracker.clearFit();
         ConfigManager.save();
+    }
+
+    /** Discards incomplete observations without changing saved calibration. */
+    static void resetObservations() {
+        VOTES.clear();
+        MISMATCHES.clear();
+        droppedSamples = 0;
     }
 
     /** Observations rejected for being inside the 4-tick cap (debug; the value only ever grows). */

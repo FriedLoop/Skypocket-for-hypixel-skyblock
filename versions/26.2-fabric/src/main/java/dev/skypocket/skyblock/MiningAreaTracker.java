@@ -1,31 +1,32 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.net.SidebarSnapshot;
+import dev.skypocket.net.SkyBlockDetector;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerScoreEntry;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.DisplaySlot;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Answers "is the player currently in one of the mining islands?" from the server text.
  *
  * <p>The sidebar is authoritative but only carries the specific area (for example
  * {@code Dwarven Village}), never the island name. Known mining sub-areas are therefore kept in
- * {@link #MINING_SUB_AREAS}. When the sidebar gives no mining match - including a missing or
+ * the sets below. When the sidebar gives no mining match - including a missing or
  * unreadable sidebar - the tab list's {@code Info} widget ({@code Area: Dwarven Mines}) is used as
  * a fallback. If neither source names a mining area, the player is treated as not mining.
  *
  * <p>Sidebar lines are located by the area glyph Hypixel sends ({@code \uE067}; the Rift uses
- * {@code \uE020}), and the text after it is the specific area. Reading is throttled because the
- * answer is only consumed by the Click GUI's warning icon.
+ * {@code \uE020}), and the text after it is the specific area.
  */
 public final class MiningAreaTracker implements ClientSession.SessionScoped {
     private static final long POLL_INTERVAL_MS = 500;
+    private static final long ARRIVAL_PROBE_MS = 10000;
     private static final char AREA_GLYPH = '\uE067';
     private static final char RIFT_AREA_GLYPH = '\uE020';
     private static final char AREA_GLYPH_ALT = '\u23E3';
@@ -63,18 +64,52 @@ public final class MiningAreaTracker implements ClientSession.SessionScoped {
     private static long lastCheckMs;
     private static boolean inMiningArea;
     private static final MiningAreaTracker INSTANCE = new MiningAreaTracker();
+    private static final ArrivalProbe ARRIVAL = new ArrivalProbe();
+
+    @FunctionalInterface
+    public interface EnterMining {
+        void onEnterMining(Minecraft client);
+    }
+
+    /** Fired once per arrival, after the new location is confirmed. */
+    public static final Event<EnterMining> ENTER_MINING = EventFactory.createArrayBacked(
+            EnterMining.class, listeners -> client -> {
+                for (EnterMining listener : listeners) {
+                    listener.onEnterMining(client);
+                }
+            });
 
     private MiningAreaTracker() {
     }
 
     public static void init() {
-        ClientSession.register(INSTANCE);
+        ClientSession.registerLevelScoped(INSTANCE);
     }
 
     @Override
     public void resetSession() {
         lastCheckMs = 0;
         inMiningArea = false;
+        ARRIVAL.begin();
+    }
+
+    public static void tick(Minecraft mc) {
+        if (mc.getConnection() == null || mc.level == null || mc.player == null) {
+            return;
+        }
+        if (ARRIVAL.poll(System.currentTimeMillis(), () -> arrivalArea(mc))) {
+            ENTER_MINING.invoker().onEnterMining(mc);
+        }
+    }
+
+    static boolean isAwaitingArrival() {
+        return ARRIVAL.pending;
+    }
+
+    private static Area arrivalArea(Minecraft mc) {
+        String sidebar = sidebarArea(SidebarSnapshot.read(mc), true);
+        Area area = classify(sidebar, tabArea(TabListText.snapshot(mc).freshLines()));
+        return area == Area.MINING && !SkyBlockDetector.isActive() ? Area.UNKNOWN : area;
     }
 
     /** Whether the player is currently in one of the mining islands. */
@@ -91,12 +126,45 @@ public final class MiningAreaTracker implements ClientSession.SessionScoped {
         if (mc == null || mc.level == null) {
             return false;
         }
-        String sidebarArea = sidebarArea(mc);
-        if (sidebarArea != null && isMiningSubArea(sidebarArea)) {
-            return true;
+        return classify(sidebarArea(SidebarSnapshot.read(mc), false), tabArea(TabListText.allLines(mc))) == Area.MINING;
+    }
+
+    enum Area { UNKNOWN, MINING, NON_MINING }
+
+    static Area classify(String sidebar, String tab) {
+        if (sidebar != null && isMiningSubArea(sidebar)) {
+            return Area.MINING;
         }
-        String tabArea = tabArea(mc);
-        return tabArea != null && MINING_MAIN_AREAS.contains(normalize(tabArea));
+        if (tab == null) {
+            // An unfamiliar sidebar sub-area could still belong to a mining island.
+            return Area.UNKNOWN;
+        }
+        return MINING_MAIN_AREAS.contains(normalize(tab)) ? Area.MINING : Area.NON_MINING;
+    }
+
+    static final class ArrivalProbe {
+        private boolean pending;
+        private long deadline;
+        private long nextCheck;
+
+        void begin() {
+            pending = true;
+            deadline = 0;
+            nextCheck = 0;
+        }
+
+        boolean poll(long now, Supplier<Area> detect) {
+            if (!pending || now < nextCheck) return false;
+            if (deadline == 0) deadline = now + ARRIVAL_PROBE_MS;
+            if (now >= deadline) {
+                pending = false;
+                return false;
+            }
+            Area area = detect.get();
+            pending = area == Area.UNKNOWN;
+            nextCheck = now + POLL_INTERVAL_MS;
+            return area == Area.MINING;
+        }
     }
 
     private static boolean isMiningSubArea(String area) {
@@ -107,35 +175,17 @@ public final class MiningAreaTracker implements ClientSession.SessionScoped {
                 || GOLEMFORGE.contains(normalized);
     }
 
-    private static String sidebarArea(Minecraft mc) {
-        Scoreboard board = mc.level.getScoreboard();
-        Objective sidebar = board.getDisplayObjective(DisplaySlot.SIDEBAR);
-        if (sidebar == null) {
-            return null;
-        }
-        for (PlayerScoreEntry entry : board.listPlayerScores(sidebar)) {
-            String display = entry.display() != null ? entry.display().getString()
-                    : entry.ownerName() != null ? entry.ownerName().getString() : null;
-            String area = areaFromLine(display);
+    static String sidebarArea(SidebarSnapshot sidebar, boolean freshOnly) {
+        for (SidebarSnapshot.Row row : sidebar.rows()) {
+            String area = !freshOnly || row.freshDisplay() ? areaFromLine(row.display()) : null;
             if (area != null) {
                 return area;
             }
             // Some servers keep the visible line in the team prefix/suffix around the score
             // holder's name; check that form as a fallback too.
-            String owner = entry.owner();
-            if (owner != null) {
-                PlayerTeam team = board.getPlayersTeam(owner);
-                if (team != null) {
-                    String joined = (team.getPlayerPrefix() == null ? ""
-                                    : team.getPlayerPrefix().getString())
-                            + owner
-                            + (team.getPlayerSuffix() == null ? ""
-                                    : team.getPlayerSuffix().getString());
-                    area = areaFromLine(joined);
-                    if (area != null) {
-                        return area;
-                    }
-                }
+            area = !freshOnly || row.freshTeam() ? areaFromLine(row.teamText()) : null;
+            if (area != null) {
+                return area;
             }
         }
         return null;
@@ -159,8 +209,8 @@ public final class MiningAreaTracker implements ClientSession.SessionScoped {
         return area.isEmpty() ? null : area;
     }
 
-    private static String tabArea(Minecraft mc) {
-        for (String line : TabListText.allLines(mc)) {
+    private static String tabArea(List<String> lines) {
+        for (String line : lines) {
             String text = line.trim();
             if (text.length() > 5 && text.regionMatches(true, 0, "Area:", 0, 5)) {
                 String area = text.substring(5).trim();

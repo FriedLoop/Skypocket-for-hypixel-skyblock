@@ -2,6 +2,7 @@ package dev.skypocket.skyblock;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.PingMonitor;
 import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.sound.SoundManager;
@@ -36,7 +37,8 @@ import java.util.Map;
  * ({@code observed = arrival - T0 - RTT}), so a bad estimate costs the early cue for
  * one block at worst. No packet is ever sent by this feature.
  */
-public final class MiningBreakTracker {
+public final class MiningBreakTracker implements ClientSession.SessionScoped {
+    private static final MiningBreakTracker INSTANCE = new MiningBreakTracker();
     private static final double TICK_MS = 50.0;
     /** Progress is capped here until the server confirms the break. */
     private static final float UNCONFIRMED_CAP = 0.99f;
@@ -157,6 +159,31 @@ public final class MiningBreakTracker {
     private MiningBreakTracker() {
     }
 
+    public static void init() {
+        ClientSession.registerLevelScoped(INSTANCE);
+    }
+
+    @Override
+    public void resetSession() {
+        reset();
+        LAST_ARRIVAL_MS.clear();
+        clearFitSamples();
+        phaseCount = 0;
+        phaseNext = 0;
+        lastImpliedSpeed = -1;
+        lastRttMs = -1;
+        lastBlockId = null;
+        lastStrength = 0;
+        lastTicks = 0;
+        lastImpliedStrength = -1;
+        cappedPredictions = 0;
+        lastObservedSeconds = -1;
+        lastErrorSeconds = 0;
+        observations = 0;
+        releasedDuringCycle = false;
+        MiningStrengthTable.resetObservations();
+    }
+
     /** True when the module is on (checked before every hook does any work). */
     public static boolean enabled() {
         return ConfigManager.get().miningBreakPredictBlock.miningBreakPredictEnabled;
@@ -164,6 +191,7 @@ public final class MiningBreakTracker {
 
     /** Destroy hook: the block the client is destroying (start or continue). */
     public static void onTarget(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
         if (pos == null || !enabled() || pos.equals(targetPos)) {
             return;
         }
@@ -172,7 +200,6 @@ public final class MiningBreakTracker {
             reset();
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !SkyBlockDetector.isActive()) {
             return;
         }
@@ -282,7 +309,6 @@ public final class MiningBreakTracker {
             case IDLE -> {
             }
         }
-        MiningStrengthTable.tickPersistence();
     }
 
     /** "Broken" is asserted: ring closes, outline encloses the block, alert sounds. */
@@ -390,11 +416,15 @@ public final class MiningBreakTracker {
 
     /** Drops the fitted samples, so the scale goes back to being re-learned from scratch. */
     public static void clearFit() {
+        clearFitSamples();
+        ConfigManager.get().miningBreakPredictBlock.miningCategoryScale.clear();
+    }
+
+    private static void clearFitSamples() {
         for (int i = 0; i < CATEGORY_COUNT; i++) {
             FIT_COUNT[i] = 0;
             FIT_INDEX[i] = 0;
         }
-        ConfigManager.get().miningBreakPredictBlock.miningCategoryScale.clear();
         for (int b = 0; b < BUCKET_COUNT; b++) {
             RATIO_COUNT[b] = 0;
             RATIO_NEXT[b] = 0;
@@ -679,8 +709,12 @@ public final class MiningBreakTracker {
         targetBlockId = null;
         startMs = 0;
         predictedSeconds = -1;
+        assertionMs = -1;
         speedAtStart = -1;
+        parsedSpeedAtStart = -1;
+        assertedMs = 0;
         confirmed = false;
+        confirmedMs = 0;
         fadeStartMs = 0;
     }
 

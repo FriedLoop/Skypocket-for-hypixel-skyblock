@@ -4,7 +4,9 @@ import net.minecraft.client.Minecraft;
 
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,6 +26,8 @@ public final class SkillLevelTracker {
      * so the cheapest saving was worth taking.
      */
     private static final Map<SkillDisplayTracker.Skill, Pattern> PATTERNS = patterns();
+    private static final Set<String> OTHER_SKILL_LABELS = Set.of(
+            "alchemy", "carpentry", "dungeoneering", "hunting", "runecrafting", "social", "taming");
 
     private SkillLevelTracker() {
     }
@@ -62,5 +66,23 @@ public final class SkillLevelTracker {
             }
         }
         return -1;
+    }
+
+    static boolean isSkillLabel(String label) {
+        int separator = label.lastIndexOf(' ');
+        if (separator < 0 || separator == label.length() - 1) {
+            return false;
+        }
+        String level = label.substring(separator + 1);
+        if (!level.chars().allMatch(Character::isDigit)) {
+            return false;
+        }
+        String name = label.substring(0, separator).stripTrailing();
+        for (SkillDisplayTracker.Skill skill : SkillDisplayTracker.Skill.values()) {
+            if (name.equalsIgnoreCase(skill.displayName())) {
+                return true;
+            }
+        }
+        return OTHER_SKILL_LABELS.contains(name.toLowerCase(Locale.ROOT));
     }
 }

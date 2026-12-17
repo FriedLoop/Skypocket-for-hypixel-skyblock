@@ -1,7 +1,9 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.net.ClientSession;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -9,7 +11,10 @@ import net.minecraft.world.scores.PlayerTeam;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Reads Hypixel's tab list, which carries server info either as fake players (often
@@ -17,16 +22,48 @@ import java.util.List;
  * Shared by every tracker that parses server state out of the tab.
  */
 public final class TabListText implements ClientSession.SessionScoped {
-    /** Flattened tab header/footer, kept from the tab customisation packet. */
+    /** Tab header/footer with original line breaks, kept from the customisation packet. */
     private static String header = "";
     private static String footer = "";
     private static final TabListText INSTANCE = new TabListText();
+    private static ClientPacketListener cachedConnection;
+    private static ClientLevel cachedLevel;
+    private static Snapshot cached;
+    private static final Set<UUID> UPDATED_PLAYERS = new HashSet<>();
+    private static boolean headerUpdated;
+
+    /**
+     * Immutable views of the same Tab data. Fresh lines come from rows updated after the last
+     * connection or level reset. The connection can retain older rows during a transfer.
+     */
+    public record Snapshot(List<String> entries, List<String> flat, List<String> lines, List<String> freshLines) {
+        public Snapshot {
+            entries = List.copyOf(entries);
+            flat = List.copyOf(flat);
+            lines = List.copyOf(lines);
+            freshLines = List.copyOf(freshLines);
+        }
+
+        static Snapshot from(List<String> entries, List<String> freshEntries) {
+            List<String> flat = new ArrayList<>(entries.size());
+            List<String> lines = new ArrayList<>(entries.size());
+            for (String entry : entries) {
+                flat.add(entry.replace('\n', ' '));
+                entry.lines().filter(line -> !line.isEmpty()).forEach(lines::add);
+            }
+            List<String> freshLines = freshEntries.stream().flatMap(String::lines)
+                    .filter(line -> !line.isEmpty()).toList();
+            return new Snapshot(entries, flat, lines, freshLines);
+        }
+    }
 
     private TabListText() {
     }
 
     public static void init() {
         ClientSession.register(INSTANCE);
+        ClientSession.registerLevelScoped(TabListText::invalidateFreshness);
+        ClientTickEvents.START_CLIENT_TICK.register(client -> cached = null);
     }
 
     @Override
@@ -36,31 +73,39 @@ public final class TabListText implements ClientSession.SessionScoped {
 
     /** Tab customisation packet: the block shown above / below the player list. */
     public static void onTabList(Component headerText, Component footerText) {
-        header = flatten(headerText);
-        footer = flatten(footerText);
+        header = headerText == null ? "" : headerText.getString();
+        footer = footerText == null ? "" : footerText.getString();
+        headerUpdated = true;
+        cached = null;
     }
 
     public static void clear() {
         header = "";
         footer = "";
+        invalidateFreshness();
+    }
+
+    private static void invalidateFreshness() {
+        UPDATED_PLAYERS.clear();
+        headerUpdated = false;
+        cached = null;
+        cachedLevel = null;
+        cachedConnection = null;
+    }
+
+    public static void onPlayerTextUpdated(UUID id) {
+        UPDATED_PLAYERS.add(id);
+        cached = null;
+    }
+
+    public static void onPlayersRemoved(List<UUID> ids) {
+        UPDATED_PLAYERS.removeAll(ids);
+        cached = null;
     }
 
     /** Flat text of every tab source: header, footer, then each fake-player entry. */
     public static List<String> all(Minecraft mc) {
-        List<String> out = new ArrayList<>(4);
-        if (!header.isEmpty()) {
-            out.add(header);
-        }
-        if (!footer.isEmpty()) {
-            out.add(footer);
-        }
-        for (PlayerInfo info : orderedPlayers(mc)) {
-            String text = entry(mc, info);
-            if (text != null && !text.isEmpty()) {
-                out.add(text);
-            }
-        }
-        return out;
+        return snapshot(mc).flat();
     }
 
     /**
@@ -72,13 +117,32 @@ public final class TabListText implements ClientSession.SessionScoped {
      * impossible to take apart again. Anything parsing such a list wants this method instead.
      */
     public static List<String> allLines(Minecraft mc) {
-        List<String> out = new ArrayList<>(16);
-        addLines(out, header);
-        addLines(out, footer);
-        for (PlayerInfo info : orderedPlayers(mc)) {
-            addLines(out, rawEntry(mc, info));
+        return snapshot(mc).lines();
+    }
+
+    /** Lazily captures once per client tick, with immediate invalidation on header updates. */
+    public static Snapshot snapshot(Minecraft mc) {
+        ClientPacketListener connection = mc.getConnection();
+        if (cached == null || connection != cachedConnection || mc.level != cachedLevel) {
+            List<String> entries = new ArrayList<>();
+            List<String> fresh = new ArrayList<>();
+            if (connection != null) {
+                if (!header.isEmpty()) entries.add(header);
+                if (!footer.isEmpty()) entries.add(footer);
+                if (headerUpdated) fresh.addAll(entries);
+                for (PlayerInfo info : orderedPlayers(connection)) {
+                    String entry = rawEntry(mc, info);
+                    if (entry != null && !entry.isEmpty()) {
+                        entries.add(entry);
+                        if (UPDATED_PLAYERS.contains(info.getProfile().id())) fresh.add(entry);
+                    }
+                }
+            }
+            cached = Snapshot.from(entries, fresh);
+            cachedConnection = connection;
+            cachedLevel = mc.level;
         }
-        return out;
+        return cached;
     }
 
     /**
@@ -90,31 +154,10 @@ public final class TabListText implements ClientSession.SessionScoped {
      * ({@link PlayerInfo#getTabListOrder()}, see {@code PlayerTabOverlay}), which is also what makes
      * "keep the tab order" meaningful for anything stacking several tab lines.
      */
-    private static List<PlayerInfo> orderedPlayers(Minecraft mc) {
-        ClientPacketListener conn = mc.getConnection();
-        if (conn == null) {
-            return List.of();
-        }
+    private static List<PlayerInfo> orderedPlayers(ClientPacketListener conn) {
         List<PlayerInfo> players = new ArrayList<>(conn.getOnlinePlayers());
         players.sort(Comparator.comparingInt(PlayerInfo::getTabListOrder));
         return players;
-    }
-
-    private static void addLines(List<String> out, String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        for (String line : text.split("\n")) {
-            if (!line.isEmpty()) {
-                out.add(line);
-            }
-        }
-    }
-
-    /** Tab text for one entry, newlines flattened to spaces (see {@link #all}). */
-    static String entry(Minecraft mc, PlayerInfo info) {
-        String raw = rawEntry(mc, info);
-        return raw == null ? null : raw.replace('\n', ' ');
     }
 
     /** Tab text for one entry with its newlines intact (see {@link #allLines}). */
@@ -137,8 +180,4 @@ public final class TabListText implements ClientSession.SessionScoped {
                 + (suffix == null ? "" : suffix.getString());
     }
 
-    /** One component as a single line (newlines become spaces). */
-    private static String flatten(Component text) {
-        return text == null ? "" : text.getString().replace('\n', ' ');
-    }
 }

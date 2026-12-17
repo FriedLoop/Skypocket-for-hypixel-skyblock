@@ -4,7 +4,8 @@ import dev.skypocket.hud.MiningBreakHudElement;
 
 import dev.skypocket.render.world.MiningBreakRenderer;
 
-import dev.skypocket.skyblock.MiningSpeedBoostTracker;
+import dev.skypocket.skyblock.MiningBreakTracker;
+import dev.skypocket.skyblock.MiningSpeedTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 
@@ -119,7 +120,10 @@ public final class MiningBreakPredictFeature implements FeatureModule {
     @Override
     public void register(FeatureRuntime runtime) {
         runtime.onInit(MiningBreakHudElement::register);
-        runtime.onInit(MiningSpeedBoostTracker::init);
+        runtime.onInit(MiningSpeedTracker::init);
+        runtime.onInit(MiningBreakTracker::init);
+        runtime.onTick(MiningSpeedTracker::tick);
+        runtime.onTick(MiningStrengthTable::tickPersistence);
         runtime.onInit(MiningBreakRenderer::init);
     }
 }

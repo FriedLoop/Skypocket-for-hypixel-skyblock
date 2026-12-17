@@ -1,6 +1,7 @@
 package dev.skypocket.net;
 
 import dev.skypocket.SkyPocketLog;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public final class ClientSession {
     }
 
     private static final List<SessionScoped> SCOPED = new ArrayList<>();
+    private static final List<SessionScoped> LEVEL_SCOPED = new ArrayList<>();
 
     private ClientSession() {
     }
@@ -59,10 +61,20 @@ public final class ClientSession {
         }
     }
 
+    /** Also clears observations on a level replacement within the same connection. */
+    public static void registerLevelScoped(SessionScoped scoped) {
+        register(scoped);
+        if (scoped != null && !LEVEL_SCOPED.contains(scoped)) {
+            LEVEL_SCOPED.add(scoped);
+        }
+    }
+
     /** Installs the hook. Called once from the client initialiser. */
     public static void init() {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetAll("disconnect"));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> resetAll("join"));
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) ->
+                resetLevel("level changed"));
         LOGGER.debug("session hook installed ({} scoped holder(s))", SCOPED.size());
     }
 
@@ -77,8 +89,17 @@ public final class ClientSession {
      * that keeps stale state everywhere.
      */
     public static void resetAll(String why) {
-        LOGGER.debug("session reset ({}): {} holder(s)", why, SCOPED.size());
-        for (SessionScoped scoped : SCOPED) {
+        reset(SCOPED, why);
+    }
+
+    /** Clears world observations after a level change or an in-place player transfer. */
+    public static void resetLevel(String why) {
+        reset(LEVEL_SCOPED, why);
+    }
+
+    private static void reset(List<SessionScoped> holders, String why) {
+        LOGGER.debug("session reset ({}): {} holder(s)", why, holders.size());
+        for (SessionScoped scoped : holders) {
             try {
                 scoped.resetSession();
             } catch (Throwable t) {

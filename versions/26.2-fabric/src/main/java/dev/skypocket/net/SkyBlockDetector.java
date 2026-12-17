@@ -3,10 +3,6 @@ package dev.skypocket.net;
 import dev.skypocket.config.ConfigManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.world.scores.DisplaySlot;
-import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerScoreEntry;
-import net.minecraft.world.scores.Scoreboard;
 
 import java.net.SocketAddress;
 import java.util.Locale;
@@ -21,6 +17,8 @@ import java.util.Locale;
  * only run in SkyBlock when the "SkyBlock modules only in SkyBlock" setting is on.
  */
 public final class SkyBlockDetector {
+    private static SidebarSnapshot lastSidebar;
+    private static boolean lastSidebarMatch;
     private SkyBlockDetector() {
     }
 
@@ -56,30 +54,29 @@ public final class SkyBlockDetector {
         if (mc.level == null) {
             return false;
         }
-        Scoreboard board = mc.level.getScoreboard();
-        Objective sidebar = board.getDisplayObjective(DisplaySlot.SIDEBAR);
-        if (sidebar != null) {
-            if (isSkyBlockLabel(sidebar.getName())
-                    || isSkyBlockLabel(sidebar.getDisplayName().getString())) {
-                return true;
-            }
-            // Some servers keep a generic title and put the game name in the first rows. Purse /
-            // Bits / Gems are strong SkyBlock markers and avoid matching a generic "SKYBLOCK"
-            // chat message or server name.
-            for (PlayerScoreEntry entry : board.listPlayerScores(sidebar)) {
-                // Hypixel can send entries whose formatted display component is null. Fall back to
-                // the owner name instead of dereferencing it during the render pass.
-                String line = entry.display() != null
-                        ? entry.display().getString()
-                        : entry.ownerName() != null ? entry.ownerName().getString() : null;
-                if (isSkyBlockLabel(line) || containsAny(line, "PURSE", "BITS", "GEMS")) {
-                    return true;
-                }
-            }
+        SidebarSnapshot sidebar = SidebarSnapshot.read(mc);
+        if (sidebar != lastSidebar) {
+            lastSidebar = sidebar;
+            lastSidebarMatch = matchesSkyBlock(sidebar);
+        }
+        if (lastSidebarMatch) {
+            return true;
         }
         // Last resort for servers whose address itself names SkyBlock but whose sidebar is hidden.
         String address = serverAddress();
         return address != null && address.toLowerCase(Locale.ROOT).contains("skyblock");
+    }
+
+    private static boolean matchesSkyBlock(SidebarSnapshot sidebar) {
+        if (isSkyBlockLabel(sidebar.name()) || isSkyBlockLabel(sidebar.title())) {
+            return true;
+        }
+        for (SidebarSnapshot.Row row : sidebar.rows()) {
+            if (isSkyBlockLabel(row.display()) || containsAny(row.display(), "PURSE", "BITS", "GEMS")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isSkyBlockLabel(String text) {

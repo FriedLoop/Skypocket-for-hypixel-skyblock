@@ -6,11 +6,13 @@ import dev.skypocket.net.ClientSession;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -237,19 +239,20 @@ public final class SkillDisplayTracker implements ClientSession.SessionScoped {
     }
 
     public enum Skill {
-        FARMING("Farming", Items.DIAMOND_HOE),
-        MINING("Mining", Items.DIAMOND_PICKAXE),
-        COMBAT("Combat", Items.DIAMOND_SWORD),
-        FORAGING("Foraging", Items.DIAMOND_AXE),
-        FISHING("Fishing", Items.FISHING_ROD),
-        ENCHANTING("Enchanting", Items.ENCHANTING_TABLE);
+        FARMING("Farming", () -> Items.DIAMOND_HOE),
+        MINING("Mining", () -> Items.DIAMOND_PICKAXE),
+        COMBAT("Combat", () -> Items.DIAMOND_SWORD),
+        FORAGING("Foraging", () -> Items.DIAMOND_AXE),
+        FISHING("Fishing", () -> Items.FISHING_ROD),
+        ENCHANTING("Enchanting", () -> Items.ENCHANTING_TABLE);
 
         private final String displayName;
-        private final ItemStack icon;
+        private final Supplier<Item> iconItem;
+        private ItemStack icon;
 
-        Skill(String displayName, net.minecraft.world.item.Item item) {
+        Skill(String displayName, Supplier<Item> iconItem) {
             this.displayName = displayName;
-            this.icon = new ItemStack(item);
+            this.iconItem = iconItem;
         }
 
         public String displayName() {
@@ -257,6 +260,9 @@ public final class SkillDisplayTracker implements ClientSession.SessionScoped {
         }
 
         public ItemStack icon() {
+            if (icon == null) {
+                icon = new ItemStack(iconItem.get());
+            }
             return icon;
         }
 

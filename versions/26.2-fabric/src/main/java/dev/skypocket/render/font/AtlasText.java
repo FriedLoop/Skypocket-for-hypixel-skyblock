@@ -403,11 +403,14 @@ public final class AtlasText {
         try {
             glyph = rasterize(asset, codepoint, pixelSize);
             if (glyph == null && !asset.equals(NOTO)) {
-                // Latin font has no CJK coverage; the UI's Chinese glyphs come from Noto.
-                glyph = rasterize(NOTO, codepoint, pixelSize);
-                if (glyph != null) {
-                    key = new GlyphKey(NOTO, pixelSize, codepoint);
+                GlyphKey fallback = new GlyphKey(NOTO, pixelSize, codepoint);
+                Glyph cachedFallback = GLYPHS.get(fallback);
+                if (cachedFallback != null) {
+                    GLYPHS.put(key, cachedFallback);
+                    return cachedFallback;
                 }
+                glyph = rasterize(NOTO, codepoint, pixelSize);
+                if (glyph != null) GLYPHS.put(fallback, glyph);
             }
         } catch (Throwable t) {
             LOGGER.warn("failed to rasterize U+{} at {}px: {}", Integer.toHexString(codepoint),

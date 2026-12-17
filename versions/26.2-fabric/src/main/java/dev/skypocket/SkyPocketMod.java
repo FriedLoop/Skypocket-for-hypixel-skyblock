@@ -100,12 +100,14 @@ public final class SkyPocketMod implements ClientModInitializer {
         // those two without their spec for the whole first session, including the resize that the
         // sync exists to survive.
         dev.skypocket.feature.FeatureCatalog.registerAll();
+        TabListText.init();
+        dev.skypocket.net.SidebarSnapshot.init();
+        dev.skypocket.skyblock.MiningAbilityEvents.init();
         dev.skypocket.feature.FeatureRuntime.start(dev.skypocket.feature.FeatureCatalog.modules());
         // Rewrites the action bar before it is drawn, removing only the fields the HUD draws itself.
         // A MODIFY event rather than a draw-time skip: the bar carries fields this module does not
         // replace (Soulflow armour, bow tiers, secrets), so whole-line hiding lost information.
         dev.skypocket.skyblock.ActionBarFieldHider.init();
-        TabListText.init();
         // After every tracker above has registered, so the first reset covers all of them. The hook
         // also covers a proxy's /server transfer, where the client swaps network handlers without
         // disconnecting - see ClientSession.

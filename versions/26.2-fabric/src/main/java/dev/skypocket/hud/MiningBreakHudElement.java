@@ -37,10 +37,8 @@ public final class MiningBreakHudElement {
         Minecraft mc = Minecraft.getInstance();
         if (!cfg.miningBreakPredictBlock.miningBreakPredictEnabled || mc.player == null) {
             MiningBreakTracker.reset();
-            MiningSpeedTracker.reset();
             return;
         }
-        MiningSpeedTracker.update(mc, System.currentTimeMillis());
         if (!SkyBlockDetector.isActive()) {
             MiningBreakTracker.reset();
             return;

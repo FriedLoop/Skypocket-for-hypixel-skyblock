@@ -54,8 +54,6 @@ public final class CommissionHudElement {
 
     private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        // Poll first (throttled inside) so the list is up to date even while the element is off.
-        CommissionTracker.update(mc);
         ModConfig cfg = ConfigManager.get();
         HudPositionSync.sync(mc, cfg);
         if (!cfg.commissionsBlock.commissionsEnabled || !SkyBlockDetector.isActive()) {

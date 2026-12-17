@@ -1,17 +1,25 @@
 package dev.skypocket.mixin;
 
+import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.PingMonitor;
+import dev.skypocket.net.SidebarSnapshot;
 import dev.skypocket.render.world.HotspotTracker;
 import dev.skypocket.render.world.TpsEstimator;
 import dev.skypocket.skyblock.DamageSplashCompactor;
 import dev.skypocket.skyblock.MiningBreakTracker;
 import dev.skypocket.skyblock.TabListText;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
@@ -77,6 +85,45 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleTabListCustomisation", at = @At("TAIL"), require = 0)
     private void sky$onTabListCustomisation(ClientboundTabListPacket packet, CallbackInfo ci) {
         TabListText.onTabList(packet.header(), packet.footer());
+    }
+
+    @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
+    private void sky$onTabEntriesChanged(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        if (packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME)
+                || packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER)) {
+            for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
+                TabListText.onPlayerTextUpdated(entry.profileId());
+            }
+        }
+    }
+
+    @Inject(method = "handlePlayerInfoRemove", at = @At("TAIL"))
+    private void sky$onTabEntriesRemoved(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci) {
+        TabListText.onPlayersRemoved(packet.profileIds());
+    }
+
+    @Inject(method = "handleSetScore", at = @At("TAIL"))
+    private void sky$onSidebarScoreChanged(ClientboundSetScorePacket packet, CallbackInfo ci) {
+        SidebarSnapshot.onScoreUpdated(packet.objectiveName(), packet.owner());
+    }
+
+    @Inject(method = "handleSetPlayerTeamPacket", at = @At("TAIL"))
+    private void sky$onSidebarTeamChanged(ClientboundSetPlayerTeamPacket packet, CallbackInfo ci) {
+        if (packet.getParameters().isPresent()) {
+            SidebarSnapshot.onTeamUpdated(packet.getName());
+        }
+    }
+
+    // Same-dimension transfers can replace a live player without replacing the ClientLevel.
+    // This invocation runs after the handler's main-thread check and before the player is replaced.
+    @Inject(method = "handleRespawn", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;isDeadOrDying()Z"))
+    private void sky$onInPlaceTransfer(ClientboundRespawnPacket packet, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.player != null && !mc.player.isDeadOrDying()
+                && mc.level.dimension().equals(packet.commonPlayerSpawnInfo().dimension())) {
+            ClientSession.resetLevel("in-place player transfer");
+        }
     }
 
     private static String sky$blockId(BlockState state) {
