@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Verifies top-level dependencies, the HUD editor boundary and SkyBlock mining.
+# Verifies top-level dependencies, the HUD editor boundary and SkyBlock subpackages.
 #
 # A line in tools/package-deps.baseline exempts an existing violation by its
 # "from -> to" key. New violations fail the build; remove baseline entries as
@@ -32,7 +32,11 @@ $allowed = @{
 
 # Mining can read shared SkyBlock data and helpers. The common Action Bar pipeline
 # is the only caller inside the SkyBlock package that needs a mining tracker.
-$miningSharedTypes = @('ParseWatchdog', 'SkillLevelTracker', 'SkyBlockItem', 'TabListText')
+$sharedTypes = @{
+    'mining'  = @('ParseWatchdog', 'SkillLevelTracker', 'SkyBlockItem', 'TabListText')
+    'fishing' = @()
+    'slayer'  = @()
+}
 $miningBridges = @{
     'skyblock/ActionBarInput.java'      = 'DrillFuelTracker'
     'skyblock/ActionBarFieldHider.java' = 'DrillFuelTracker'
@@ -58,17 +62,18 @@ foreach ($file in $files) {
 
     $text = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8)
     if ($from -eq 'skyblock') {
-        $inMining = $rel.StartsWith('skyblock/mining/')
+        $sourcePackage = ($rel -split '/')[1]
         $skyblockReferences = [regex]::Matches($text, 'dev\.skypocket\.skyblock\.(?:\*|[A-Za-z][A-Za-z0-9_]*)(?:\.[A-Za-z][A-Za-z0-9_]*)?') |
             ForEach-Object { $_.Value } | Sort-Object -Unique
         foreach ($reference in $skyblockReferences) {
             $target = $reference.Substring('dev.skypocket.skyblock.'.Length) -split '\.'
-            if ($inMining -and $target[0] -ne 'mining' -and $miningSharedTypes -notcontains $target[0]) {
-                [void]$problems.Add("$rel references $reference (mining may only depend on shared SkyBlock helpers)")
-            }
-            if (!$inMining -and $target[0] -eq 'mining' -and
-                    (!$miningBridges.ContainsKey($rel) -or $target[1] -ne $miningBridges[$rel])) {
-                [void]$problems.Add("$rel references $reference (only the Action Bar pipeline may use the drill tracker from SkyBlock)")
+            if ($sharedTypes.ContainsKey($sourcePackage)) {
+                if ($target[0] -eq $sourcePackage -or $sharedTypes[$sourcePackage] -contains $target[0]) { continue }
+                [void]$problems.Add("$rel references $reference ($sourcePackage may only use its own package and approved shared SkyBlock helpers)")
+            } elseif ($sharedTypes.ContainsKey($target[0])) {
+                if ($target[0] -eq 'mining' -and $miningBridges.ContainsKey($rel) -and
+                        $target[1] -eq $miningBridges[$rel]) { continue }
+                [void]$problems.Add("$rel references $reference (shared SkyBlock code may not depend on gameplay packages)")
             }
         }
     }
@@ -97,7 +102,7 @@ foreach ($file in $files) {
 }
 
 if ($problems.Count -eq 0) {
-    Write-Host 'package deps OK - top-level and SkyBlock mining dependencies are consistent'
+    Write-Host 'package deps OK - top-level and SkyBlock mining, fishing and slayer dependencies are consistent'
     exit 0
 }
 Write-Host "package dep violations: $($problems.Count)"

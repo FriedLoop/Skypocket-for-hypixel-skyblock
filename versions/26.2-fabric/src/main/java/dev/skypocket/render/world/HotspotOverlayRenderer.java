@@ -1,5 +1,6 @@
 package dev.skypocket.render.world;
 
+import dev.skypocket.skyblock.fishing.HotspotTracker;
 import dev.skypocket.util.ColorUtil;
 
 import com.mojang.blaze3d.vertex.PoseStack;

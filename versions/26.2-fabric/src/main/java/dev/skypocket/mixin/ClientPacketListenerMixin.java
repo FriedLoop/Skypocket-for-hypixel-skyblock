@@ -3,7 +3,7 @@ package dev.skypocket.mixin;
 import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.PingMonitor;
 import dev.skypocket.net.SidebarSnapshot;
-import dev.skypocket.render.world.HotspotTracker;
+import dev.skypocket.skyblock.fishing.HotspotTracker;
 import dev.skypocket.render.world.TpsEstimator;
 import dev.skypocket.skyblock.DamageSplashCompactor;
 import dev.skypocket.skyblock.mining.MiningBreakTracker;

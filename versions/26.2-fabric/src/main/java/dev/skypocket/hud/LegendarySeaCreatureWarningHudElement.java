@@ -37,7 +37,7 @@ public final class LegendarySeaCreatureWarningHudElement {
         }
         // Hypixel's spawn messages usually contain neither the rarity nor the words
         // "sea creature"; match the exact message against the local table, like SBA.
-        if (!dev.skypocket.skyblock.SeaCreatureMessages.isLegendaryOrAbove(message.getString())) {
+        if (!dev.skypocket.skyblock.fishing.SeaCreatureMessages.isLegendaryOrAbove(message.getString())) {
             return;
         }
         visibleUntilMs = System.currentTimeMillis() + cfg.legendarySeaCreatureWarningBlock.legendaryWarningDurationMs;

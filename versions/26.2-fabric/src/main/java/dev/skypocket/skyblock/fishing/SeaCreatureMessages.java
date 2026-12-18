@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.fishing;
 
 import java.util.Set;
 

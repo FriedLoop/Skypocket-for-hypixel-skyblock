@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.slayer;
 
 import dev.skypocket.net.ClientSession;
 import dev.skypocket.chat.ChatText;

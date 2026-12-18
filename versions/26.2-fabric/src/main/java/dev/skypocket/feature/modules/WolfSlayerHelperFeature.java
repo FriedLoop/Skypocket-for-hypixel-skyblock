@@ -2,7 +2,7 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.render.world.WolfSlayerMarkerRenderer;
 
-import dev.skypocket.skyblock.WolfSlayerHelper;
+import dev.skypocket.skyblock.slayer.WolfSlayerHelper;
 
 import dev.skypocket.feature.FeatureRuntime;
 

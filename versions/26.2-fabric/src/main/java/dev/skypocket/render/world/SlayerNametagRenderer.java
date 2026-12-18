@@ -7,7 +7,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.config.feature.SlayerNametagConfig;
 import dev.skypocket.net.SkyBlockDetector;
-import dev.skypocket.skyblock.SlayerNametagTracker;
+import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;

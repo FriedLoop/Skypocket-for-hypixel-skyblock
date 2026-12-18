@@ -2,7 +2,7 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.render.world.HotspotOverlayRenderer;
 
-import dev.skypocket.render.world.HotspotTracker;
+import dev.skypocket.skyblock.fishing.HotspotTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 
@@ -16,7 +16,7 @@ import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.config.HotspotOverlayStyle;
-import dev.skypocket.render.world.HotspotType;
+import dev.skypocket.skyblock.fishing.HotspotType;
 
 import java.util.ArrayList;
 import java.util.List;

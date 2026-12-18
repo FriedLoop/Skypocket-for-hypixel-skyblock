@@ -1,7 +1,7 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.skyblock.SlayerNametagTracker;
-import dev.skypocket.skyblock.WolfSlayerHelper;
+import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
+import dev.skypocket.skyblock.slayer.WolfSlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;

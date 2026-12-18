@@ -1,4 +1,4 @@
-package dev.skypocket.render.world;
+package dev.skypocket.skyblock.fishing;
 
 import java.util.Locale;
 

@@ -1,7 +1,7 @@
 package dev.skypocket.mixin;
 
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.skyblock.SlayerNametagTracker;
+import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.DisplayRenderer;

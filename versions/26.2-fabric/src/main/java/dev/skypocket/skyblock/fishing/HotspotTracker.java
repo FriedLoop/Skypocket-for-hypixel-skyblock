@@ -1,4 +1,4 @@
-package dev.skypocket.render.world;
+package dev.skypocket.skyblock.fishing;
 
 import java.util.Locale;
 
@@ -297,7 +297,7 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
     }
 
     /** A level can change between the last client tick and the next render. */
-    static List<Hotspot> active(ClientLevel level) {
+    public static List<Hotspot> active(ClientLevel level) {
         return level == scanLevel ? visible : List.of();
     }
 

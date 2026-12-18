@@ -2,7 +2,7 @@ package dev.skypocket.feature.modules;
 
 import dev.skypocket.render.world.SlayerNametagRenderer;
 
-import dev.skypocket.skyblock.SlayerNametagTracker;
+import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
 

@@ -1,4 +1,4 @@
-package dev.skypocket.skyblock;
+package dev.skypocket.skyblock.slayer;
 
 import org.junit.jupiter.api.Test;
 

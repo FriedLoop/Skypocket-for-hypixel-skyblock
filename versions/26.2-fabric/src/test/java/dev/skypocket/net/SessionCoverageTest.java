@@ -23,13 +23,13 @@ class SessionCoverageTest {
             "skyblock/mining/MiningBreakTracker.java",
             "skyblock/ItemPickupTracker.java",
             "skyblock/DamageSplashCompactor.java",
-            "render/world/HotspotTracker.java",
+            "skyblock/fishing/HotspotTracker.java",
             "net/PingMonitor.java",
             "render/world/TpsEstimator.java",
             "tooltip/TooltipScroller.java",
             "chat/ChatCompactor.java",
-            "skyblock/SlayerNametagTracker.java",
-            "skyblock/WolfSlayerHelper.java");
+            "skyblock/slayer/SlayerNametagTracker.java",
+            "skyblock/slayer/WolfSlayerHelper.java");
 
     @Test
     void statefulTrackersDeclareAndRegisterSessionScoped() throws IOException {
