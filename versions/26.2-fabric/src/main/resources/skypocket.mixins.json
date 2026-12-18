@@ -37,7 +37,9 @@
     "ChatComponentMixin",
     "ChatComponentAccessor",
     "CustomDataAccessor",
-    "BlockStateBaseMixin"
+    "BlockStateBaseMixin",
+    "GuardianParticleMixin",
+    "GuardianRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

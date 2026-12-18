@@ -69,6 +69,12 @@ class SlayerHealthMatchTest {
         assertTrue(Float.isNaN(SlayerNametagTracker.parseHealthText("Conjoined Brood")));
     }
 
+    @Test
+    void placeholderEntityHealthDoesNotCountAsSynced() {
+        assertTrue(SlayerNametagTracker.healthMatches(20_000_000f, 20_000_000f));
+        assertTrue(!SlayerNametagTracker.healthMatches(1024f, 20_000_000f));
+    }
+
     // ---- Picking the matching candidate ----
 
     /**

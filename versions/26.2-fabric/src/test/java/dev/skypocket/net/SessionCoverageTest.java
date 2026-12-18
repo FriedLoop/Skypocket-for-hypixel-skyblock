@@ -29,7 +29,8 @@ class SessionCoverageTest {
             "tooltip/TooltipScroller.java",
             "chat/ChatCompactor.java",
             "skyblock/slayer/SlayerNametagTracker.java",
-            "skyblock/slayer/WolfSlayerHelper.java");
+            "skyblock/slayer/WolfSlayerHelper.java",
+            "skyblock/slayer/EndermanSlayerHelper.java");
 
     @Test
     void statefulTrackersDeclareAndRegisterSessionScoped() throws IOException {

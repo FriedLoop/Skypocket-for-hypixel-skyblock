@@ -12,6 +12,7 @@ import dev.skypocket.config.feature.DamageSplashCompactConfig;
 import dev.skypocket.config.feature.DayCountConfig;
 import dev.skypocket.config.feature.DragonGlowConfig;
 import dev.skypocket.config.feature.DrillFuelBarConfig;
+import dev.skypocket.config.feature.EndermanSlayerHelperConfig;
 import dev.skypocket.config.feature.FishingHotspotOverlayConfig;
 import dev.skypocket.config.feature.FpsTpsPingConfig;
 import dev.skypocket.config.feature.HeldItemNameConfig;
@@ -558,6 +559,8 @@ public class ModConfig {
     public DrillFuelBarConfig drillFuelBarBlock = new DrillFuelBarConfig();
     public SlayerNametagConfig slayerNametagBlock = new SlayerNametagConfig();
     public WolfSlayerHelperConfig wolfSlayerHelperBlock = new WolfSlayerHelperConfig();
+    public EndermanSlayerHelperConfig endermanSlayerHelperBlock =
+            new EndermanSlayerHelperConfig();
     public FishingHotspotOverlayConfig fishingHotspotOverlayBlock = new FishingHotspotOverlayConfig();
     public FpsTpsPingConfig fpsTpsPingBlock = new FpsTpsPingConfig();
     public ItemModelConfig itemModelBlock = new ItemModelConfig();

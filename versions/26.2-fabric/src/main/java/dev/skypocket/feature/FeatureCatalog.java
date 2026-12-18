@@ -48,6 +48,7 @@ public final class FeatureCatalog {
         add(new dev.skypocket.feature.modules.DrillFuelFeature());
         add(new dev.skypocket.feature.modules.SlayerNametagFeature());
         add(new dev.skypocket.feature.modules.WolfSlayerHelperFeature());
+        add(new dev.skypocket.feature.modules.EndermanSlayerHelperFeature());
         add(new dev.skypocket.feature.modules.MiningAbilityReminderFeature());
         add(new dev.skypocket.feature.modules.MiningBreakPredictFeature());
         add(new dev.skypocket.feature.modules.CommissionsFeature());

@@ -503,6 +503,24 @@ public final class Localization {
         EN.put("标记颜色", "Marker Colour");
         EN.put("仅猎手 T1-T5 的倒计时行有这一段",
                 "Only the Sven countdown line carries this segment");
+        // Enderman slayer helper
+        EN.put("末影猎手帮手", "Enderman Slayer Helper");
+        EN.put("虚空格鲁姆激光", "Voidgloom Laser");
+        EN.put("隐藏其他玩家的 Boss 激光", "Hide other players' boss lasers");
+        EN.put("隐藏其他玩家的激光", "Hide Other Players' Lasers");
+        EN.put("通过 Boss 名牌上的玩家名判断归属；自己的激光保持可见",
+                "Uses the player name on the boss nametag to decide ownership; "
+                        + "your own lasers stay visible");
+        EN.put("零延迟激光预测", "Zero-Ping Laser Prediction");
+        EN.put("对其他玩家的 Voidgloom 生效", "Affect Other Players' Voidgloom");
+        EN.put("被隐藏的其他玩家激光不会绘制预测面",
+                "Prediction planes are not drawn for other players' lasers hidden by the module");
+        EN.put("隐藏原版激光粒子", "Hide Vanilla Laser Particles");
+        EN.put("隐藏已绘制预测面的 Guardian 原版光束与气泡粒子",
+                "Hide the vanilla Guardian beam and bubble particles for lasers that have prediction planes");
+        EN.put("预测面颜色", "Prediction Plane Colour");
+        EN.put("按当前延迟预测 Voidgloom 激光的真实旋转位置",
+                "Predict the true rotation of Voidgloom lasers using current latency");
         EN.put("手持钻头时显示燃料条，使用现有条形纹理",
                 "Show the fuel bar while holding a drill using the shared bar artwork");
         EN.put("手持钻头时显示当前/最大燃料",

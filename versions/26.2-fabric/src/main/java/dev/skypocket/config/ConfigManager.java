@@ -18,7 +18,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 14;
+    public static final int CURRENT_VERSION = 17;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -93,6 +93,16 @@ public final class ConfigManager {
             cfg -> {
                 cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled = true;
                 cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled = true;
+            },
+            // v14 -> v15: enderman_slayer_helper was added; its master switch defaults to off.
+            cfg -> {
+            },
+            // v15 -> v16: enderman_slayer_helper gained zero-ping prediction switches and colour;
+            // defaults are off, so no conversion.
+            cfg -> {
+            },
+            // v16 -> v17: zero-ping prediction gained a hide-vanilla-particles switch; default off.
+            cfg -> {
             });
 
     /**

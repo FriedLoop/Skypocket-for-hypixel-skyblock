@@ -21,7 +21,7 @@ import java.util.List;
  *
  * <h2>Status</h2>
  *
- * <p>All 38 features implement this and register through {@link ModuleAdapter} from
+ * <p>All 39 features implement this and register through {@link ModuleAdapter} from
  * {@link FeatureCatalog} at client init. {@link #hud()} is fully wired: every one of the position
  * editor's 22 targets comes from a feature's spec, and {@code HudPositionSync} derives its
  * fallback positions from the same declarations.
