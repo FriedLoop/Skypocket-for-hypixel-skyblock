@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Verifies the top-level package dependency matrix and the SkyBlock mining package.
+# Verifies top-level dependencies, the HUD editor boundary and SkyBlock mining.
 #
 # A line in tools/package-deps.baseline exempts an existing violation by its
 # "from -> to" key. New violations fail the build; remove baseline entries as
@@ -24,7 +24,7 @@ $allowed = @{
     'i18n'      = @('config', 'util', 'skyblock', 'chat', 'sound', 'net', 'i18n')
     'feature'   = @('gui', 'ui', 'render', 'config', 'skyblock', 'net', 'chat', 'sound',
                     'i18n', 'tooltip', 'util', 'hud', 'crosshair')
-    'hud'       = @('gui', 'ui', 'render', 'config', 'skyblock', 'net', 'chat', 'sound',
+    'hud'       = @('ui', 'render', 'config', 'skyblock', 'net', 'chat', 'sound',
                     'i18n', 'tooltip', 'util', 'hud')
     'crosshair' = @('config', 'util')
     'gui'       = @('ui', 'render', 'config', 'i18n', 'util', 'crosshair', 'gui')
@@ -78,6 +78,7 @@ foreach ($file in $files) {
     }
     foreach ($to in $targets.Keys) {
         if ($to -eq $from) { continue }
+        if ($from -eq 'hud' -and $to -eq 'gui' -and $rel.StartsWith('hud/editor/')) { continue }
         if ($from -eq 'ui' -and $to -eq 'render' -and $rel.StartsWith('ui/mc/')) { continue }
         if ($from -eq 'ui' -and $to -eq 'i18n' -and $rel -eq 'ui/mc/McUiPainter.java') { continue }
         if ($to -eq 'mixin') {

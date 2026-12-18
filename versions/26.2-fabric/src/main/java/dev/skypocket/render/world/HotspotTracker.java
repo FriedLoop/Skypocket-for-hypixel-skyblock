@@ -2,9 +2,8 @@ package dev.skypocket.render.world;
 
 import java.util.Locale;
 
-import dev.skypocket.render.world.HotspotType;
-
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.mixin.TextDisplayAccessor;
 import net.minecraft.client.Minecraft;
@@ -186,6 +185,7 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
     }
 
     private static final Map<Long, Hotspot> HOTSPOTS = new HashMap<>();
+    private static List<Hotspot> visible = List.of();
     private static ClientLevel scanLevel;
     private static long lastScanMs;
     private static final HotspotTracker INSTANCE = new HotspotTracker();
@@ -202,10 +202,12 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
         clear();
     }
 
-    /** Per-frame update from the renderer: refresh centres, prune and re-estimate. */
-    public static void update(Minecraft mc) {
+    /** Refresh centres and estimates once per client tick, independent of rendering. */
+    public static void tick(Minecraft mc) {
         ClientLevel level = mc.level;
-        if (level == null) {
+        if (level == null || mc.player == null
+                || !ConfigManager.get().fishingHotspotOverlayBlock.hotspotOverlayEnabled
+                || !SkyBlockDetector.isActive()) {
             clear();
             return;
         }
@@ -217,8 +219,13 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
         long now = System.currentTimeMillis();
         if (now - lastScanMs >= SCAN_INTERVAL_MS) {
             lastScanMs = now;
-            scanMarkers(level, now);
+            scanMarkers(mc, level, now);
         }
+        if (HOTSPOTS.isEmpty()) {
+            visible = List.of();
+            return;
+        }
+        List<Hotspot> ready = new ArrayList<>(HOTSPOTS.size());
         Iterator<Map.Entry<Long, Hotspot>> it = HOTSPOTS.entrySet().iterator();
         while (it.hasNext()) {
             Hotspot h = it.next().getValue();
@@ -227,11 +234,16 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
                 continue;
             }
             h.refresh(now);
+            if (h.radius > 0) {
+                ready.add(h);
+            }
         }
+        visible = List.copyOf(ready);
     }
 
     /** Clears all state (feature disabled / not on SkyBlock / level changed). */
-    public static void clear() {
+    private static void clear() {
+        visible = List.of();
         if (!HOTSPOTS.isEmpty()) {
             HOTSPOTS.clear();
         }
@@ -284,15 +296,9 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
         best.dirty = true;
     }
 
-    /** Hotspots with an estimated radius, for rendering. */
-    public static List<Hotspot> active() {
-        List<Hotspot> out = new ArrayList<>(HOTSPOTS.size());
-        for (Hotspot h : HOTSPOTS.values()) {
-            if (h.radius > 0) {
-                out.add(h);
-            }
-        }
-        return out;
+    /** A level can change between the last client tick and the next render. */
+    static List<Hotspot> active(ClientLevel level) {
+        return level == scanLevel ? visible : List.of();
     }
 
     /** Scans for "HOTSPOT" markers (an armour stand with a custom name, or a text
@@ -300,11 +306,7 @@ public final class HotspotTracker implements ClientSession.SessionScoped {
      *  on a stacked marker (e.g. "+5 Sea Creature Chance"). Uses a player-centred
      *  bounding-box query rather than {@code entitiesForRendering()} so markers are
      *  not missed when the renderer culls them. */
-    private static void scanMarkers(ClientLevel level, long now) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
-        }
+    private static void scanMarkers(Minecraft mc, ClientLevel level, long now) {
         AABB area = mc.player.getBoundingBox().inflate(ConfigManager.get().fishingHotspotOverlayBlock.hotspotOverlayRange);
         List<Entity> entities = level.getEntities(mc.player, area,
                 e -> e instanceof ArmorStand || e instanceof Display.TextDisplay);

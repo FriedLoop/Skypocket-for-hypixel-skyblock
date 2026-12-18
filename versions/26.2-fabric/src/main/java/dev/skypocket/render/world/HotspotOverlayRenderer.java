@@ -1,7 +1,5 @@
 package dev.skypocket.render.world;
 
-import dev.skypocket.render.world.HotspotTracker;
-
 import dev.skypocket.util.ColorUtil;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -39,20 +37,10 @@ public final class HotspotOverlayRenderer {
 
     private static void collectSubmits(LevelRenderContext context) {
         ModConfig cfg = ConfigManager.get();
-        if (!cfg.fishingHotspotOverlayBlock.hotspotOverlayEnabled) {
-            HotspotTracker.clear();
+        if (!cfg.fishingHotspotOverlayBlock.hotspotOverlayEnabled || !SkyBlockDetector.isActive()) {
             return;
         }
-        if (!SkyBlockDetector.isActive()) {
-            HotspotTracker.clear();
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            return;
-        }
-        HotspotTracker.update(mc);
-        List<HotspotTracker.Hotspot> hotspots = HotspotTracker.active();
+        List<HotspotTracker.Hotspot> hotspots = HotspotTracker.active(Minecraft.getInstance().level);
         if (hotspots.isEmpty()) {
             return;
         }

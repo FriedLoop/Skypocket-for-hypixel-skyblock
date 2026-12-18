@@ -89,6 +89,7 @@ public final class FishingHotspotOverlayFeature implements FeatureModule {
     @Override
     public void register(FeatureRuntime runtime) {
         runtime.onInit(HotspotTracker::init);
+        runtime.onTick(HotspotTracker::tick);
         runtime.onInit(HotspotOverlayRenderer::init);
     }
 }
