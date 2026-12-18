@@ -18,7 +18,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 17;
+    public static final int CURRENT_VERSION = 19;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -103,6 +103,14 @@ public final class ConfigManager {
             },
             // v16 -> v17: zero-ping prediction gained a hide-vanilla-particles switch; default off.
             cfg -> {
+            },
+            // v17 -> v18: enderman_slayer_helper gained the boss radar switch and appearance settings;
+            // all new fields have defaults (radar off), so no conversion.
+            cfg -> {
+            },
+            // v18 -> v19: the boss radar gained an auto-centre switch; existing configs opt in.
+            cfg -> {
+                cfg.endermanSlayerHelperBlock.endermanHelperRadarAutoCenter = true;
             });
 
     /**

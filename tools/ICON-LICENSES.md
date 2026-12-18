@@ -51,6 +51,12 @@ the following appear in that subset and are therefore MIT (Copyright (c) 2013-pr
 The remainder are original Lucide work under ISC. The module glyphs added for cards that had none -
 `sprout`, `tags`, `paw-print`, `person-running` and `file-box` - are all original Lucide.
 
+`tools/lucide-svg/triangle.svg` is the Lucide `triangle` glyph used by the boss radar HUD
+(`tools/render-radar.mjs`), which rasterises it into `radar_triangle.png` and recolours the stroke
+white for runtime tinting. It is fetched from the same pinned Lucide release but is not part of
+`tools/render-icons.mjs`; `fetch-lucide.mjs` therefore reports it as unused (it is intentionally
+kept).
+
 `tools/lucide-svg/hand.svg` is present but no longer referenced by the renderer; it was the
 `hand_item` card's glyph before that module became `file-box`. It is kept rather than deleted, and
 `fetch-lucide.mjs` reports it as unused, because it is still a legitimate Lucide file and removing
@@ -81,6 +87,21 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Entity-Icons
+
+The boss radar HUD samples the 16×16 mob sprite sheet from
+[Simplexity-Development/Entity-Icons](https://github.com/Simplexity-Development/Entity-Icons).
+
+- **Revision:** `37fa10f1ed7b106dd52800fcb434d97b0d9745e3`
+- **Files:** `tools/entity-icons/16x16_sheet.png` and `16x16_sprites.json`; the sheet is copied to
+  `assets/skypocket/textures/gui/sprites/radar/entity_icons_16.png` by `tools/render-radar.mjs`
+- **Used for:** the mob head icons in the Enderman Slayer Helper boss radar (currently
+  `minecraft:enderman`; sampled by UV cell)
+- **Licence:** CC0 1.0 Universal (public domain dedication), upstream
+  [`LICENSE`](https://github.com/Simplexity-Development/Entity-Icons/blob/37fa10f1ed7b106dd52800fcb434d97b0d9745e3/LICENSE)
+- **Modification:** none to the image; runtime slices one 16×16 cell with nearest-neighbour
+  sampling and integer destination sizing
 
 ## Primer Octicons
 

@@ -52,6 +52,11 @@ public final class SlayerNametagFeature implements FeatureModule {
     }
 
     @Override
+    public boolean wip() {
+        return true;
+    }
+
+    @Override
     public boolean isEnabled() {
         return ConfigManager.get().slayerNametagBlock.slayerNametagEnabled;
     }
@@ -82,7 +87,7 @@ public final class SlayerNametagFeature implements FeatureModule {
                 new BooleanSetting("显示护盾层数",
                         () -> cfg.slayerNametagBlock.slayerNametagShowHits,
                         v -> cfg.slayerNametagBlock.slayerNametagShowHits = v)
-                        .hint("只有虚空格鲁姆会有，护盾开启时顶替倒计时那一行"),
+                        .hint("只有 Voidgloom 会有，护盾开启时顶替倒计时那一行"),
 
                 new Header("其他玩家的 boss", "默认也重绘别人的 boss"),
                 new BooleanSetting("解析其他玩家的 boss",

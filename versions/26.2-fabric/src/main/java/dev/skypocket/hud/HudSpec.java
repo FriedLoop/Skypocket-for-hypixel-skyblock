@@ -41,7 +41,7 @@ import java.util.function.ToIntFunction;
  *
  * <h2>Status</h2>
  *
- * <p><b>All 22 targets the position editor knows have a spec</b>, and the editor reads position,
+ * <p><b>All 23 targets the position editor knows have a spec</b>, and the editor reads position,
  * scale, lines, label, owning feature, editor visibility and box from it. Nothing in
  * {@code HudPositionEditorScreen} decides anything by looking at a target's name any more: its
  * remaining {@code Target.X} comparisons are unreachable switch arms that keep the switches

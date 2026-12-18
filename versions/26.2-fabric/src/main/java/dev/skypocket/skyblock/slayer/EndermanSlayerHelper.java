@@ -49,6 +49,7 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
 
     /** Name stand -> the boss and owner it names. */
     private static final Map<Entity, Tracked> TRACKED = new WeakHashMap<>();
+    private static volatile List<SlayerRadarTarget> RADAR_TARGETS = List.of();
 
     private EndermanSlayerHelper() {
     }
@@ -64,6 +65,12 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
 
     public static void reset() {
         TRACKED.clear();
+        RADAR_TARGETS = List.of();
+    }
+
+    /** Latest local-player-owned Voidgloom bosses, snapshotted during {@link #scan()}. */
+    public static List<SlayerRadarTarget> radarTargets() {
+        return RADAR_TARGETS;
     }
 
     public static void scan() {
@@ -76,8 +83,9 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
         ModConfig cfg = ConfigManager.get();
         boolean hideOthers = cfg.endermanSlayerHelperBlock.endermanHelperHideOtherLasers;
         boolean zeroPing = cfg.endermanSlayerHelperBlock.endermanHelperZeroPingLaser;
+        boolean radar = cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled;
         if (!cfg.endermanSlayerHelperBlock.endermanHelperEnabled
-                || (!hideOthers && !zeroPing)
+                || (!hideOthers && !zeroPing && !radar)
                 || !SkyBlockDetector.isActive()) {
             reset();
             return;
@@ -87,6 +95,7 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
                 entry.getKey().isRemoved() || entry.getValue().boss.isRemoved());
 
         if (mc.player == null) {
+            RADAR_TARGETS = List.of();
             return;
         }
 
@@ -125,6 +134,25 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
                 tracked.owner = owners.get(stand);
             }
         }
+
+        if (!radar) {
+            RADAR_TARGETS = List.of();
+            return;
+        }
+        String localName = mc.player.getName().getString();
+        List<SlayerRadarTarget> targets = new ArrayList<>();
+        for (Tracked tracked : TRACKED.values()) {
+            if (tracked.boss.isRemoved() || !tracked.boss.isAlive() || tracked.owner == null) {
+                continue;
+            }
+            if (!SlayerLabelBinding.isOwnedBy(tracked.owner, localName)) {
+                continue;
+            }
+            targets.add(new SlayerRadarTarget(tracked.boss.getId(), tracked.boss.getX(),
+                    tracked.boss.getZ(), "minecraft:enderman", 0));
+        }
+        targets.sort(java.util.Comparator.comparingInt(SlayerRadarTarget::entityId));
+        RADAR_TARGETS = List.copyOf(targets);
     }
 
     /** Hides a Guardian when it is near a tracked boss known to belong to another player. */

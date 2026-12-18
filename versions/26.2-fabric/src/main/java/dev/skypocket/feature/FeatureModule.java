@@ -23,7 +23,7 @@ import java.util.List;
  *
  * <p>All 39 features implement this and register through {@link ModuleAdapter} from
  * {@link FeatureCatalog} at client init. {@link #hud()} is fully wired: every one of the position
- * editor's 22 targets comes from a feature's spec, and {@code HudPositionSync} derives its
+ * editor's 23 targets comes from a feature's spec, and {@code HudPositionSync} derives its
  * fallback positions from the same declarations.
  *
  * <p><b>What this interface deliberately does not have: lifecycle hooks.</b> It used to declare

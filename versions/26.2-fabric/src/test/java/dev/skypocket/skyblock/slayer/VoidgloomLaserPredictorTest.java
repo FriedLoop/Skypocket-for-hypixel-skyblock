@@ -3,6 +3,8 @@ package dev.skypocket.skyblock.slayer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Pure rotation math used by the zero-ping laser prediction. */
 class VoidgloomLaserPredictorTest {
@@ -29,5 +31,13 @@ class VoidgloomLaserPredictorTest {
         assertEquals(1.0, VoidgloomLaserPredictor.predictAngle(1.0, 4.0, -500.0), 1e-9);
         assertEquals(VoidgloomLaserPredictor.normalizeAngle(1.0 + 4.0),
                 VoidgloomLaserPredictor.predictAngle(1.0, 4.0, 5000.0), 1e-9);
+    }
+
+    @Test
+    void reverseAngularSamplesAreRejectedAfterLockingClockwise() {
+        assertTrue(VoidgloomLaserPredictor.isForwardStep(
+                VoidgloomLaserPredictor.angularDelta(3.0, -3.0)));
+        assertTrue(VoidgloomLaserPredictor.isForwardStep(0.0));
+        assertFalse(VoidgloomLaserPredictor.isForwardStep(-0.01));
     }
 }

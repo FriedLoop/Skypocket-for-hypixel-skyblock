@@ -38,6 +38,14 @@ SkyPocket 的源码以 GNU Lesser General Public License v3.0（或更高版本�
 
 Lucide、Primer Octicons 和 Simple Icons 的来源与许可见 [图标许可说明](tools/ICON-LICENSES.md)。
 
+### Entity-Icons
+
+- 文件：`versions/26.2-fabric/src/main/resources/assets/skypocket/textures/gui/sprites/radar/entity_icons_16.png`
+- 来源：`tools/entity-icons/16x16_sheet.png`（固定自 `Simplexity-Development/Entity-Icons` 提交 `37fa10f1ed7b106dd52800fcb434d97b0d9745e3` 的 `assets/sprite_sheets/16x16_sheet.png`）
+- 用途：Boss 雷达的 16×16 生物头像（当前使用 `minecraft:enderman` 格，按 UV 采样）
+- 许可：CC0 1.0 Universal，见 [Entity-Icons LICENSE](https://github.com/Simplexity-Development/Entity-Icons/blob/37fa10f1ed7b106dd52800fcb434d97b0d9745e3/LICENSE)
+- 修改：无；仅按原始 sprite sheet 的格子 UV 取样，未改动图像内容
+
 ## 构建期依赖（不打包，除注明外）
 
 | 组件 | 版本 | 许可 | 说明 |

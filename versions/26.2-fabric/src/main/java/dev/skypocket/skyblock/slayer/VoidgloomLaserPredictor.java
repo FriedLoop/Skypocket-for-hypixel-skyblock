@@ -32,6 +32,11 @@ public final class VoidgloomLaserPredictor implements ClientSession.SessionScope
     private static final double OMEGA_ALPHA = 0.25;
     private static final double MAX_ANGLE_STEP = Math.PI / 2.0;
     private static final double MAX_SAMPLE_SECONDS = 1.0;
+    /**
+     * Voidgloom lasers always rotate clockwise when viewed from above. On Minecraft's x/z axes
+     * clockwise increases atan2(dz, dx), so negative angular deltas are noise and are ignored.
+     */
+    private static final int LOCKED_DIRECTION = 1;
     private static final double HORIZONTAL_REACH = 0.5;
     private static final double VERTICAL_REACH = 5.0;
     private static final double GUARDIAN_QUERY_HORIZONTAL = 1.5;
@@ -226,7 +231,9 @@ public final class VoidgloomLaserPredictor implements ClientSession.SessionScope
         }
         double delta = angularDelta(state.lastAngle, angle);
         double elapsed = (now - state.lastNanos) / 1_000_000_000.0;
-        if (elapsed > 0.0 && elapsed <= MAX_SAMPLE_SECONDS && Math.abs(delta) <= MAX_ANGLE_STEP) {
+        if (elapsed > 0.0 && elapsed <= MAX_SAMPLE_SECONDS
+                && Math.abs(delta) <= MAX_ANGLE_STEP
+                && isForwardStep(delta)) {
             double sample = delta / elapsed;
             state.omega = state.omegaReady
                     ? state.omega * (1.0 - OMEGA_ALPHA) + sample * OMEGA_ALPHA
@@ -236,6 +243,11 @@ public final class VoidgloomLaserPredictor implements ClientSession.SessionScope
         state.lastAngle = angle;
         state.lastNanos = now;
         return state.omegaReady ? state.omega : 0.0;
+    }
+
+    /** Whether an angular delta agrees with the locked clockwise rotation direction. */
+    static boolean isForwardStep(double delta) {
+        return delta * LOCKED_DIRECTION >= 0.0;
     }
 
     static double normalizeAngle(double angle) {

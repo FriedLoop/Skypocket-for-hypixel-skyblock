@@ -468,7 +468,7 @@ public final class Localization {
         EN.put("直接取服务器名牌上的倒计时，服务器卡顿时不会跑偏",
                 "Read straight from the server's own countdown, so it does not drift when the server lags");
         EN.put("显示护盾层数", "Show Shield Hits");
-        EN.put("只有虚空格鲁姆会有，护盾开启时顶替倒计时那一行",
+        EN.put("只有 Voidgloom 会有，护盾开启时顶替倒计时那一行",
                 "Voidgloom only; while the shield is up it takes the countdown's line");
         EN.put("外观", "Appearance");
         EN.put("行间距跟随缩放，不单独设置",
@@ -505,7 +505,7 @@ public final class Localization {
                 "Only the Sven countdown line carries this segment");
         // Enderman slayer helper
         EN.put("末影猎手帮手", "Enderman Slayer Helper");
-        EN.put("虚空格鲁姆激光", "Voidgloom Laser");
+        EN.put("Voidgloom 激光", "Voidgloom Laser");
         EN.put("隐藏其他玩家的 Boss 激光", "Hide other players' boss lasers");
         EN.put("隐藏其他玩家的激光", "Hide Other Players' Lasers");
         EN.put("通过 Boss 名牌上的玩家名判断归属；自己的激光保持可见",
@@ -521,6 +521,25 @@ public final class Localization {
         EN.put("预测面颜色", "Prediction Plane Colour");
         EN.put("按当前延迟预测 Voidgloom 激光的真实旋转位置",
                 "Predict the true rotation of Voidgloom lasers using current latency");
+        EN.put("Boss 雷达", "Boss Radar");
+        EN.put("自动居中", "Auto Center");
+        EN.put("将雷达固定在屏幕中央；关闭后可手动摆放位置",
+                "Keeps the radar at the center of the screen; turn off to position it manually");
+        EN.put("跟随玩家朝向，显示归属本地玩家的 Voidgloom 方位；红黄绿表示距离",
+                "Shows the direction of your Voidgloom bosses relative to your facing; "
+                        + "green, yellow and red represent distance");
+        EN.put("轨道半径", "Track Radius");
+        EN.put("圆弧线宽", "Arc Width");
+        EN.put("三角形与圆弧间距", "Triangle Gap");
+        EN.put("三角形大小", "Triangle Size");
+        EN.put("头像大小", "Head Size");
+        EN.put("头像与三角形间距", "Head Gap");
+        EN.put("绿色距离上限", "Green Distance");
+        EN.put("黄色距离", "Yellow Distance");
+        EN.put("红色距离下限", "Red Distance");
+        EN.put("近距颜色", "Near Colour");
+        EN.put("中距颜色", "Mid Colour");
+        EN.put("远距颜色", "Far Colour");
         EN.put("手持钻头时显示燃料条，使用现有条形纹理",
                 "Show the fuel bar while holding a drill using the shared bar artwork");
         EN.put("手持钻头时显示当前/最大燃料",
