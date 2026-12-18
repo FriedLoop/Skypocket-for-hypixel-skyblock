@@ -6,6 +6,7 @@
 
 **简体中文** · [English](README_EN.md)
 
+[![CurseForge](https://img.shields.io/badge/CurseForge-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock)
 [![Downloads](https://img.shields.io/github/downloads/FriedLoop/Skypocket-for-hypixel-skyblock/total)](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)
 [![Minecraft](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-507B39)](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)
 [![Fabric](https://img.shields.io/badge/Loader-Fabric-6C5949)](https://fabricmc.net/use/installer/)
@@ -14,12 +15,12 @@ SkyPocket 是为 **Hypixel SkyBlock** 玩家开发的 Fabric 客户端模组。�
 
 你可以在同一个设置面板里搜索并开关各项功能，用 HUD 编辑器调整信息在屏幕上的位置。界面支持中文和英文，可自定义主题与配色。
 
-[下载 SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [功能一览](#功能一览) · [反馈问题](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
+[CurseForge 下载](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) · [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [功能一览](#功能一览) · [反馈问题](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
 
 ## 安装与首次使用
 
 1. 使用 **Java 25** 启动 Minecraft **26.2** 或 **26.3**，并为该版本安装 [Fabric Loader](https://fabricmc.net/use/installer/)。
-2. 下载对应游戏版本的 [Fabric API](https://modrinth.com/mod/fabric-api) 和 [SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases)，把两个 JAR 放进当前游戏实例的 `mods` 文件夹。以 26.3 为例，选择文件名以 `skypocket-26.3-fabric-` 开头的文件，跳过 `-sources.jar` 源码包。
+2. 下载对应游戏版本的 [Fabric API](https://modrinth.com/mod/fabric-api)，再从 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) 或 [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) 下载 SkyPocket。把两个 JAR 放进当前游戏实例的 `mods` 文件夹。以 26.3 为例，选择文件名以 `skypocket-26.3-fabric-` 开头的文件，跳过 `-sources.jar` 源码包。
 3. 进入游戏后，按 **右 Shift**（默认快捷键）或输入 `/skypocket` 打开设置面板。装有 [Mod Menu](https://modrinth.com/mod/modmenu) 时，也可以从模组列表进入设置。
 
 ## 功能一览

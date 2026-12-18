@@ -6,16 +6,18 @@
 
 [简体中文](README.md) · **English**
 
+[![CurseForge](https://img.shields.io/badge/CurseForge-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock)
+
 SkyPocket is a client-side Fabric mod for **Hypixel SkyBlock**. Track commissions and drill fuel while mining, see fishing hotspots on the water, and check a Slayer boss’s health and timer above its head.
 
 Search for features in the settings panel, drag HUD elements into place, and customize the theme and colors. The interface supports English and Simplified Chinese.
 
-[Download SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [Features](#features) · [Report an issue](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
+[Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) · [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [Features](#features) · [Report an issue](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
 
 ## Getting started
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** or **26.3** and use **Java 25**.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and [SkyPocket](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) for your Minecraft version. Place both JARs in your instance’s `mods` folder. For 26.3, choose the file starting with `skypocket-26.3-fabric-`. Skip files ending in `-sources.jar`.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and get SkyPocket from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) or [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases). Choose the files for your Minecraft version and place both JARs in your instance’s `mods` folder. For 26.3, choose the file starting with `skypocket-26.3-fabric-`. Skip files ending in `-sources.jar`.
 3. In game, press **Right Shift** by default or type `/skypocket` to open settings. You can also open them through [Mod Menu](https://modrinth.com/mod/modmenu) if installed.
 
 ## Features
