@@ -532,13 +532,3 @@ tasks.named<ProcessResources>("processResources") {
     dependsOn(generateMixinTargetManifest)
     from(layout.buildDirectory.dir("generated/mixinTargets"))
 }
-
-tasks.register("printSources") {
-    doLast {
-        val ss = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>().getByName("main")
-        println("SOURCESET java=" + ss.java.srcDirs)
-        println("SOURCESET resources=" + ss.resources.srcDirs)
-        ss.java.srcDirs.forEach { d -> println("  $d exists=${d.exists()}") }
-        println("PROJECTDIR=" + project.projectDir)
-    }
-}

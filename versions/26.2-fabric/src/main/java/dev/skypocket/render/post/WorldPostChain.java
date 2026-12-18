@@ -1,10 +1,6 @@
 package dev.skypocket.render.post;
 
-import dev.skypocket.render.post.AntialiasingRenderer;
-import dev.skypocket.render.post.BloomRenderer;
-import dev.skypocket.render.post.ColorGradeRenderer;
-import dev.skypocket.render.post.LivePostChain;
-
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import dev.skypocket.mixin.GameRendererAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -13,10 +9,8 @@ import net.minecraft.client.renderer.PostChain;
 /**
  * Runs one of our post-effect chains over the finished world image.
  *
- * <p>All three effects ({@link AntialiasingRenderer}, {@link ColorGradeRenderer},
- * {@link BloomRenderer}) process through here, so the "how" lives in one place: exactly the call
- * vanilla makes for its menu blur, with the same {@code GraphicsResourceAllocator}, on the main render
- * target. Where the chain comes from is {@link LivePostChain}'s business.
+ * <p>Mirror vanilla's standalone post pass: each effect finishes on the main target
+ * before the next one starts. {@link LivePostChain} manages the chain itself.
  */
 final class WorldPostChain {
     private WorldPostChain() {
@@ -32,6 +26,11 @@ final class WorldPostChain {
         }
         Minecraft mc = Minecraft.getInstance();
         GameRenderer renderer = mc.gameRenderer;
-        chain.process(renderer.mainRenderTarget(), ((GameRendererAccessor) renderer).sky$resourcePool());
+        var target = renderer.mainRenderTarget();
+        var pool = ((GameRendererAccessor) renderer).sky$resourcePool();
+        var frame = new FrameGraphBuilder();
+        var targets = PostChain.TargetBundle.of(PostChain.MAIN_TARGET_ID, frame.importExternal("main", target));
+        chain.addToFrame(frame, target.width, target.height, targets);
+        frame.execute(pool);
     }
 }
