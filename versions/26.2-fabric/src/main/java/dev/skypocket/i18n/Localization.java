@@ -634,6 +634,11 @@ public final class Localization {
         EN.put("设置", "Settings");
         EN.put("无设置", "No Settings");
         EN.put("HUD 位置调整", "HUD Positions");
+        EN.put("位置已锁定（自动居中）", "Position locked (Auto Center)");
+        EN.put("滚轮或把手调整缩放", "Scroll or drag the handle to scale");
+        EN.put("右键设置 · ESC 退出", "Right-click for settings · ESC to exit");
+        EN.put("已开启自动居中，请先关闭自动居中再调整 HUD 位置。",
+                "Auto Center is enabled. Disable it before moving this HUD element.");
         EN.put("返回", "Back");
         EN.put("全部", "All");
         EN.put("搜索...", "Search...");

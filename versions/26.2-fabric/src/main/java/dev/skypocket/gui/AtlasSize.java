@@ -39,7 +39,7 @@ final class AtlasSize {
     static final int SMALL_ICON = 72;
     static final int SMALL_COLUMNS = 6;
     /**
-     * 19 icons over 6 columns: three full rows plus one.
+     * 21 icons over 6 columns: three full rows plus three.
      *
      * <p>Was 2 while the set held 12; later additions (Modrinth, loading spinner, navigation/search
      * icons and the scrollbar's two end indicators) brought it to 19. The renderer derives rows the

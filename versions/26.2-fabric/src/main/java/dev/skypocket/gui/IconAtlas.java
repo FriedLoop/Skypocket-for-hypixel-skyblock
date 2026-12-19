@@ -55,6 +55,7 @@ final class IconAtlas {
         CHEVRON_DOWN,
         /** The module card's live warning badge. */
         CIRCLE_EXCLAMATION,
+        BADGE_EXCLAMATION,
     }
 
     private static final int CELL = AtlasSize.smallCell();

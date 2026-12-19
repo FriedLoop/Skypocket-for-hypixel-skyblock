@@ -142,6 +142,7 @@ const SMALL = {
     { name: 'CHEVRON_DOWN', file: 'chevron-down' },
     // Warning badge on a module card that needs a Hypixel widget enabled.
     { name: 'CIRCLE_EXCLAMATION', file: 'circle-exclamation-point' },
+    { name: 'BADGE_EXCLAMATION', file: 'badge-exclamation-point' },
   ],
 };
 

@@ -139,6 +139,10 @@ public final class SlayerBossTracker {
                 continue;
             }
             String owner = bound.owner;
+            // Already bound split labels bypass discovery, including when the helper was just enabled.
+            if (cfg.blazeSlayerHelperBlock.enabled && BlazeSlayerHelper.isSplit(name)) {
+                BlazeSlayerHelper.discover(bound.stand, text);
+            }
             if (owner == null) owner = SlayerLabelBinding.ownerNear(level, bound.stand, BY_STAND.keySet());
             if (!text.equals(bound.text) || !java.util.Objects.equals(owner, bound.owner)) {
                 bound = new Boss(bound.boss, bound.stand, name, text, owner);
@@ -174,6 +178,7 @@ public final class SlayerBossTracker {
 
     static boolean matchesBody(Entity entity, String name) {
         if (!(entity instanceof LivingEntity living) || gone(entity)) return false;
+        if (BlazeSlayerHelper.isSplit(name)) return BlazeSlayerHelper.matchesSplitBody(entity, name);
         boolean scaled = living.getAttributeValue(Attributes.SCALE) >= SLAYER_SCALE;
         // An invisible T5 riding a summon is still the boss.
         if (entity instanceof Wolf wolf) return wolfBody(name, wolf.isBaby(), scaled, variantOf(wolf));
@@ -271,7 +276,7 @@ public final class SlayerBossTracker {
             // substring of it, so without this entry the tier was never recognised at all.
             "Packmaster Soul",
             "Voidgloom Seraph",
-            "Inferno Demonlord");
+            "Inferno Demonlord", BlazeSlayerHelper.QUAZII, BlazeSlayerHelper.TYPHOEUS);
 
     /**
      * The names tier five uses instead of its own.

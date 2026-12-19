@@ -28,6 +28,7 @@ public final class BlazeCombatHud {
     public static HudSpec spec() {
         return HudSpec.builder().label("烈焰人战斗提示").moduleId("blaze_slayer_helper")
                 .target("BLAZE_COMBAT").lines(List::of)
+                .positionLockedWhen(c -> cfg(c).center)
                 .x(c -> cfg(c).x, (c, v) -> cfg(c).x = v)
                 .y(c -> cfg(c).y, (c, v) -> cfg(c).y = v)
                 .scale(c -> cfg(c).scale, (c, v) -> cfg(c).scale = (float) v)

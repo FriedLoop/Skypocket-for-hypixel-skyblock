@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.ObjDoubleConsumer;
 import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
@@ -66,6 +67,7 @@ public final class HudSpec {
     private final int defaultX;
     private final int defaultY;
     private final Visibility visibility;
+    private final Predicate<Object> positionLocked;
     private final Supplier<String> moduleId;
     private final String targetName;
     private final boolean synced;
@@ -87,6 +89,7 @@ public final class HudSpec {
         this.defaultX = builder.defaultX;
         this.defaultY = builder.defaultY;
         this.visibility = builder.visibility;
+        this.positionLocked = builder.positionLocked;
         this.moduleId = builder.moduleId;
         this.targetName = builder.targetName;
         this.synced = builder.synced;
@@ -205,8 +208,13 @@ public final class HudSpec {
         return x.applyAsInt(config);
     }
 
+    /** Preserve manual coordinates during auto placement, including GUI resize and repair. */
+    public boolean positionLocked(Object config) {
+        return positionLocked.test(config);
+    }
+
     public void setX(Object config, int value) {
-        setX.accept(config, value);
+        if (!positionLocked(config)) setX.accept(config, value);
     }
 
     public int y(Object config) {
@@ -214,7 +222,7 @@ public final class HudSpec {
     }
 
     public void setY(Object config, int value) {
-        setY.accept(config, value);
+        if (!positionLocked(config)) setY.accept(config, value);
     }
 
     public double scale(Object config) {
@@ -303,6 +311,7 @@ public final class HudSpec {
         private int defaultX;
         private int defaultY;
         private Visibility visibility;
+        private Predicate<Object> positionLocked = c -> false;
         private Supplier<String> moduleId;
         private String targetName;
         private boolean synced = true;
@@ -394,6 +403,11 @@ public final class HudSpec {
          */
         public Builder excludeFromPositionSync() {
             this.synced = false;
+            return this;
+        }
+
+        public Builder positionLockedWhen(Predicate<Object> value) {
+            this.positionLocked = Objects.requireNonNull(value);
             return this;
         }
 

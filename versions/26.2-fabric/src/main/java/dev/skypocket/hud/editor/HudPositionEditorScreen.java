@@ -3,6 +3,8 @@ package dev.skypocket.hud.editor;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.gui.Feature;
 import dev.skypocket.gui.ModuleRegistry;
+import dev.skypocket.gui.WarningToast;
+import dev.skypocket.sound.SoundManager;
 import dev.skypocket.config.ModConfig;
 
 import dev.skypocket.hud.HudPositionSync;
@@ -54,6 +56,9 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     private HudSpec selected;    /** Right-click settings card: the selected element's module settings (see {@link HudSettingsCard}). */
     private final HudSettingsCard settingsCard = new HudSettingsCard();
     private boolean dragging;
+    private final WarningToast warning = new WarningToast();
+    private boolean warnedThisDrag;
+    private double pressX, pressY;
     /**
      * The floating panel: a draggable card that shows the current selection and the hints.
      *
@@ -353,6 +358,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
             drawPanel(graphics, cfg);
         }
         settingsCard.draw(graphics, mouseX, mouseY);
+        warning.draw(graphics);
         renderPass = false;
     }
 
@@ -407,8 +413,9 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     private List<String> panelRows(ModConfig cfg) {
         List<String> rows = new ArrayList<>(PANEL_ROWS);
         rows.add(Localization.tr("当前: ") + label(selected));
-        rows.add(String.format(Localization.tr("位置 X=%d Y=%d"), x(selected, cfg),
-                y(selected, cfg)));
+        boolean locked = selected.positionLocked(cfg);
+        rows.add(locked ? Localization.tr("位置已锁定（自动居中）")
+                : String.format(Localization.tr("位置 X=%d Y=%d"), x(selected, cfg), y(selected, cfg)));
         // A resizable element reports its own size, so this no longer looks anything up by name.
         dev.skypocket.hud.HudSpec.Resizable resizable = selected.resizable();
         if (resizable != null) {
@@ -417,8 +424,8 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         } else {
             rows.add(String.format(Localization.tr("缩放 %.2f"), scale(selected, cfg)));
         }
-        rows.add(Localization.tr("拖动移动 · 把手改尺寸"));
-        rows.add(Localization.tr("方向键微调 · ESC 退出"));
+        rows.add(locked ? Localization.tr("滚轮或把手调整缩放") : Localization.tr("拖动移动 · 把手改尺寸"));
+        rows.add(locked ? Localization.tr("右键设置 · ESC 退出") : Localization.tr("方向键微调 · ESC 退出"));
         return rows;
     }
 
@@ -561,6 +568,9 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
             selected = best;
             dragging = true;
             dragTarget = best;
+            warnedThisDrag = false;
+            pressX = mx;
+            pressY = my;
             bounds(best, mc, cfg, b);
             boolean barTarget = best.resizable() != null;
             dragOffsetX = mx - (barTarget ? x(best, cfg) : b[0]);
@@ -575,8 +585,8 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
                 resizeStartScale = scale(best, cfg);
                 resizeStartW = b[2];
                 resizeStartH = b[3];
-                resizeOriginX = x(best, cfg);
-                resizeOriginY = y(best, cfg);
+                resizeOriginX = best.positionLocked(cfg) ? b[0] : x(best, cfg);
+                resizeOriginY = best.positionLocked(cfg) ? b[1] : y(best, cfg);
             }
             return true;
         }
@@ -623,6 +633,15 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
                 r.setWidth(cfg, cw);
                 r.setHeight(cfg, ch);
                 verify(resizeTarget, r.width(cfg) == cw, "width");
+                return true;
+            }
+            if (dragTarget.positionLocked(cfg)) {
+                if (!warnedThisDrag && Math.hypot(mx - pressX, my - pressY) >= 1) {
+                    warnedThisDrag = true;
+                    if (warning.show(Localization.tr("已开启自动居中，请先关闭自动居中再调整 HUD 位置。"))) {
+                        SoundManager.play(SoundManager.DEFAULT_SOUND, .7f, 1f);
+                    }
+                }
                 return true;
             }
             setX(dragTarget, cfg, (int) Math.round(mx - dragOffsetX));
@@ -679,7 +698,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
         if (key == Keys.LEFT || key == Keys.RIGHT || key == Keys.UP || key == Keys.DOWN) {
             ModConfig cfg = ConfigManager.get();
-            if (selected == null) {
+            if (selected == null || selected.positionLocked(cfg)) {
                 return true;
             }
             switch (key) {

@@ -184,7 +184,7 @@ public final class SlayerNametagRenderer {
      * <p>Everything else on the countdown line is kept and coloured separately. The state segments are
      * the server's own information - dropping them would lose a warning the player is meant to act on.
      */
-    private static Component timerComponent(SlayerNametagTracker.Entry entry, SlayerNametagConfig c) {
+    static Component timerComponent(SlayerNametagTracker.Entry entry, SlayerNametagConfig c) {
         if (!Float.isNaN(entry.laser())) {
             return styled(String.format("%.1fs", entry.laser()), c.slayerNametagTimerColor);
         }
@@ -192,6 +192,17 @@ public final class SlayerNametagRenderer {
             return null;
         }
         List<Component> parts = new ArrayList<>(4);
+        var shield = entry.shield();
+        if (shield != null) {
+            int color = shield.immune() ? 0xffaa0000 : switch (shield.mode()) {
+                case "ASHEN" -> 0xff555555;
+                case "AURIC" -> 0xffffff55;
+                case "SPIRIT" -> 0xffffffff;
+                case "CRYSTAL" -> 0xff55ffff;
+                default -> c.slayerNametagPhaseColor;
+            };
+            parts.add(styled(shield.label() + " ", color));
+        }
         if (!Float.isNaN(entry.vulnerable())) {
             String text = String.format("Vulnerable (%.0fs)", entry.vulnerable());
             parts.add(styled(text + " ", c.slayerNametagVulnerableColor));

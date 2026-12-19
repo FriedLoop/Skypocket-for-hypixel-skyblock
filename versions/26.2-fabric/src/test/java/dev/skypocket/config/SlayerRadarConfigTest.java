@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import dev.skypocket.feature.modules.EndermanSlayerHelperFeature;
 import dev.skypocket.feature.modules.WolfSlayerHelperFeature;
 import dev.skypocket.hud.SlayerRadarHudElement;
+import dev.skypocket.hud.BlazeCombatHud;
 import org.junit.jupiter.api.Test;
 
 import java.io.StringReader;
@@ -17,6 +18,64 @@ class SlayerRadarConfigTest {
         ModConfig config = ConfigJson.read(gson, new StringReader(json));
         config.sanitize();
         return config;
+    }
+
+    @Test
+    void screenshotDefaultsDoNotOverwriteSavedRadarSettings() {
+        var radar = new ModConfig().slayerRadarBlock;
+        assertTrue(radar.autoCenter);
+        assertEquals(160, radar.radius);
+        assertEquals(2, radar.arcWidth);
+        assertEquals(5, radar.triangleGap);
+        assertEquals(10, radar.triangleSize);
+        assertEquals(16, radar.headSize);
+        assertEquals(8, radar.headGap);
+        assertEquals(2, radar.nearDistance);
+        assertEquals(4, radar.midDistance);
+        assertEquals(8, radar.farDistance);
+        assertEquals(0xff4ade80, radar.nearColor);
+        assertEquals(0xffffd23f, radar.midColor);
+        assertEquals(0xffff5a5f, radar.farColor);
+        var saved = read("""
+                {"configVersion":25,"slayerRadarBlock":{"autoCenter":false,"radius":64,"triangleSize":14}}
+                """);
+        var restored = read(gson.toJson(saved)).slayerRadarBlock;
+        assertFalse(restored.autoCenter);
+        assertEquals(64, restored.radius);
+        assertEquals(14, restored.triangleSize);
+    }
+
+    @Test
+    void autoCenterLocksOnlyCoordinatesAndEachHudCanUnlockIndependently() {
+        ModConfig c = new ModConfig();
+        var radar = SlayerRadarHudElement.spec();
+        var dagger = BlazeCombatHud.spec();
+        c.slayerRadarBlock.autoCenter = false;
+        c.blazeSlayerHelperBlock.center = false;
+        for (var spec : java.util.List.of(radar, dagger)) {
+            spec.setX(c, 83);
+            spec.setY(c, 71);
+        }
+        c.slayerRadarBlock.autoCenter = true;
+        c.blazeSlayerHelperBlock.center = true;
+        for (var spec : java.util.List.of(radar, dagger)) {
+            assertTrue(spec.positionLocked(c));
+            spec.setX(c, 1);
+            spec.setY(c, 2);
+            spec.setScale(c, 1.5);
+            assertEquals(83, spec.x(c));
+            assertEquals(71, spec.y(c));
+            assertEquals(1.5, spec.scale(c));
+        }
+        c.blazeSlayerHelperBlock.center = false;
+        assertFalse(dagger.positionLocked(c));
+        assertTrue(radar.positionLocked(c));
+        dagger.setX(c, 42);
+        assertEquals(42, dagger.x(c));
+        c.slayerRadarBlock.autoCenter = false;
+        assertEquals(83, radar.x(c));
+        radar.setY(c, 93);
+        assertEquals(93, radar.y(c));
     }
 
     @Test

@@ -70,7 +70,11 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      * @param protectedPct damage reduction percentage, or NaN when that segment is absent
      * @param glyph        the phase marker code point, or 0 when absent
      */
-    public record ClockLine(float seconds, float vulnerable, float protectedPct, char glyph) {
+    public record ClockLine(float seconds, float vulnerable, float protectedPct, char glyph,
+                            BlazeSlayerHelper.Shield shield) {
+        private ClockLine(float seconds, float vulnerable, float protectedPct, char glyph) {
+            this(seconds, vulnerable, protectedPct, glyph, null);
+        }
 
         /** Whether this result came from a line that really was a countdown. */
         public boolean present() {
@@ -185,6 +189,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
 
         /** The phase marker glyph, or 0 when the line carries none. */
         private char phaseGlyph;
+        private BlazeSlayerHelper.Shield shield;
 
         /**
          * How long the fight took, in ticks, captured at the moment of death.
@@ -261,6 +266,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
          * per twenty ticks.
          */
         private float laserCountdown() {
+            if (!"Voidgloom Seraph".equals(name)) return Float.NaN;
             Entity vehicle = boss.getVehicle();
             if (vehicle == null) {
                 return Float.NaN;
@@ -330,6 +336,11 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
 
     // Only the countdown uses nameStand.id + 1. Player ownership never depends on this ID.
     private static void refreshCountdown(ClientLevel level, Entity nameStand, Tracked tracked) {
+        // A Danger! label can replace the clock. Never keep drawing the last attunement over it.
+        if (tracked.shield != null) {
+            tracked.shield = null;
+            tracked.countdown = Float.NaN;
+        }
         Entity countdownStand = level.getEntity(nameStand.getId() + 1);
         if (countdownStand == null) {
             return;
@@ -339,6 +350,8 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
             return;
         }
         ClockLine clock = parseClockLine(text);
+        if (clock.shield() != null && !"Inferno Demonlord".equals(tracked.name)
+                && !BlazeSlayerHelper.isSplit(tracked.name)) return;
         if (!clock.present()) {
             return;
         }
@@ -348,6 +361,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         tracked.vulnerable = clock.vulnerable();
         tracked.protectedPct = clock.protectedPct();
         tracked.phaseGlyph = clock.glyph();
+        tracked.shield = clock.shield();
     }
 
     /**
@@ -357,8 +371,8 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      * all, so callers can use it as the test as well as the parse - there is no separate predicate that
      * could disagree with it.
      *
-     * <p>Only the Sven writes prefixes. Every other boss sends a bare {@code "03:46"}, which this
-     * matches with all three groups empty.
+     * <p>Inferno and its split forms use the same attunement grammar as the dagger helper.
+     * A bare {@code "03:46"} still matches with all state groups empty.
      */
     static ClockLine parseClockLine(String stripped) {
         if (stripped == null) {
@@ -366,6 +380,10 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         }
         Matcher m = CLOCK_LINE.matcher(stripped.trim());
         if (!m.matches()) {
+            var blaze = BlazeSlayerHelper.parseClock(stripped);
+            if (blaze != null) {
+                return new ClockLine(blaze.seconds(), Float.NaN, Float.NaN, (char) 0, blaze.shield());
+            }
             return new ClockLine(Float.NaN, Float.NaN, Float.NaN, (char) 0);
         }
         float seconds = Integer.parseInt(m.group("m")) * 60 + Integer.parseInt(m.group("s"));
@@ -539,7 +557,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
     public record Entry(Entity boss, String name, int tier, String owner, boolean dying,
                         int deathTicks, int fightTicks, int hits, float health,
                         float countdown, float laser, float vulnerable, float protectedPct,
-                        char phaseGlyph, net.minecraft.world.phys.Vec3 deathPosition) {
+                        char phaseGlyph, BlazeSlayerHelper.Shield shield, net.minecraft.world.phys.Vec3 deathPosition) {
 
         private Entry(Tracked tracked) {
             this(tracked.boss, tracked.name, tracked.tier, tracked.owner, tracked.dying(),
@@ -552,6 +570,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
                     tracked.vulnerable,
                     tracked.protectedPct,
                     tracked.phaseGlyph,
+                    tracked.shield,
                     tracked.deathPosition);
         }
 

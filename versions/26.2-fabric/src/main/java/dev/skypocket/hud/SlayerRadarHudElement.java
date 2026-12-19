@@ -61,6 +61,7 @@ public final class SlayerRadarHudElement {
                         : SlayerRadar.preferWolf(ConfigManager.get())
                         ? "wolf_slayer_helper" : "enderman_slayer_helper")
                 .target("ENDERMAN_SLAYER_RADAR")
+                .positionLockedWhen(c -> ((ModConfig) c).slayerRadarBlock.autoCenter)
                 .lines(List::of)
                 .x(c -> ((ModConfig) c).slayerRadarBlock.x, (c, v) -> ((ModConfig) c).slayerRadarBlock.x = v)
                 .y(c -> ((ModConfig) c).slayerRadarBlock.y, (c, v) -> ((ModConfig) c).slayerRadarBlock.y = v)
@@ -119,7 +120,7 @@ public final class SlayerRadarHudElement {
         }
         pose.scale(cfg.scale, cfg.scale);
         try {
-            drawTargets(graphics, cfg, targets, player.getX(), player.getZ(), player.getYRot());
+            drawTargets(graphics, all, targets, player.getX(), player.getZ(), player.getYRot());
         } finally {
             pose.popMatrix();
         }
@@ -170,9 +171,18 @@ public final class SlayerRadarHudElement {
         drawMarker(graphics, cfg, extent, angle, icon, null, color);
     }
 
-    private static void drawTargets(GuiGraphicsExtractor graphics, SlayerRadarConfig cfg,
+    static int markerColor(ModConfig all, String key, double distance) {
+        // Immunity has its own icon. Only fire pillars use a fixed radar colour.
+        if ("blaze:pillar".equals(key)) return all.blazeSlayerHelperBlock.pillarColor;
+        SlayerRadarConfig cfg = all.slayerRadarBlock;
+        return RadarMath.distanceColor(distance, cfg.nearDistance, cfg.midDistance,
+                cfg.farDistance, cfg.nearColor, cfg.midColor, cfg.farColor);
+    }
+
+    private static void drawTargets(GuiGraphicsExtractor graphics, ModConfig all,
                                     List<SlayerRadarTarget> targets, double playerX, double playerZ,
                                     float playerYaw) {
+        SlayerRadarConfig cfg = all.slayerRadarBlock;
         double extent = outerExtent(cfg);
         double arcOuter = cfg.radius + cfg.arcWidth / 2.0;
         double triangleCenterRadius = arcOuter + cfg.triangleGap
@@ -194,19 +204,10 @@ public final class SlayerRadarHudElement {
         // Keep the true bearing for the pointer. Fan out only the icons when a pillar and boss align.
         List<Double> heads = new ArrayList<>();
         for (Marker marker : merge(markers)) {
-            int color = RadarMath.distanceColor(marker.distance,
-                    cfg.nearDistance, cfg.midDistance,
-                    cfg.farDistance,
-                    cfg.nearColor, cfg.midColor,
-                    cfg.farColor);
             String key = marker.target.iconKey();
+            int color = markerColor(all, key, marker.distance);
             double headAngle = marker.angle;
             if (key.startsWith("blaze:")) {
-                color = switch (key) {
-                    case "blaze:pillar" -> ConfigManager.get().blazeSlayerHelperBlock.pillarColor;
-                    case "blaze:immune" -> 0xffff5050;
-                    default -> ConfigManager.get().blazeSlayerHelperBlock.markerColor;
-                };
                 double gap = (cfg.headSize + 2) / Math.max(1.0, extent - cfg.headSize / 2.0);
                 for (int i = 0; i < heads.size() * 2 + 1; i++) {
                     boolean free = true;

@@ -15,10 +15,10 @@ public final class SlayerRadarConfig implements ConfigSection {
     public float scale = 1.0f;
 
     /** Radius of the invisible circular track, in HUD local units. */
-    public double radius = 64.0;
+    public double radius = 160.0;
     public double arcWidth = 2.0;
     public double triangleGap = 5.0;
-    public double triangleSize = 14.0;
+    public double triangleSize = 10.0;
     public double headGap = 8.0;
     public int headSize = 16;
 

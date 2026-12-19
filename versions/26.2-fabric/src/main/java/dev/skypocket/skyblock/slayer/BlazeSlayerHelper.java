@@ -23,10 +23,10 @@ import java.util.regex.Pattern;
 /** Local fight only. Body, health label and timer are distinct entities and can despawn separately. */
 public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
     private static final BlazeSlayerHelper INSTANCE = new BlazeSlayerHelper();
-    private static final Pattern CLOCK = Pattern.compile("^(?:(ASHEN|AURIC|SPIRIT|CRYSTAL)\\s+♨(\\d{1,3})|IMMUNE)\\s+\\d{1,2}:\\d{2}$");
+    private static final Pattern CLOCK = Pattern.compile("^(?:(ASHEN|AURIC|SPIRIT|CRYSTAL)\\s+♨(\\d{1,3})|IMMUNE)\\s+(\\d{1,2}):(\\d{2})$");
     private static final Pattern PILLAR = Pattern.compile("^(\\d{1,2})s\\s+(\\d{1,3})\\s+hits?$", Pattern.CASE_INSENSITIVE);
     private static final String BOSS = "Inferno Demonlord";
-    private static final String QUAZII = "ⓆⓊⒶⓏⒾⒾ", TYPHOEUS = "ⓉⓎⓅⒽⓄⒺⓊⓈ";
+    static final String QUAZII = "ⓆⓊⒶⓏⒾⒾ", TYPHOEUS = "ⓉⓎⓅⒽⓄⒺⓊⓈ";
     private static final Map<Entity, Entity> demons = new IdentityHashMap<>();
     private static final Set<Entity> candidates = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Map<Entity, Pillar> pillars = new IdentityHashMap<>();
@@ -44,7 +44,8 @@ public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
     public static void init() { ClientSession.registerLevelScoped(INSTANCE); }
 
     public record Shield(String mode, int hits) {
-        boolean immune() { return mode == null; }
+        public boolean immune() { return mode == null; }
+        public String label() { return immune() ? "IMMUNE" : mode + " ♨" + hits; }
     }
     public record Target(Entity body, Entity label, Shield shield) {}
     public record Pillar(Entity label, int seconds, int hits, int since, int bottom, int top, boolean warned) {
@@ -71,16 +72,33 @@ public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
     public static List<Pit> pitTiles() { return tiles; }
 
     static Shield parse(String text) {
+        var clock = parseClock(text);
+        return clock == null ? null : clock.shield();
+    }
+
+    record BlazeClock(Shield shield, int seconds) {}
+
+    static BlazeClock parseClock(String text) {
         if (text == null) return null;
         var m = CLOCK.matcher(text.trim());
         if (!m.matches()) return null;
-        return new Shield(m.group(1), m.group(2) == null ? 0 : Integer.parseInt(m.group(2)));
+        Shield shield = new Shield(m.group(1), m.group(2) == null ? 0 : Integer.parseInt(m.group(2)));
+        return new BlazeClock(shield, Integer.parseInt(m.group(3)) * 60 + Integer.parseInt(m.group(4)));
     }
 
     static int[] pillarLine(String text) {
         if (text == null) return null;
         var m = PILLAR.matcher(text.trim());
         return m.matches() ? new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))} : null;
+    }
+
+    static boolean isSplit(String name) {
+        return QUAZII.equals(name) || TYPHOEUS.equals(name);
+    }
+
+    static boolean matchesSplitBody(Entity body, String label) {
+        String type = label.contains(QUAZII) ? "wither_skeleton" : "zombified_piglin";
+        return type.equals(EntityType.getKey(body.getType()).getPath());
     }
 
     static void discover(Entity label, String text) {
@@ -145,8 +163,7 @@ public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
             if (demons.containsKey(label) || pillarLabels.contains(label)) continue;
             String text = SlayerLabelBinding.textOf(label);
             if (text == null) continue;
-            String type = text.contains(QUAZII) ? "wither_skeleton" : "zombified_piglin";
-            Entity body = SlayerLabelBinding.resolveBody(label, e -> type.equals(EntityType.getKey(e.getType()).getPath()));
+            Entity body = SlayerLabelBinding.resolveBody(label, e -> matchesSplitBody(e, text));
             if (body != null && SlayerLabelBinding.isOwnedBy(SlayerLabelBinding.ownerNear(mc.level, label, labels), player))
                 demons.put(label, body);
         }

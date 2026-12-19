@@ -23,6 +23,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * </pre>
  */
 class SlayerClockLineTest {
+    @Test
+    void infernoClockIncludesAttunementOrImmunity() {
+        for (String mode : new String[]{"ASHEN", "AURIC", "SPIRIT", "CRYSTAL"}) {
+            assertEquals(259f, SlayerNametagTracker.parseCountdown(mode + " ♨8 04:19"), mode);
+            assertEquals(mode + " ♨8", SlayerNametagTracker.parseClockLine(mode + " ♨8 04:19").shield().label());
+        }
+        assertEquals(251f, SlayerNametagTracker.parseCountdown("IMMUNE 04:11"));
+        assertEquals("IMMUNE", SlayerNametagTracker.parseClockLine("IMMUNE 04:11").shield().label());
+        for (String other : new String[]{"Danger!", "SPIRIT 04:11", "ASHEN ♨8", "unrelated 04:11"}) {
+            assertFalse(SlayerNametagTracker.parseClockLine(other).present(), other);
+        }
+    }
+
+    @Test
+    void infernoSplitLabelsAreRecognizedForRedraw() {
+        for (String name : new String[]{"ⓆⓊⒶⓏⒾⒾ", "ⓉⓎⓅⒽⓄⒺⓊⓈ"}) {
+            assertEquals(name, SlayerBossTracker.nameOf("[Lv99] " + name + " 5M/5M❤"));
+        }
+    }
+
 
     // Written as plain code points on purpose. Java expands unicode escapes before it parses the
     // source, so an escape written inside a character literal is replaced by the raw character first
