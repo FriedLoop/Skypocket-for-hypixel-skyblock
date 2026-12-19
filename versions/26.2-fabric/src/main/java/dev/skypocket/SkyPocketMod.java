@@ -112,6 +112,7 @@ public final class SkyPocketMod implements ClientModInitializer {
         // After every tracker above has registered, so the first reset covers all of them. The hook
         // also covers a proxy's /server transfer, where the client swaps network handlers without
         // disconnecting - see ClientSession.
+        dev.skypocket.diagnostics.BlazeCapture.init();
         dev.skypocket.net.ClientSession.init();
         dev.skypocket.gui.HudEditorLauncher.install(dev.skypocket.hud.editor.HudPositionEditorScreen::new);
         // Arms the one-per-launch ClickGUI loading animation; later joins stay silent.
@@ -160,6 +161,7 @@ public final class SkyPocketMod implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("skypocket")
+                        .then(dev.skypocket.diagnostics.BlazeCapture.command())
                         .executes(context -> {
                             // Defer to the next client tick: opening a screen directly
                             // from the command executor gets overridden by the chat

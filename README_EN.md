@@ -37,7 +37,10 @@ Search for features in the settings panel, drag HUD elements into place, and cus
 ### Slayer and combat
 
 - Show boss health and timers on name tags, including remaining shield hits for Voidgloom Seraph.
-- Mark Sven Packmaster with an arrow and hide unpossessed summons during T5 fights.
+- Track your T1–T5 Sven Packmaster on the shared boss radar. In T5 fights, mark the boss with an arrow and hide unpossessed summons.
+- Track Yang Glyphs and Nukekubi heads on the Enderman Slayer radar. A separate HUD alert can warn you when your Voidgloom throws a beacon.
+- Use Blaze Slayer Helper to see which dagger and attunement to use. Follow the overhead arrow and radar to the vulnerable target, watch pillar timers and avoid highlighted fire pits.
+- Enable Quazii laser prediction to see the beam’s estimated direction after latency compensation, even while Quazii is immune. You can keep the original beam visible for comparison.
 - Merge damage numbers, highlight players and Ender Dragons, and disable camera shake when hit.
 
 ### HUD and items

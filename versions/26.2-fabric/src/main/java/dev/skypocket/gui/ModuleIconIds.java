@@ -50,6 +50,7 @@ final class ModuleIconIds {
             "thunder_bottle",                           // 36
             "wolf_slayer_helper",                       // 37
             "enderman_slayer_helper",                   // 38
+            "blaze_slayer_helper",                      // 39
     };
 
     /** Cells in the atlas; larger than CELLS.length, which only covers what is used. */

@@ -6,26 +6,21 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
-import net.minecraft.world.entity.animal.wolf.WolfVariant;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
- * Tracks every Packmaster T5 fight in the area and hides the summons the boss is not riding.
+ * Tracks the local T1-T5 boss for the radar and handles T5 summon hiding across nearby fights.
+ * The coat and riding rules below describe the T5 assists. See {@link SlayerBossTracker} for body and owner binding.
  *
  * <h2>The fight</h2>
  *
@@ -86,9 +81,6 @@ import java.util.regex.Pattern;
  */
 public final class WolfSlayerHelper implements ClientSession.SessionScoped {
 
-    private static final dev.skypocket.SkyPocketLog LOGGER =
-            dev.skypocket.SkyPocketLog.of("wolfHelper");
-
     /** What each combatant's coat means. The spawn-area coats are absent on purpose - see the class doc. */
     private enum Role {
         BOSS("Packmaster Soul"),
@@ -112,20 +104,14 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
             "minecraft:spotted", Role.HOWLING,
             "minecraft:black", Role.EXPLOSIVE);
 
-    /** The {@code "<name>'s SLAYER BOSS"} line every combatant carries a copy of. */
-    private static final Pattern OWNER_LINE = Pattern.compile("^.+?'s SLAYER BOSS$");
-
     /**
      * Overlap needed to conclude the boss is riding a summon, as a fraction of the smaller box.
      *
      * <p>The boss walks onto the wolf it takes over, so the boxes end up nearly coincident: for two
      * 0.6-wide boxes, a tenth of offset is 69%, 0.13 is 61%, a fifth 44%.
      *
-     * <p>Above 0.50 because several fights happen at once: two entities merely standing near each other
-     * overlap by half. Below 0.70 because the boss settles onto its wolf over a moment rather than
-     * arriving exactly on it, and a stopped-by-measurement threshold rejected real riding in play.
      */
-    private static final double RIDING_ENTER = 0.60;
+    private static final double RIDING_ENTER = 0.40;
 
     /**
      * Overlap below which riding is considered over.
@@ -153,18 +139,6 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
      */
     private static final long OWNERSHIP_HOLD_MS = 2_000L;
 
-    /**
-     * How far around a snowy wolf to look for its name line.
-     *
-     * <p>Wider horizontally than the binding window on purpose: this runs before anything is bound, so
-     * there is no known stand to measure from, and a false negative here drops the whole fight. A false
-     * positive cannot happen from range alone - the text still has to say {@code Packmaster Soul}.
-     */
-    private static final double BOSS_LABEL_REACH = 2.0;
-
-    /** Upward reach for the boss's name line. The label sits above the body, so only upward is searched. */
-    private static final double BOSS_LABEL_REACH_UP = 3.0;
-
     /** How far around a label to look for its body, in blocks. */
     private static final double BIND_REACH = 2.0;
 
@@ -183,32 +157,9 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
     /** How far around a boss to look for its summons. */
     private static final double SUMMON_REACH = 16.0;
 
-    /** How far around the player to look when there is no boss yet. */
-    private static final double DISCOVERY_REACH = 32.0;
-
-    /** How long to keep a boss after its label was last seen, in milliseconds. */
-    private static final long BOSS_TIMEOUT_MS = 10_000L;
-
-    /**
-     * Wolves confirmed as a boss by their name line.
-     *
-     * <p>Kept apart from {@link #bosses} on purpose. That list is rebuilt from what is in reach every
-     * scan, so a boss whose name line drifts out of the window - a moving wolf, a lagging server - drops
-     * out and comes back a tick later. Re-running the name-line check each time made the boss flicker
-     * out of tracking, and announced it as newly locked on every return.
-     *
-     * <p>Confirmation is therefore sticky: once a snowy wolf has been shown to carry a
-     * {@code Packmaster Soul} line, it stays the boss until the entity goes away.
-     */
-    private static final Set<Wolf> verifiedBosses = new HashSet<>(4);
-
     /** Every boss currently in the area. */
     private static final List<Wolf> bosses = new ArrayList<>(2);
 
-    /** When each boss's label was last seen, for the keepalive. */
-    private static final Map<Entity, Long> bossSeenAt = new HashMap<>(4);
-
-    /** The summon each boss is riding. */
     private static final Map<Entity, Entity> riddenBy = new HashMap<>(4);
 
     /** When each ridden wolf last still overlapped, for the grace period. */
@@ -238,13 +189,14 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
 
     /** The summons found this scan, rebuilt by {@link #rebuildSummons()}. */
     private static final List<Entity> summons = new ArrayList<>(8);
+    private static List<SlayerRadarTarget> radarTargets = List.of();
     private static final WolfSlayerHelper INSTANCE = new WolfSlayerHelper();
 
     private WolfSlayerHelper() {
     }
 
     public static void init() {
-        ClientSession.register(INSTANCE);
+        ClientSession.registerLevelScoped(INSTANCE);
     }
 
     @Override
@@ -268,9 +220,22 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         }
 
         dropRemoved();
-        discoverBosses(level, mc.player);
-        keepalive(level);
-
+        bosses.clear();
+        SlayerBossTracker.packmasters().forEach(bosses::add);
+        boolean radar = cfg.wolfSlayerHelperBlock.wolfHelperRadarEnabled && mc.player != null;
+        List<SlayerRadarTarget> targets = new ArrayList<>();
+        for (var binding : SlayerBossTracker.bosses()) {
+            if (!binding.wolf()) continue;
+            Wolf wolf = (Wolf) binding.boss();
+            if ("Packmaster Soul".equals(binding.name()) && !standToWolf.containsKey(binding.stand())) {
+                bind(binding.stand(), wolf);
+            }
+            if (radar && binding.local(mc.player.getName().getString())) {
+                targets.add(new SlayerRadarTarget(wolf.getId(), wolf.getX(), wolf.getZ(), "minecraft:wolf", 0));
+            }
+        }
+        targets.sort(java.util.Comparator.comparingInt(SlayerRadarTarget::entityId));
+        radarTargets = List.copyOf(targets);
         if (bosses.isEmpty()) {
             return;
         }
@@ -283,123 +248,14 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
 
     /** Forgets binds and bosses whose entity is gone. */
     private static void dropRemoved() {
-        bosses.removeIf(WolfSlayerHelper::isGone);
-        verifiedBosses.removeIf(WolfSlayerHelper::isGone);
-        bossSeenAt.keySet().removeIf(WolfSlayerHelper::isGone);
-        riddenBy.keySet().removeIf(WolfSlayerHelper::isGone);
-        riddenSeenAt.keySet().removeIf(WolfSlayerHelper::isGone);
+        riddenBy.keySet().removeIf(SlayerBossTracker::gone);
+        riddenSeenAt.keySet().removeIf(SlayerBossTracker::gone);
         // A wolf that left takes its labels with it: they are keyed by it and would otherwise be
         // retried forever against a body that no longer exists.
-        wolfToStands.keySet().removeIf(WolfSlayerHelper::isGone);
-        standToWolf.keySet().removeIf(WolfSlayerHelper::isGone);
-        ownership.keySet().removeIf(WolfSlayerHelper::isGone);
-        ownershipAt.keySet().removeIf(WolfSlayerHelper::isGone);
-    }
-
-    /**
-     * Finds the bosses around the player.
-     *
-     * <p>Driven by the wolves rather than by their labels: the coat identifies a combatant on its own,
-     * and walking the wolves means a fight that walks into view is picked up without waiting for its
-     * labels to be in a particular place.
-     */
-    private static void discoverBosses(ClientLevel level, Entity player) {
-        if (player == null) {
-            return;
-        }
-        AABB area = player.getBoundingBox().inflate(DISCOVERY_REACH);
-        List<Wolf> found = new ArrayList<>(2);
-        for (Entity entity : level.getEntities(player, area, WolfSlayerHelper::isWolf)) {
-            Wolf wolf = (Wolf) entity;
-            if (roleOf(wolf) != Role.BOSS || found.contains(wolf)) {
-                continue;
-            }
-            if (!verifiedBosses.contains(wolf) && !isRealBoss(level, wolf)) {
-                continue;
-            }
-            // `add` returns true only the first time, which is exactly when this boss was confirmed.
-            // Keying the announcement off `bosses` instead made it fire again every time that list was
-            // rebuilt - and it is rebuilt from what is in reach, so a name line drifting out of the
-            // window emptied it and the next scan announced the same boss over again.
-            if (verifiedBosses.add(wolf)) {
-                LOGGER.info("boss locked: id={} variant={}", wolf.getId(), variantOf(wolf));
-            }
-            bossSeenAt.putIfAbsent(wolf, System.currentTimeMillis());
-            found.add(wolf);
-        }
-        bosses.clear();
-        bosses.addAll(found);
-    }
-
-    /**
-     * Whether a snowy wolf is the fight's boss rather than a miniboss.
-     *
-     * <p>The coat alone cannot say: the Sven minibosses wear {@code snowy} too, and so does everything
-     * else the fight spawns. Three of them have been seen - {@code Follower Soul} at 3M,
-     * {@code Primal Soul} at 10M, and the boss itself - so accepting every snowy wolf marked a miniboss
-     * as the boss, which is what put a marker over one.
-     *
-     * <p>Health cannot separate them either, which was the first thing tried: {@code getMaxHealth} is a
-     * constant 1024 for every one of them (the server does not sync it), and {@code getHealth} reads the
-     * same placeholder until the entity is first hit - so at the moment a boss appears, boss and
-     * miniboss are indistinguishable by numbers, and later a boss worn down to 10M would look exactly
-     * like a Primal Soul.
-     *
-     * <p>What does separate them is the name line: only the boss's says {@code Packmaster Soul}. It is
-     * also the one line that has to be there - the boss is unreadable without it, since the module
-     * follows it - so requiring it cannot lock out a real fight.
-     */
-    private static boolean isRealBoss(ClientLevel level, Wolf wolf) {
-        AABB box = wolf.getBoundingBox().inflate(BOSS_LABEL_REACH, BOSS_LABEL_REACH_UP, BOSS_LABEL_REACH);
-        for (Entity stand : level.getEntities(wolf, box, e -> e instanceof ArmorStand)) {
-            if (roleOfText(labelText(stand)) == Role.BOSS) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Refreshes the keepalive for bosses still labelled, and drops the rest. */
-    private static void keepalive(ClientLevel level) {
-        long now = System.currentTimeMillis();
-        for (Wolf boss : new ArrayList<>(bosses)) {
-            if (hasBossLabelNear(level, boss)) {
-                bossSeenAt.put(boss, now);
-                continue;
-            }
-            Long seen = bossSeenAt.get(boss);
-            if (seen == null || now - seen > BOSS_TIMEOUT_MS) {
-                bosses.remove(boss);
-                bossSeenAt.remove(boss);
-                riddenBy.remove(boss);
-                riddenSeenAt.remove(boss);
-            }
-        }
-    }
-
-    /**
-     * Whether a boss is no longer part of the fight.
-     *
-     * <p>Not {@code isAlive()}: that method is only {@code !isRemoved()}, so it says whether the entity
-     * still exists on this client and nothing about whether it is alive. A boss that has just been
-     * killed keeps its entity for a while - and a cocooned one stays for six seconds before respawning -
-     * so testing liveness that way left the lock pointing at the corpse and the replacement was never
-     * discovered.
-     */
-    private static boolean isGone(Entity entity) {
-        if (entity.isRemoved()) {
-            return true;
-        }
-        return entity instanceof LivingEntity living && living.getHealth() <= 0f;
-    }
-
-    /** Whether a boss's own label is still within reach of it. */
-    private static boolean hasBossLabelNear(ClientLevel level, Entity boss) {
-        AABB area = boss.getBoundingBox().inflate(SUMMON_REACH);
-        for (Entity entity : level.getEntities(boss, area, WolfSlayerHelper::isBossLabel)) {
-            return true;
-        }
-        return false;
+        wolfToStands.entrySet().removeIf(e -> SlayerBossTracker.gone(e.getKey()) || e.getValue().name.isRemoved());
+        standToWolf.entrySet().removeIf(e -> e.getKey().isRemoved() || !wolfToStands.containsKey(e.getValue()));
+        ownership.keySet().removeIf(SlayerBossTracker::gone);
+        ownershipAt.keySet().removeIf(SlayerBossTracker::gone);
     }
 
     /**
@@ -417,7 +273,7 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
                     continue;
                 }
                 Role expected = roleOfText(labelText(stand));
-                if (expected == null) {
+                if (expected == null || expected == Role.BOSS) {
                     continue;
                 }
                 Wolf body = resolveBody(level, stand, expected);
@@ -456,7 +312,7 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         Wolf best = null;
         double bestDistance = Double.MAX_VALUE;
         AABB box = stand.getBoundingBox().inflate(BIND_REACH, BIND_REACH, BIND_REACH);
-        for (Entity candidate : level.getEntities(stand, box, WolfSlayerHelper::isWolf)) {
+        for (Entity candidate : level.getEntities(stand, box, entity -> entity instanceof Wolf)) {
             Wolf wolf = (Wolf) candidate;
             if (roleOf(wolf) != expected || wolfToStands.containsKey(wolf)) {
                 continue;
@@ -475,12 +331,10 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
     /** Records a stand-body pairing in both directions, and looks for the owner line. */
     private static void bind(Entity stand, Wolf body) {
         standToWolf.put(stand, body);
-        Labels existing = wolfToStands.get(body);
-        if (existing == null) {
-            wolfToStands.put(body, new Labels(stand, null));
-        } else if (existing.owner == null) {
-            // The body already had a name line; this stand is the owner line for it.
-            wolfToStands.put(body, existing.withOwner(stand));
+        Labels previous = wolfToStands.put(body, new Labels(stand, null));
+        if (previous != null) {
+            standToWolf.remove(previous.name);
+            if (previous.owner != null) standToWolf.remove(previous.owner);
         }
     }
 
@@ -525,7 +379,7 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         for (Entity summon : summons) {
             Entity held = ownership.get(summon);
             Long decidedAt = ownershipAt.get(summon);
-            if (held != null && !isGone(held) && decidedAt != null
+            if (held != null && !SlayerBossTracker.gone(held) && decidedAt != null
                     && now - decidedAt < OWNERSHIP_HOLD_MS) {
                 continue;
             }
@@ -557,38 +411,43 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         long now = System.currentTimeMillis();
         for (Wolf boss : bosses) {
             Entity current = riddenBy.get(boss);
-            if (current != null) {
-                if (isGone(current)) {
-                    riddenBy.remove(boss);
-                    riddenSeenAt.remove(boss);
-                } else if (overlaps(boss, current) >= RIDING_EXIT) {
-                    riddenSeenAt.put(boss, now);
-                } else {
-                    Long seen = riddenSeenAt.get(boss);
-                    if (seen == null || now - seen > RIDING_GRACE_MS) {
-                        riddenBy.remove(boss);
-                        riddenSeenAt.remove(boss);
+            if (current != null && SlayerBossTracker.gone(current)) current = null;
+            double currentShare = current == null ? 0 : overlaps(boss, current);
+            Entity best = null;
+            double bestShare = 0;
+            if (currentShare < RIDING_EXIT) {
+                for (Entity summon : summons) {
+                    if (summon == current || ownership.get(summon) != boss) continue;
+                    double share = overlaps(boss, summon);
+                    if (share > bestShare) {
+                        bestShare = share;
+                        best = summon;
                     }
                 }
-                continue;
             }
-            Entity best = null;
-            double bestShare = 0.0;
-            for (Entity summon : summons) {
-                if (ownership.get(summon) != boss) {
-                    continue;      // belongs to another fight
+            Long seen = current == null ? null : riddenSeenAt.get(boss);
+            switch (ridingDecision(currentShare, bestShare, seen == null ? Long.MAX_VALUE : now - seen)) {
+                case KEEP -> riddenSeenAt.put(boss, now);
+                case LOCK -> {
+                    riddenBy.put(boss, best);
+                    riddenSeenAt.put(boss, now);
                 }
-                double share = overlaps(boss, summon);
-                if (share >= RIDING_ENTER && share > bestShare) {
-                    bestShare = share;
-                    best = summon;
+                case GRACE -> { /* Keep the old lock without refreshing its timestamp. */ }
+                case RELEASE -> {
+                    riddenBy.remove(boss);
+                    riddenSeenAt.remove(boss);
                 }
-            }
-            if (best != null) {
-                riddenBy.put(boss, best);
-                riddenSeenAt.put(boss, now);
             }
         }
+    }
+
+    enum RidingDecision { KEEP, LOCK, GRACE, RELEASE }
+
+    /** A replacement can bypass grace only after the current summon has separated. */
+    static RidingDecision ridingDecision(double currentShare, double bestShare, long elapsedMs) {
+        if (currentShare >= RIDING_EXIT) return RidingDecision.KEEP;
+        if (bestShare >= RIDING_ENTER) return RidingDecision.LOCK;
+        return elapsedMs <= RIDING_GRACE_MS ? RidingDecision.GRACE : RidingDecision.RELEASE;
     }
 
     /** The boss nearest a summon, or null when there are none. */
@@ -702,9 +561,8 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         return bosses.isEmpty() ? List.of() : new ArrayList<>(bosses);
     }
 
-    /** Whether an entity is a wolf this module can classify. */
-    private static boolean isWolf(Entity entity) {
-        return entity instanceof Wolf;
+    static List<SlayerRadarTarget> radarTargets() {
+        return radarTargets;
     }
 
     /** Whether an entity carries a label naming a combatant or an owner. */
@@ -715,12 +573,7 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
     /** Whether an entity is a {@code "<name>'s SLAYER BOSS"} stand. */
     private static boolean isOwnerLine(Entity entity) {
         String text = labelText(entity);
-        return text != null && OWNER_LINE.matcher(text.trim()).matches();
-    }
-
-    /** Whether an entity is the boss's own name line. */
-    private static boolean isBossLabel(Entity entity) {
-        return roleOfText(labelText(entity)) == Role.BOSS;
+        return SlayerLabelBinding.ownerInLine(text) != null;
     }
 
     /** A label stand's colour-stripped text, or null when the entity is not a named stand. */
@@ -753,7 +606,7 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         if (!(entity instanceof Wolf wolf)) {
             return null;
         }
-        String coat = variantOf(wolf);
+        String coat = SlayerBossTracker.variantOf(wolf);
         return coat == null ? null : BY_VARIANT.get(coat);
     }
 
@@ -767,28 +620,12 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
         return null;
     }
 
-    /** A wolf's coat as a registry key, or null when it cannot be read. */
-    private static String variantOf(Wolf wolf) {
-        try {
-            Holder<WolfVariant> holder =
-                    ((dev.skypocket.mixin.WolfVariantAccessor) wolf).sky$getVariant();
-            ClientLevel level = Minecraft.getInstance().level;
-            if (holder == null || level == null) {
-                return null;
-            }
-            Identifier key = level.registryAccess()
-                    .lookupOrThrow(net.minecraft.core.registries.Registries.WOLF_VARIANT)
-                    .getKey(holder.value());
-            return key == null ? null : key.toString();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     /** Overlap volume as a fraction of the smaller box; 0 when they do not touch. */
     static double overlaps(Entity a, Entity b) {
-        AABB boxA = a.getBoundingBox();
-        AABB boxB = b.getBoundingBox();
+        return overlaps(a.getBoundingBox(), b.getBoundingBox());
+    }
+
+    static double overlaps(AABB boxA, AABB boxB) {
         double x = Math.min(boxA.maxX, boxB.maxX) - Math.max(boxA.minX, boxB.minX);
         double y = Math.min(boxA.maxY, boxB.maxY) - Math.max(boxA.minY, boxB.minY);
         double z = Math.min(boxA.maxZ, boxB.maxZ) - Math.max(boxA.minZ, boxB.minZ);
@@ -805,9 +642,8 @@ public final class WolfSlayerHelper implements ClientSession.SessionScoped {
 
     /** Clears all state. */
     public static void reset() {
+        radarTargets = List.of();
         bosses.clear();
-        verifiedBosses.clear();
-        bossSeenAt.clear();
         riddenBy.clear();
         riddenSeenAt.clear();
         ownership.clear();

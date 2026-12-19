@@ -2,18 +2,20 @@ package dev.skypocket.hud;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.config.feature.EndermanSlayerHelperConfig;
+import dev.skypocket.config.feature.SlayerRadarConfig;
 import dev.skypocket.net.SkyBlockDetector;
-import dev.skypocket.skyblock.slayer.EndermanSlayerHelper;
+import dev.skypocket.render.gui.FilteredHudTexture;
+import dev.skypocket.skyblock.slayer.SlayerRadar;
 import dev.skypocket.skyblock.slayer.SlayerRadarTarget;
 import dev.skypocket.util.RadarMath;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
@@ -22,21 +24,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Circular boss radar for locally owned Voidgloom Seraph bosses.
+ * Circular boss radar for locally owned slayer targets.
  *
  * <p>The track itself is invisible: only the 72-degree arc (one fifth of the circumference), its
  * outward-pointing Lucide triangle and the mob head beyond the triangle tip are drawn. Markers
  * whose triangle areas overlap by more than 50% merge into one marker; the tracked-content
- * priority (currently equal, with entity id as a deterministic tie-break) selects the
+ * priority (with entity id as a deterministic tie-break) selects the
  * representative and therefore the colour/icon.
  */
-public final class EndermanSlayerRadarHudElement {
+public final class SlayerRadarHudElement {
 
     private static final Identifier ID = Identifier.fromNamespaceAndPath("skypocket", "enderman_slayer_radar");
     private static final Identifier TRIANGLE_TEX = Identifier.fromNamespaceAndPath("skypocket",
             "textures/gui/sprites/radar/radar_triangle.png");
-    private static final Identifier ARC_SEGMENT_TEX = Identifier.fromNamespaceAndPath("skypocket",
-            "textures/gui/sprites/radar/radar_arc_segment.png");
     private static final Identifier ENTITY_SHEET = Identifier.fromNamespaceAndPath("skypocket",
             "textures/gui/sprites/radar/entity_icons_16.png");
 
@@ -46,25 +46,55 @@ public final class EndermanSlayerRadarHudElement {
     private static final int ENDERMAN_U = 32;
     private static final int ENDERMAN_V = 160;
 
-    /** One fifth of a full circle, split around the marker bearing. */
-    private static final double ARC_HALF_ANGLE = Math.PI / 5.0;
-    private static final int ARC_SEGMENTS = 32;
+    private static boolean triangleRegistered;
     private static final float HALF_PI = (float) (Math.PI / 2.0);
     private static final double MERGE_OVERLAP_THRESHOLD = 0.5;
 
-    private EndermanSlayerRadarHudElement() {
+    private SlayerRadarHudElement() {
+    }
+
+    // Keep the original editor target and Fabric ID stable across the config migration.
+    public static HudSpec spec() {
+        return HudSpec.builder()
+                .label("Boss 雷达")
+                .moduleId(() -> SlayerRadar.preferBlaze(ConfigManager.get()) ? "blaze_slayer_helper"
+                        : SlayerRadar.preferWolf(ConfigManager.get())
+                        ? "wolf_slayer_helper" : "enderman_slayer_helper")
+                .target("ENDERMAN_SLAYER_RADAR")
+                .lines(List::of)
+                .x(c -> ((ModConfig) c).slayerRadarBlock.x, (c, v) -> ((ModConfig) c).slayerRadarBlock.x = v)
+                .y(c -> ((ModConfig) c).slayerRadarBlock.y, (c, v) -> ((ModConfig) c).slayerRadarBlock.y = v)
+                .scale(c -> ((ModConfig) c).slayerRadarBlock.scale,
+                        (c, v) -> ((ModConfig) c).slayerRadarBlock.scale = (float) v)
+                .defaults(10, 10)
+                .visibleWhen(c -> SlayerRadar.enabled((ModConfig) c))
+                .bounds((c, ox, oy, lines, scale, out) ->
+                        measure((ModConfig) c, ox, oy, scale, out))
+                .preview((graphics, c) ->
+                        preview(graphics, (ModConfig) c))
+                .build();
+    }
+
+    public static void prepareTextures(Minecraft mc) {
+        if (!SlayerRadar.enabled(ConfigManager.get())) return;
+        if (!triangleRegistered && mc.getResourceManager() != null) {
+            mc.getTextureManager().registerAndLoad(TRIANGLE_TEX, new FilteredHudTexture(TRIANGLE_TEX, true));
+            triangleRegistered = true;
+        }
+        RadarArc.prepare(mc, ConfigManager.get().slayerRadarBlock);
     }
 
     public static void register() {
-        HudElementRegistry.addLast(ID, EndermanSlayerRadarHudElement::render);
+        HudSpec radar = spec();
+        HudSpecRegistry.register(radar.targetName(), radar);
+        HudElementRegistry.addLast(ID, (graphics, delta) -> render(graphics));
     }
 
-    private static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void render(GuiGraphicsExtractor graphics) {
         ModConfig all = ConfigManager.get();
         HudPositionSync.sync(Minecraft.getInstance(), all);
-        EndermanSlayerHelperConfig cfg = all.endermanSlayerHelperBlock;
-        if (!cfg.endermanHelperEnabled || !cfg.endermanHelperRadarEnabled
-                || !SkyBlockDetector.isActive()) {
+        SlayerRadarConfig cfg = all.slayerRadarBlock;
+        if (!SlayerRadar.enabled(all) || !SkyBlockDetector.isActive()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -72,22 +102,22 @@ public final class EndermanSlayerRadarHudElement {
         if (player == null) {
             return;
         }
-        List<SlayerRadarTarget> targets = EndermanSlayerHelper.radarTargets();
+        List<SlayerRadarTarget> targets = SlayerRadar.targets(all);
         if (targets.isEmpty()) {
             return;
         }
 
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
-        if (cfg.endermanHelperRadarAutoCenter) {
+        if (cfg.autoCenter) {
             double extent = outerExtent(cfg);
-            double side = extent * 2.0 * cfg.endermanHelperRadarScale;
+            double side = extent * 2.0 * cfg.scale;
             pose.translate((float) ((graphics.guiWidth() - side) / 2.0),
                     (float) ((graphics.guiHeight() - side) / 2.0));
         } else {
-            pose.translate(cfg.endermanHelperRadarX, cfg.endermanHelperRadarY);
+            pose.translate(cfg.x, cfg.y);
         }
-        pose.scale(cfg.endermanHelperRadarScale, cfg.endermanHelperRadarScale);
+        pose.scale(cfg.scale, cfg.scale);
         try {
             drawTargets(graphics, cfg, targets, player.getX(), player.getZ(), player.getYRot());
         } finally {
@@ -96,22 +126,22 @@ public final class EndermanSlayerRadarHudElement {
     }
 
     /** Size of the square bounding box enclosing the track and the outermost icon/head. */
-    public static double outerExtent(EndermanSlayerHelperConfig cfg) {
-        double arcOuter = cfg.endermanHelperRadarRadius + cfg.endermanHelperRadarArcWidth / 2.0;
-        double triangleApex = arcOuter + cfg.endermanHelperRadarTriangleGap
-                + cfg.endermanHelperRadarTriangleSize * (2.0 * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR);
-        double outer = triangleApex + cfg.endermanHelperRadarHeadGap
-                + Math.max(1, cfg.endermanHelperRadarHeadSize);
+    public static double outerExtent(SlayerRadarConfig cfg) {
+        double arcOuter = cfg.radius + cfg.arcWidth / 2.0;
+        double triangleApex = arcOuter + cfg.triangleGap
+                + cfg.triangleSize * (2.0 * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR);
+        double outer = triangleApex + cfg.headGap
+                + Math.max(1, cfg.headSize);
         return Math.max(1.0, outer);
     }
 
     /** Fills {@code out} with the scaled square bounds used by the HUD position editor. */
     public static void measure(ModConfig config, int originX, int originY, float scale, int[] out) {
-        EndermanSlayerHelperConfig cfg = config.endermanSlayerHelperBlock;
+        SlayerRadarConfig cfg = config.slayerRadarBlock;
         double extent = outerExtent(cfg) * scale;
         int side = Math.max(1, (int) Math.ceil(extent * 2.0));
         Minecraft mc = Minecraft.getInstance();
-        if (cfg.endermanHelperRadarAutoCenter && mc.getWindow() != null) {
+        if (cfg.autoCenter && mc.getWindow() != null) {
             int guiWidth = mc.getWindow().getGuiScaledWidth();
             int guiHeight = mc.getWindow().getGuiScaledHeight();
             out[0] = Math.round((guiWidth - side) / 2.0f);
@@ -126,25 +156,27 @@ public final class EndermanSlayerRadarHudElement {
 
     /** Draws a sample marker in the editor when no real local boss is present. */
     public static void preview(GuiGraphicsExtractor graphics, ModConfig config) {
-        EndermanSlayerHelperConfig cfg = config.endermanSlayerHelperBlock;
+        SlayerRadarConfig cfg = config.slayerRadarBlock;
         double extent = outerExtent(cfg);
         double angle = -Math.PI / 4.0;
-        double distance = cfg.endermanHelperRadarMidDistance;
+        double distance = cfg.midDistance;
         int color = RadarMath.distanceColor(distance,
-                cfg.endermanHelperRadarNearDistance, cfg.endermanHelperRadarMidDistance,
-                cfg.endermanHelperRadarFarDistance,
-                cfg.endermanHelperRadarNearColor, cfg.endermanHelperRadarMidColor,
-                cfg.endermanHelperRadarFarColor);
-        drawMarker(graphics, cfg, extent, angle, "minecraft:enderman", color);
+                cfg.nearDistance, cfg.midDistance,
+                cfg.farDistance,
+                cfg.nearColor, cfg.midColor,
+                cfg.farColor);
+        String icon = SlayerRadar.preferBlaze(config) ? "blaze:blaze"
+                : SlayerRadar.preferWolf(config) ? "minecraft:wolf" : "minecraft:enderman";
+        drawMarker(graphics, cfg, extent, angle, icon, null, color);
     }
 
-    private static void drawTargets(GuiGraphicsExtractor graphics, EndermanSlayerHelperConfig cfg,
+    private static void drawTargets(GuiGraphicsExtractor graphics, SlayerRadarConfig cfg,
                                     List<SlayerRadarTarget> targets, double playerX, double playerZ,
                                     float playerYaw) {
         double extent = outerExtent(cfg);
-        double arcOuter = cfg.endermanHelperRadarRadius + cfg.endermanHelperRadarArcWidth / 2.0;
-        double triangleCenterRadius = arcOuter + cfg.endermanHelperRadarTriangleGap
-                + cfg.endermanHelperRadarTriangleSize * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR;
+        double arcOuter = cfg.radius + cfg.arcWidth / 2.0;
+        double triangleCenterRadius = arcOuter + cfg.triangleGap
+                + cfg.triangleSize * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR;
 
         List<Marker> markers = new ArrayList<>();
         for (SlayerRadarTarget target : targets) {
@@ -155,17 +187,36 @@ public final class EndermanSlayerRadarHudElement {
             double centerX = Math.cos(angle) * triangleCenterRadius;
             double centerY = Math.sin(angle) * triangleCenterRadius;
             double[] triangle = RadarMath.trianglePolygon(centerX, centerY, angle,
-                    cfg.endermanHelperRadarTriangleSize);
+                    cfg.triangleSize);
             markers.add(new Marker(target, angle, distance, triangle));
         }
 
+        // Keep the true bearing for the pointer. Fan out only the icons when a pillar and boss align.
+        List<Double> heads = new ArrayList<>();
         for (Marker marker : merge(markers)) {
             int color = RadarMath.distanceColor(marker.distance,
-                    cfg.endermanHelperRadarNearDistance, cfg.endermanHelperRadarMidDistance,
-                    cfg.endermanHelperRadarFarDistance,
-                    cfg.endermanHelperRadarNearColor, cfg.endermanHelperRadarMidColor,
-                    cfg.endermanHelperRadarFarColor);
-            drawMarker(graphics, cfg, extent, marker.angle, marker.target.iconKey(), color);
+                    cfg.nearDistance, cfg.midDistance,
+                    cfg.farDistance,
+                    cfg.nearColor, cfg.midColor,
+                    cfg.farColor);
+            String key = marker.target.iconKey();
+            double headAngle = marker.angle;
+            if (key.startsWith("blaze:")) {
+                color = switch (key) {
+                    case "blaze:pillar" -> ConfigManager.get().blazeSlayerHelperBlock.pillarColor;
+                    case "blaze:immune" -> 0xffff5050;
+                    default -> ConfigManager.get().blazeSlayerHelperBlock.markerColor;
+                };
+                double gap = (cfg.headSize + 2) / Math.max(1.0, extent - cfg.headSize / 2.0);
+                for (int i = 0; i < heads.size() * 2 + 1; i++) {
+                    boolean free = true;
+                    for (double other : heads) if (Math.cos(other - headAngle) > Math.cos(gap)) free = false;
+                    if (free) break;
+                    headAngle = marker.angle + (i % 2 == 0 ? 1 : -1) * (1 + i / 2) * gap;
+                }
+                heads.add(headAngle);
+            }
+            drawMarker(graphics, cfg, extent, marker.angle, headAngle, key, marker.target.itemIcon(), color);
         }
     }
 
@@ -180,6 +231,8 @@ public final class EndermanSlayerRadarHudElement {
         }
         for (int i = 0; i < size; i++) {
             for (int j = i + 1; j < size; j++) {
+                if (markers.get(i).target.iconKey().startsWith("blaze:")
+                        || markers.get(j).target.iconKey().startsWith("blaze:")) continue;
                 if (RadarMath.triangleOverlapRatio(markers.get(i).triangle,
                         markers.get(j).triangle) > MERGE_OVERLAP_THRESHOLD) {
                     union(parent, i, j);
@@ -228,56 +281,51 @@ public final class EndermanSlayerRadarHudElement {
         }
     }
 
-    private static void drawMarker(GuiGraphicsExtractor graphics, EndermanSlayerHelperConfig cfg,
-                                   double center, double angle, String iconKey, int color) {
+    private static void drawMarker(GuiGraphicsExtractor graphics, SlayerRadarConfig cfg,
+                                   double center, double angle, String iconKey, ItemStack itemIcon, int color) {
+        drawMarker(graphics, cfg, center, angle, angle, iconKey, itemIcon, color);
+    }
+
+    private static void drawMarker(GuiGraphicsExtractor graphics, SlayerRadarConfig cfg,
+                                   double center, double angle, double headAngle, String iconKey, ItemStack itemIcon, int color) {
         Matrix3x2fStack pose = graphics.pose();
-        double arcOuter = cfg.endermanHelperRadarRadius + cfg.endermanHelperRadarArcWidth / 2.0;
-        double triangleCenterRadius = arcOuter + cfg.endermanHelperRadarTriangleGap
-                + cfg.endermanHelperRadarTriangleSize * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR;
+        double arcOuter = cfg.radius + cfg.arcWidth / 2.0;
+        double triangleCenterRadius = arcOuter + cfg.triangleGap
+                + cfg.triangleSize * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR;
 
         pose.pushMatrix();
         pose.translate((float) center, (float) center);
         pose.rotate((float) angle);
-        drawArc(graphics, cfg.endermanHelperRadarRadius, cfg.endermanHelperRadarArcWidth, color);
+        RadarArc.draw(graphics, color);
         pose.pushMatrix();
         pose.translate((float) triangleCenterRadius, 0.0f);
         pose.rotate(HALF_PI);
-        drawCentered(graphics, TRIANGLE_TEX, cfg.endermanHelperRadarTriangleSize, color, 96, 96);
+        drawCentered(graphics, TRIANGLE_TEX, cfg.triangleSize, color, 96, 96);
         pose.popMatrix();
         pose.popMatrix();
 
-        int headSize = Math.max(1, cfg.endermanHelperRadarHeadSize);
-        double apexRadius = arcOuter + cfg.endermanHelperRadarTriangleGap
-                + cfg.endermanHelperRadarTriangleSize * (2.0 * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR);
-        double headCenterRadius = apexRadius + cfg.endermanHelperRadarHeadGap + headSize / 2.0;
-        int[] uv = iconUv(iconKey);
-        if (uv == null) {
+        int headSize = Math.max(1, cfg.headSize);
+        double apexRadius = arcOuter + cfg.triangleGap
+                + cfg.triangleSize * (2.0 * RadarMath.TRIANGLE_HALF_HEIGHT_FACTOR);
+        double headCenterRadius = apexRadius + cfg.headGap + headSize / 2.0;
+        int x = (int) Math.round(center + Math.cos(headAngle) * headCenterRadius - headSize / 2.0);
+        int y = (int) Math.round(center + Math.sin(headAngle) * headCenterRadius - headSize / 2.0);
+        if ("blaze:pillar".equals(iconKey)) itemIcon = BlazeIcons.FIRE;
+        if ("blaze:immune".equals(iconKey)) itemIcon = BlazeIcons.IMMUNE;
+        if ("minecraft:beacon".equals(iconKey)) itemIcon = BeaconIcon.STACK;
+        if (itemIcon != null) {
+            pose.pushMatrix();
+            pose.translate(x, y);
+            pose.scale(headSize / 16f, headSize / 16f);
+            graphics.item(itemIcon, 0, 0);
+            pose.popMatrix();
             return;
         }
-        int x = (int) Math.round(center + Math.cos(angle) * headCenterRadius - headSize / 2.0);
-        int y = (int) Math.round(center + Math.sin(angle) * headCenterRadius - headSize / 2.0);
+        int[] uv = iconUv(iconKey);
+        if (uv == null) return;
         graphics.blit(RenderPipelines.GUI_TEXTURED, ENTITY_SHEET, x, y,
                 uv[0], uv[1], headSize, headSize, CELL_SIZE, CELL_SIZE,
                 SHEET_WIDTH, SHEET_HEIGHT, 0xFFFFFFFF);
-    }
-
-    private static void drawArc(GuiGraphicsExtractor graphics, double radius, double width, int color) {
-        int thickness = Math.max(1, (int) Math.round(width));
-        double step = ARC_HALF_ANGLE * 2.0 / ARC_SEGMENTS;
-        double midRadius = radius * Math.cos(step / 2.0);
-        int segmentLength = Math.max(1, (int) Math.round(2.0 * radius * Math.sin(step / 2.0) + 0.5));
-        Matrix3x2fStack pose = graphics.pose();
-        for (int i = 0; i < ARC_SEGMENTS; i++) {
-            double phi = -ARC_HALF_ANGLE + (i + 0.5) * step;
-            pose.pushMatrix();
-            pose.translate((float) (midRadius * Math.cos(phi)),
-                    (float) (midRadius * Math.sin(phi)));
-            pose.rotate((float) (phi + Math.PI / 2.0));
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ARC_SEGMENT_TEX,
-                    -(segmentLength / 2), -(thickness / 2), 0.0f, 0.0f,
-                    segmentLength, thickness, 128, 16, 128, 16, color);
-            pose.popMatrix();
-        }
     }
 
     private static void drawCentered(GuiGraphicsExtractor graphics, Identifier texture,
@@ -290,10 +338,24 @@ public final class EndermanSlayerRadarHudElement {
 
     /** Entity-Icons 16x16 sheet cell for a tracked mob key. */
     private static int[] iconUv(String iconKey) {
+        if ("blaze:blaze".equals(iconKey)) return new int[]{192, 0};
+        if ("blaze:wither_skeleton".equals(iconKey)) return new int[]{48, 32};
+        if ("blaze:zombified_piglin".equals(iconKey)) return new int[]{0, 0};
+        // Entity-Icons row 1, column 4 (pale wolf).
+        if ("minecraft:wolf".equals(iconKey)) return new int[]{3 * CELL_SIZE, 0};
         if ("minecraft:enderman".equals(iconKey)) {
             return new int[]{ENDERMAN_U, ENDERMAN_V};
         }
         return null;
+    }
+
+    private static final class BlazeIcons {
+        static final ItemStack FIRE = new ItemStack(Items.FIRE_CHARGE);
+        static final ItemStack IMMUNE = new ItemStack(Items.BARRIER);
+    }
+
+    private static final class BeaconIcon {
+        static final ItemStack STACK = new ItemStack(Items.BEACON);
     }
 
     private record Marker(SlayerRadarTarget target, double angle, double distance,

@@ -18,10 +18,7 @@ public final class SlayerNametagConfig implements ConfigSection {
     /**
      * Whether a boss that belongs to someone else is redrawn too.
      *
-     * <p>On by default. The alternative is to redraw only the local player's boss, which requires
-     * reading the owner out of the {@code "<name>'s SLAYER BOSS"} line; that line is not always present
-     * when the boss first appears, so a strict owner check is what made the reference implementation
-     * skip its own boss.
+     * <p>When off, leave vanilla labels intact until the owner is confirmed local.
      */
     public boolean slayerNametagOthersEnabled = true;
 

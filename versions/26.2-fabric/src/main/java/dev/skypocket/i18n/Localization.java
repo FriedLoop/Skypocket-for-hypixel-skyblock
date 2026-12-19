@@ -482,6 +482,8 @@ public final class Localization {
         EN.put("减伤颜色", "Protection Colour");
         EN.put("阶段标记颜色", "Phase Marker Colour");
         // Wolf slayer helper
+        EN.put("关闭后只重绘已确认属于你的 Boss，归属未知时保留原版名牌",
+                "When off, redraw only your confirmed bosses. Unknown owners keep vanilla labels.");
         EN.put("狼猎手帮手", "Wolf Slayer Helper");
         EN.put("召唤物", "Summons");
         EN.put("只对 Packmaster T5 生效；T1-T4 的召唤物结构不同",
@@ -504,6 +506,49 @@ public final class Localization {
         EN.put("仅猎手 T1-T5 的倒计时行有这一段",
                 "Only the Sven countdown line carries this segment");
         // Enderman slayer helper
+        EN.put("Quazii 零延迟激光预测", "Quazii zero-ping laser prediction");
+        EN.put("隐藏 Quazii 原版激光", "Hide vanilla Quazii laser");
+        EN.put("仅在预测面可见时隐藏已匹配的光束与粒子", "Hide only matched beams and particles while the prediction is visible");
+        EN.put("按当前延迟预测自己 Quazii 的单向激光，免疫期间继续显示", "Predict your Quazii's single rotating beam, even while immune");
+        EN.put("烈焰人猎手帮手", "Blaze Slayer Helper");
+        EN.put("烈焰人战斗提示", "Blaze combat prompts");
+        EN.put("缺少匕首", "Missing dagger");
+        EN.put("切刀", "Switch");
+        EN.put("切换模式", "Attune");
+        EN.put("战斗提示自动居中", "Center combat prompts");
+        EN.put("关闭后可在 HUD 编辑器中移动战斗提示", "Disable to move combat prompts in the HUD editor");
+        EN.put("匕首提示", "Dagger helper");
+        EN.put("切换武器提示", "Switch weapon");
+        EN.put("切换模式提示", "Switch attunement");
+        EN.put("匕首图标", "Dagger icon");
+        EN.put("显示绑定按键", "Show bound keys");
+        EN.put("剩余攻击次数", "Remaining hits");
+        EN.put("八格次数条", "Eight hit segments");
+        EN.put("正确时隐藏操作提示", "Hide controls when ready");
+        EN.put("切换提示音", "Switch sound");
+        EN.put("攻击目标", "Attack target");
+        EN.put("头顶指示标记", "Overhead marker");
+        EN.put("标记显示武器模式", "Show attunement above target");
+        EN.put("标记穿墙显示", "Show markers through walls");
+        EN.put("目标标记颜色", "Target marker color");
+        EN.put("误击免疫分身提醒", "Warn on attacking immune demon");
+        EN.put("追踪本体及可攻击分身", "Track boss and vulnerable demon");
+        EN.put("追踪免疫分身", "Track immune demon");
+        EN.put("追踪火柱", "Track fire pillars");
+        EN.put("火柱", "Fire Pillars");
+        EN.put("火柱范围高亮", "Highlight pillar bounds");
+        EN.put("火柱倒计时", "Pillar countdown");
+        EN.put("火柱剩余次数", "Pillar hits remaining");
+        EN.put("最后三秒提醒", "Last three seconds alert");
+        EN.put("火柱提示音", "Pillar sound");
+        EN.put("火柱颜色", "Pillar color");
+        EN.put("火坑", "Fire Pits");
+        EN.put("预测后续火坑", "Predict upcoming pits");
+        EN.put("点燃倒计时", "Ignition countdown");
+        EN.put("脚下危险提醒", "Warn when standing in a pit");
+        EN.put("火坑提示音", "Pit sound");
+        EN.put("火坑预警颜色", "Pit warning color");
+        EN.put("火坑危险颜色", "Pit danger color");
         EN.put("末影猎手帮手", "Enderman Slayer Helper");
         EN.put("Voidgloom 激光", "Voidgloom Laser");
         EN.put("隐藏其他玩家的 Boss 激光", "Hide other players' boss lasers");
@@ -521,13 +566,21 @@ public final class Localization {
         EN.put("预测面颜色", "Prediction Plane Colour");
         EN.put("按当前延迟预测 Voidgloom 激光的真实旋转位置",
                 "Predict the true rotation of Voidgloom lasers using current latency");
+        EN.put("追踪 Nukekubi 头颅", "Track Nukekubi Heads");
+        EN.put("仅追踪可唯一匹配到自己 Voidgloom 的头颅",
+                "Track heads only when your Voidgloom is the only matching boss");
+        EN.put("追踪 Yang Glyph", "Track Yang Glyph");
+        EN.put("Yang Glyph 投掷提示", "Yang Glyph Alert");
+        EN.put("自己的 Voidgloom 扔出信标时显示 HUD 提示，无需开启雷达",
+                "Show a HUD alert when your Voidgloom throws a beacon, even with the radar off");
         EN.put("Boss 雷达", "Boss Radar");
         EN.put("自动居中", "Auto Center");
         EN.put("将雷达固定在屏幕中央；关闭后可手动摆放位置",
                 "Keeps the radar at the center of the screen; turn off to position it manually");
-        EN.put("跟随玩家朝向，显示归属本地玩家的 Voidgloom 方位；红黄绿表示距离",
-                "Shows the direction of your Voidgloom bosses relative to your facing; "
-                        + "green, yellow and red represent distance");
+        EN.put("显示自己的 Voidgloom 方位，外观与位置由所有猎手雷达共享",
+                "Shows your Voidgloom. All Slayer radars share appearance and position.");
+        EN.put("仅追踪自己的 T1–T5 狼猎手 Boss 本体，外观与位置由所有猎手雷达共享",
+                "Tracks only your T1–T5 wolf boss. All Slayer radars share appearance and position.");
         EN.put("轨道半径", "Track Radius");
         EN.put("圆弧线宽", "Arc Width");
         EN.put("三角形与圆弧间距", "Triangle Gap");

@@ -93,7 +93,7 @@ public final class SlayerNametagFeature implements FeatureModule {
                 new BooleanSetting("解析其他玩家的 boss",
                         () -> cfg.slayerNametagBlock.slayerNametagOthersEnabled,
                         v -> cfg.slayerNametagBlock.slayerNametagOthersEnabled = v)
-                        .hint("关闭后只重绘你自己的 boss，靠名牌上的 \"玩家名's SLAYER BOSS\" 那一行判断"),
+                        .hint("关闭后只重绘已确认属于你的 Boss，归属未知时保留原版名牌"),
 
                 new Header("外观", "行间距跟随缩放，不单独设置"),
                 new SliderSetting("缩放", 0.5, 2.0,

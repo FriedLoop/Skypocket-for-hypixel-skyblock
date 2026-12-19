@@ -1,111 +1,24 @@
 package dev.skypocket.skyblock.slayer;
 
-import dev.skypocket.net.ClientSession;
-import dev.skypocket.chat.ChatText;
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.config.ModConfig;
+import dev.skypocket.net.ClientSession;
+import dev.skypocket.net.SkyBlockDetector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Tracks Hypixel slayer bosses and the floating text that names them.
- *
- * <h2>What the server actually sends</h2>
- *
- * <p>A slayer boss carries no name of its own. Its health bar is a separate invisible armour stand
- * spawned beside it, holding a multi-line custom name:
- *
- * <pre>
- * §cTarantula Broodfather §7Lv§4III
- * 1,234❤
- * 123 Hits                      (voidgloom only)
- * ASHEN                         (inferno only, the attunement)
- * </pre>
- *
- * <p>The two entities are bound together only by <em>where they are</em> - they are spawned on the same
- * tick, at the same spot.
- *
- * <h2>Why this does not use entity ids</h2>
- *
- * <p>The obvious approach is to assume the armour stand is {@code boss.id + 1}, which is true when the
- * server spawns them back to back. It stops being true the moment anything else is spawned between
- * them - a damage number, another player's nametag - and the offset silently lands on the wrong
- * entity. Worse, a lookup that fails once tends to fail permanently if it is only attempted on the
- * frame the boss appears.
- *
- * <p>So the association is rebuilt from geometry and spawn time instead: the nearest living,
- * non-armour-stand entity within a box one block tall around the stand, preferring one whose
- * {@code tickCount} matches (same spawn tick). Two candidates are remembered rather than one, so a
- * second entity drifting into range does not flip the association back and forth every frame.
- *
- * <p>The counterpart to that robustness is that this has to keep retrying: a stand's custom name is
- * not always present on the tick the entity arrives, so a one-shot check at spawn time is how a boss
- * ends up permanently unrecognised. {@link #scan} therefore looks at every armour stand each pass
- * rather than only those that were new.
- */
+/** Presentation state for the shared boss bindings: health, countdown and short-lived death cards. */
 public final class SlayerNametagTracker implements ClientSession.SessionScoped {
-
-    private static final dev.skypocket.SkyPocketLog LOGGER =
-            dev.skypocket.SkyPocketLog.of("slayerNametag");
-
-
-    /**
-     * Boss names as they appear in the floating text.
-     *
-     * <p>Checked with {@code contains} on the colour-stripped line. These are the five slayer bosses;
-     * minibosses and demons are deliberately absent, because this feature does not redraw them.
-     */
-    private static final List<String> BOSS_NAMES = List.of(
-            "Revenant Horror",
-            // Revenant T5 is renamed, the same way Packmaster Soul and Conjoined Brood are. The card
-            // never appeared for it because the name was not in this list at all.
-            "Atoned Horror",
-            "Tarantula Broodfather",
-            // The tarantula's second phase renames itself. Without this the phase-2 card was never
-            // recognised, so the fight lost its redraw halfway through and the vanilla text stayed.
-            "Conjoined Brood",
-            "Sven Packmaster",
-            // Packmaster T5 is a different name, not a renamed Sven: "Sven Packmaster" is not a
-            // substring of it, so without this entry the tier was never recognised at all.
-            "Packmaster Soul",
-            "Voidgloom Seraph",
-            "Inferno Demonlord");
-
-    /**
-     * The names tier five uses instead of its own.
-     *
-     * <p>Each rework so far renamed the boss rather than numbering it, so these lines carry no roman
-     * numeral at all - see {@link #tierOf}.
-     */
-    private static final java.util.Set<String> TIER_FIVE_NAMES = java.util.Set.of(
-            "Packmaster Soul", "Atoned Horror", "Conjoined Brood");
-
-    /** The tier suffix on the name line: {@code Lv} followed by a roman numeral. */
-    /**
-     * The tier, as the roman numeral after the boss name.
-     *
-     * <p>Live text reads {@code "[Lv655] \uE078 Voidgloom Seraph IV 100 Hits"}: {@code [Lv655]} is the
-     * mob's level, and a separate roman numeral after the name is the slayer tier. An earlier pattern
-     * looked for {@code Lv} followed by roman characters, which only ever matched the level - a broken
-     * input that quietly produced tier 0 for every boss.
-     */
-    private static final Pattern TIER =
-            Pattern.compile("(?:Horror|Broodfather|Packmaster|Seraph|Demonlord)\\s+(?<tier>[IVX]+)");
+    private static final Map<Entity, Tracked> TRACKED = new IdentityHashMap<>();
+    private static final Map<Entity, Tracked> BY_STAND = new IdentityHashMap<>();
 
     /**
      * The boss's own countdown, published on a separate stand as {@code "03:59"}.
@@ -173,8 +86,6 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      */
     private static final Pattern HITS = Pattern.compile("(?<hits>[0-9,]+)\\s+Hits");
 
-    /** The owner line, e.g. {@code "Notch's SLAYER BOSS"}. */
-
     /**
      * How long a dead boss's kill time stays on screen, in ticks.
      *
@@ -183,23 +94,6 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      * entity is removed there is no position left to draw at.
      */
     private static final int DEATH_LINGER_TICKS = 60;
-
-    /** The tracked bosses, keyed weakly so an unloaded entity does not pin the level. */
-    /**
-     * The tracked bosses, keyed weakly so an unloaded entity does not pin the level.
-     *
-     * <p>Keyed by the boss entity. An earlier version could accumulate several records for one fight:
-     * the geometric match runs every tick and may land on a different part of a composite boss from one
-     * tick to the next, and each new key created a separate card - which is why a single tarantula used
-     * to draw two or three cards at once, at different healths.
-     *
-     * <p>That is prevented at the source now: the name stand binds to the entity at {@code stand.id - 1}
-     * and a record that already exists is re-pointed rather than duplicated - see {@link #scan}.
-     */
-    private static final Map<Entity, Tracked> TRACKED = new java.util.IdentityHashMap<>();
-
-    /** One record per stand, so a re-match cannot leave a stale card behind. */
-    private static final Map<Entity, Tracked> BY_STAND = new java.util.IdentityHashMap<>();
 
     /**
      * A health pair in a nametag line: {@code "101.4M/210M"} or {@code "4,500/4,500"}.
@@ -218,15 +112,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
      */
     private static final float LASER_SECONDS = 8.2f;
 
-    /** How far around the player to look for floating labels, in blocks. */
-    private static final double SCAN_RANGE = 32.0;
-
-    /** Owner lookups for the render hook, which is far too hot to walk nearby entities every time. */
-    private static final Map<Entity, CachedOwner> OWNER_CACHE = new WeakHashMap<>();
     private static final SlayerNametagTracker INSTANCE = new SlayerNametagTracker();
-
-    /** How long a cached owner stays good. The line changes only when a boss spawns. */
-    private static final long OWNER_TTL_MS = 5_000L;
 
     private SlayerNametagTracker() {
     }
@@ -240,18 +126,12 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         reset();
     }
 
-    /**
-     * One boss and the stand that names it.
-     *
-     * <p>Mutable and long-lived: the association is corrected in place as better candidates appear,
-     * rather than being torn down and rebuilt.
-     */
     private static final class Tracked {
-        /** The boss this card follows. Rebindable: a composite boss can be re-matched to a different part. */
-        private Entity boss;
+        private final Entity boss;
         private final String name;
         private final int tier;
         private Entity stand;
+        private Entity clockStand;
         private String owner;
 
         /**
@@ -388,11 +268,6 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
             return Math.max(0f, LASER_SECONDS - vehicle.tickCount / 20f);
         }
 
-        /** Points this record at a different entity of the same fight. */
-        private void rebind(Entity next) {
-            this.boss = next;
-        }
-
         /** Marks the boss dead, freezing the fight duration. */
         private void die() {
             if (deathTicks >= 0) {
@@ -404,159 +279,62 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         }
     }
 
-    /**
-     * One pass over the level's armour stands, run once per client tick.
-     *
-     * <p>Called from the client tick hook rather than from a packet handler: the association depends
-     * on entities that may arrive on a later packet than the one that announced them.
-     */
     public static void scan() {
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        if (level == null) {
-            reset();
-            return;
-        }
-        ModConfig cfg = ConfigManager.get();
-        if (!cfg.slayerNametagBlock.slayerNametagEnabled
-                || !dev.skypocket.net.SkyBlockDetector.isActive()) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !ConfigManager.get().slayerNametagBlock.slayerNametagEnabled
+                || !SkyBlockDetector.isActive()) {
             reset();
             return;
         }
 
-        // Advance the death timers first, so a boss that dies this tick still gets its text.
-        //
-        // Anything whose boss is no longer alive and was not seen dying is dropped outright: the
-        // entity that carried it has been unloaded, and a record kept past that point has no position
-        // to draw at, which is how cards ended up stranded in the world after their boss was gone.
-        for (Iterator<Map.Entry<Entity, Tracked>> it = TRACKED.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<Entity, Tracked> entry = it.next();
-            Tracked tracked = entry.getValue();
-            Entity boss = entry.getKey();
-
-            if (!tracked.dying()) {
-                if (!boss.isAlive()) {
-                    tracked.die();      // just died: freeze the fight duration and start the linger
-                }
-                continue;
+        BY_STAND.clear();
+        for (var binding : SlayerBossTracker.bosses()) {
+            Entity boss = binding.boss();
+            Tracked card = TRACKED.get(boss);
+            if (card == null || card.dying() || !card.name.equals(binding.name())) {
+                card = new Tracked(boss, binding.name(), SlayerBossTracker.tierOf(binding.name(), binding.text()));
+                TRACKED.put(boss, card);
             }
-            // A lingering card is only kept while the entity is still loaded. Once the server removes
-            // it there is nothing to anchor to, so the countdown ends there rather than running to the
-            // limit and leaving text behind at a stale position.
-            if (!boss.isAlive() && boss.isRemoved()) {
-                it.remove();
-                continue;
-            }
-            if (++tracked.deathTicks > DEATH_LINGER_TICKS) {
-                it.remove();
-            }
-        }
-        BY_STAND.entrySet().removeIf(entry -> entry.getKey().isRemoved()
-                || TRACKED.get(entry.getValue().boss) != entry.getValue());
-
-        // Candidates come from a bounding-box query rather than entitiesForRendering(): the renderer
-        // culls anything it judges off-screen or too far, so a nametag that happens to be culled on a
-        // given frame would silently drop out of the tracker.
-        //
-        // Both carriers are scanned. Hypixel's floating text is not always an armour stand - this
-        // mod's fishing marker is a TextDisplay, and the hotspot tracker looks at both for the same
-        // reason. Which one a slayer boss uses is not something to assume.
-        List<Entity> candidates = new ArrayList<>();
-        if (mc.player != null) {
-            AABB area = mc.player.getBoundingBox().inflate(SCAN_RANGE);
-            candidates = level.getEntities(mc.player, area,
-                    e -> e instanceof ArmorStand || e instanceof Display.TextDisplay);
+            card.stand = binding.stand();
+            card.owner = binding.owner();
+            card.hits = parseHits(binding.text());
+            card.refreshPrintedHealth(binding.text());
+            card.clockStand = null;
+            refreshCountdown(level, card.stand, card);
+            index(card);
         }
 
-        List<Entity> nameStands = new ArrayList<>();
-        List<String> nameTexts = new ArrayList<>();
-        for (Entity entity : candidates) {
-            String stripped = nameTextOf(entity);
-            if (stripped == null) {
+        // Only the card lingers. A new body using the same label supersedes a dead card.
+        var cards = TRACKED.values().iterator();
+        while (cards.hasNext()) {
+            Tracked card = cards.next();
+            if (BY_STAND.get(card.stand) == card) continue;
+            if (card.boss.isRemoved() || BY_STAND.containsKey(card.stand)
+                    || !SlayerBossTracker.gone(card.boss)) {
+                cards.remove();
                 continue;
             }
-            if (!isSlayerText(stripped)) {
+            if (!card.dying()) card.die();
+            else if (++card.deathTicks > DEATH_LINGER_TICKS) {
+                cards.remove();
                 continue;
             }
-            String bossName = bossNameIn(stripped);
-            if (bossName == null) {
-                continue;
-            }
-            nameStands.add(entity);
-            nameTexts.add(stripped);
-        }
-
-        Map<Entity, String> owners = SlayerLabelBinding.resolveOwners(level, nameStands);
-        for (int i = 0; i < nameStands.size(); i++) {
-            Entity entity = nameStands.get(i);
-            String stripped = nameTexts.get(i);
-            String bossName = bossNameIn(stripped);
-            if (bossName == null) {
-                continue;
-            }
-
-            // A stand that already has a record is only refreshed, never re-matched. Re-matching was
-            // what let the card hop between the parts of a composite boss: the pool printed on the line
-            // changes as damage lands, and a fresh comparison could favour a different part each time.
-            Tracked byStand = BY_STAND.get(entity);
-            if (byStand != null) {
-                byStand.hits = parseHits(stripped);
-                byStand.refreshPrintedHealth(stripped);
-                refreshCountdown(level, entity, byStand);
-                if (byStand.owner == null) {
-                    byStand.owner = owners.get(entity);
-                }
-                // The bound entity can still be replaced if it disappears - but only by another match
-                // that succeeds, never by clearing the binding and starting over.
-                if (byStand.boss.isRemoved() || !byStand.boss.isAlive()) {
-                    Entity replacement = attach(entity, bossName);
-                    if (replacement != null && !TRACKED.containsKey(replacement)) {
-                        TRACKED.remove(byStand.boss);
-                        byStand.rebind(replacement);
-                        TRACKED.put(replacement, byStand);
-                    }
-                }
-                continue;
-            }
-
-            Entity boss = attach(entity, bossName);
-            if (boss == null) {
-                continue;
-            }
-
-            Tracked existing = TRACKED.get(boss);
-            if (existing != null) {
-                if (existing.owner == null) {
-                    existing.owner = owners.get(entity);
-                }
-                existing.hits = parseHits(stripped);
-                existing.refreshPrintedHealth(stripped);
-                refreshCountdown(level, entity, existing);
-                existing.stand = entity;
-                BY_STAND.put(entity, existing);
-                continue;
-            }
-            Tracked tracked = recognise(boss, entity, stripped, cfg, owners.get(entity));
-            if (tracked != null) {
-                TRACKED.put(boss, tracked);
-                BY_STAND.put(entity, tracked);
-                refreshCountdown(level, entity, tracked);
-            }
+            index(card);
         }
     }
 
-    /**
-     * Reads the countdown stand directly after the name stand ({@code nameStand.id + 1}).
-     *
-     * <p>Measured layouts place the countdown ArmorStand at that exact adjacent ID even when two
-     * bosses overlap, so no nearest-boss matching is needed.
-     */
+    private static void index(Tracked card) {
+        BY_STAND.put(card.stand, card);
+        if (card.clockStand != null) BY_STAND.put(card.clockStand, card);
+    }
+
+    // Only the countdown uses nameStand.id + 1. Player ownership never depends on this ID.
     private static void refreshCountdown(ClientLevel level, Entity nameStand, Tracked tracked) {
         Entity countdownStand = level.getEntity(nameStand.getId() + 1);
         if (countdownStand == null) {
             return;
         }
-        String text = nameTextOf(countdownStand);
+        String text = SlayerLabelBinding.textOf(countdownStand);
         if (text == null) {
             return;
         }
@@ -564,362 +342,12 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         if (!clock.present()) {
             return;
         }
+        tracked.clockStand = countdownStand;
         tracked.countdown = clock.seconds();
         tracked.countdownAt = System.currentTimeMillis();
         tracked.vulnerable = clock.vulnerable();
         tracked.protectedPct = clock.protectedPct();
         tracked.phaseGlyph = clock.glyph();
-    }
-
-    /**
-     * The colour-stripped floating text an entity carries, or null when it has none.
-     *
-     * <p>Armour stands keep theirs in the custom name; a {@code TextDisplay} keeps it in a private
-     * field, reached through the same accessor the hotspot tracker uses.
-     */
-    private static String nameTextOf(Entity entity) {
-        Component name;
-        if (entity instanceof ArmorStand stand) {
-            if (!stand.hasCustomName()) {
-                return null;
-            }
-            name = stand.getCustomName();
-        } else if (entity instanceof Display.TextDisplay display) {
-            name = ((dev.skypocket.mixin.TextDisplayAccessor) display).sky$getText();
-        } else {
-            return null;
-        }
-        if (name == null) {
-            return null;
-        }
-        return ChatText.formatted(name).replaceAll("\u00A7.", "");
-    }
-
-
-    /**
-     * Whether a stand's text looks like a slayer boss name.
-     *
-     * <p>Two conditions, both cheap: the line ends the way a health line does, and it names a boss.
-     * Requiring both keeps damage numbers and other floating text out.
-     */
-    static boolean isSlayerText(String stripped) {
-        boolean endsLikeHealth = stripped.endsWith("\u2764")
-                || stripped.endsWith("\u2764 \uE01A")
-                || stripped.endsWith(" Hits");
-        if (!endsLikeHealth) {
-            return false;
-        }
-        for (String name : BOSS_NAMES) {
-            if (stripped.contains(name)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The boss a line names, or null when it names none.
-     *
-     * <p>One lookup rather than three: the same text decided three separate things (whether a line is a
-     * boss at all, which entity type to accept, and what to print) and letting those drift apart is how
-     * a new boss ends up recognised in one place and not another.
-     *
-     * <p>Longest name wins, so a future name that contains an existing one cannot be mistaken for it.
-     */
-    private static String bossNameIn(String stripped) {
-        if (stripped == null) {
-            return null;
-        }
-        String best = null;
-        for (String candidate : BOSS_NAMES) {
-            if (stripped.contains(candidate) && (best == null || candidate.length() > best.length())) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * Whether a candidate is already the boss of a different name stand.
-     *
-     * <p>Two fights at the same spot - the same boss summoned twice, or two players' bosses overlapping
-     * - put two name stands over the same pair of entities. Without this, both stands ran the same
-     * nearest-match and both picked the same entity, so one boss had two cards and the other had none:
-     * the count of cards did not match the count of stands.
-     *
-     * <p>Only boss stands count as an occupation. A countdown line or an owner line binds to a stand
-     * that is not a name line, and excluding on those would let them block a name stand's only
-     * candidate.
-     */
-    private static boolean isBoundToAnother(Entity candidate, Entity stand) {
-        Tracked held = TRACKED.get(candidate);
-        if (held == null || held.stand == null || held.stand == stand) {
-            return false;
-        }
-        // A stand still bound to a different entity is the case to avoid; one whose binding has since
-        // gone is stale and should not block anything.
-        return !held.stand.isRemoved();
-    }
-
-    /**
-     * Finds the entity a name stand belongs to.
-     *
-     * <p>The entity is spawned at {@code stand.id - 1}; health is deliberately not used because a
-     * freshly spawned boss still has a placeholder value. If the adjacent ID is not usable, only a
-     * single valid candidate nearby is accepted; an ambiguous result waits for the next tick.
-     */
-    private static Entity attach(Entity stand, String bossName) {
-        return SlayerLabelBinding.resolveBody(stand,
-                candidate -> isBossCandidate(candidate)
-                        && matchesBossType(candidate, bossName)
-                        && !isBoundToAnother(candidate, stand));
-    }
-
-    /** The tracked boss closest to an entity, within the scan range. */
-    private static Tracked nearestTracked(Entity near) {
-        Tracked best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.boss.isRemoved()) {
-                continue;
-            }
-            double distance = tracked.boss.distanceToSqr(near);
-            if (distance < bestDistance && distance <= SCAN_RANGE * SCAN_RANGE) {
-                bestDistance = distance;
-                best = tracked;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * The entity type each slayer boss is built from.
-     *
-     * <p>Hypixel re-skins vanilla mobs rather than sending custom entities, so the type is a reliable
-     * way to tell a boss from whatever else happens to be nearby. Without this, a nearby mob of another
-     * kind could win the health comparison on a lucky number.
-     *
-     * <p>Matched by class rather than by {@code EntityType}: the tarantula's parts are a spider and a
-     * cave spider, both of which are {@code Spider} subclasses, and the check has to see through that.
-     */
-    /**
-     * The smallest {@code scale} a slayer entity carries.
-     *
-     * <p>Hypixel scales every slayer boss up through the vanilla {@code scale} attribute, and leaves
-     * ordinary mobs at 1.0. Measured across all five slayers and two tiers each:
-     *
-     * <pre>
-     * Sven, Horror                1.25
-     * Voidgloom, Tarantula, Inferno   1.50
-     * ordinary mobs               1.00
-     * </pre>
-     *
-     * <p>Two values, not five, and constant across tiers - so one threshold fits every fight. 1.1 sits
-     * between them with room on both sides, which matters because this test is what tells a boss from
-     * an identically-typed mob of the same coat: the tier-one-to-four Sven and the area's wolves are
-     * both {@code pale}, and neither has a name or health reading that separates them at spawn.
-     */
-    private static final double SLAYER_SCALE = 1.1;
-
-    /**
-     * Whether an entity is scaled up the way a slayer boss is.
-     *
-     * <p>The one test that works for every slayer. Coats separate Sven's summons from its boss and
-     * nothing else; this separates a boss from the ordinary mobs standing around it, for all five.
-     *
-     * <p>It cannot separate a boss from its own summons, which are scaled identically - a fact measured
-     * rather than assumed. Those are told apart by coat (T5) or by being babies (T1-T4).
-     */
-    private static boolean isSlayerScaled(Entity entity) {
-        if (!(entity instanceof LivingEntity living)) {
-            return false;
-        }
-        return living.getAttributeValue(
-                net.minecraft.world.entity.ai.attributes.Attributes.SCALE) >= SLAYER_SCALE;
-    }
-
-    private static boolean matchesBossType(Entity entity, String bossName) {
-        // Applies to every slayer, not just Sven: without it a plain mob of the boss's entity type is a
-        // candidate, and for Sven T1-T4 - where boss and the area's wolves share the `pale` coat and no
-        // health has synced yet - it would win on distance about half the time.
-        if (!isSlayerScaled(entity)) {
-            return false;
-        }
-        return switch (bossName) {
-            case "Revenant Horror", "Atoned Horror" ->
-                    entity instanceof net.minecraft.world.entity.monster.zombie.Zombie;
-            case "Tarantula Broodfather", "Conjoined Brood" ->
-                    entity instanceof net.minecraft.world.entity.monster.spider.Spider;
-            // T1-T4 have their own summons, and they are babies of the same coat as the boss. The
-            // tier has no ridden wolf to work out, it just needs the boss's card, so the size test above
-            // handles the ordinary mobs and being adult handles the summons.
-            case "Sven Packmaster" -> entity instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf
-                    && !wolf.isBaby();
-            case "Packmaster Soul" -> isT5Boss(entity);
-            case "Voidgloom Seraph" -> entity instanceof net.minecraft.world.entity.monster.EnderMan;
-            case "Inferno Demonlord" -> entity instanceof net.minecraft.world.entity.monster.Blaze;
-            default -> false;
-        };
-    }
-
-    /** Whether a boss name belongs to the Sven fight, where boss and summons share an entity type. */
-    private static boolean isSven(String bossName) {
-        return "Sven Packmaster".equals(bossName) || "Packmaster Soul".equals(bossName);
-    }
-
-    /**
-     * The coat Packmaster T5's boss wears.
-     *
-     * <p>Only T5 tests a coat at all. It is the one tier with summons: the boss and four wolves all
-     * share an entity type and stand within a block of each other, and every summon carries 8M, so
-     * without the coat the health comparison picks a wolf and the card shows its health instead of the
-     * boss's.
-     *
-     * <p>T1-T4 wear {@code pale} and have no summons, so they are matched on type alone. Applying this
-     * test there was what silently stopped every lower tier from being redrawn - and their coat could
-     * not be used even in principle, since the area's ordinary wolves wear it too.
-     */
-    private static final String SVEN_BOSS_VARIANT = "minecraft:snowy";
-
-    /** The four coats a Packmaster T5's summons wear. None of them is ever the boss. */
-    private static final java.util.Set<String> SVEN_SUMMON_VARIANTS = java.util.Set.of(
-            "minecraft:striped", "minecraft:rusty", "minecraft:spotted", "minecraft:black");
-
-    /**
-     * Whether an entity is Packmaster T5's boss rather than one of its summons.
-     *
-     * <p>The boss wears {@link #SVEN_BOSS_VARIANT} and the summons wear the other four. Checked by
-     * equality with the boss coat rather than by exclusion of the summons' - exclusion would let a
-     * {@code pale} area wolf stand in as the boss, which is the one mistake this is here to prevent.
-     */
-    private static boolean isT5Boss(Entity entity) {
-        if (!(entity instanceof net.minecraft.world.entity.animal.wolf.Wolf wolf)) {
-            return false;
-        }
-        return SVEN_BOSS_VARIANT.equals(wolfVariantOf(wolf));
-    }
-
-    /** A wolf's variant as a registry key, or null when it cannot be read. */
-    private static String wolfVariantOf(net.minecraft.world.entity.animal.wolf.Wolf wolf) {
-        try {
-            net.minecraft.core.Holder<net.minecraft.world.entity.animal.wolf.WolfVariant> holder =
-                    ((dev.skypocket.mixin.WolfVariantAccessor) wolf).sky$getVariant();
-            ClientLevel level = Minecraft.getInstance().level;
-            if (holder == null || level == null) {
-                return null;
-            }
-            net.minecraft.resources.Identifier key = level.registryAccess()
-                    .lookupOrThrow(net.minecraft.core.registries.Registries.WOLF_VARIANT)
-                    .getKey(holder.value());
-            return key == null ? null : key.toString();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /**
-     * Whether an entity could be the boss behind a nametag.
-     *
-     * <p>A mob, alive, and not a player: a player is alive, is usually not invisible, and is often the
-     * closest thing to a nametag that dropped near them - which put a boss card on top of the local
-     * player and read the player's own hearts as the boss's health.
-     *
-     * <p>Invisible entities are skipped unless they wear armour: an invisible mob wearing gear is how
-     * the server renders something it wants hidden, and composite bosses are built that way.
-     */
-    private static boolean isBossCandidate(Entity candidate) {
-        if (!(candidate instanceof LivingEntity)) {
-            return false;
-        }
-        if (candidate instanceof ArmorStand || candidate instanceof net.minecraft.world.entity.player.Player) {
-            return false;
-        }
-        // A cave spider is the tarantula's shell, never the boss: its health field carries a fixed
-        // placeholder (1024) rather than the fight's pool. Excluded here so it cannot be picked as a
-        // candidate at all, whichever way the search goes.
-        if (candidate instanceof net.minecraft.world.entity.monster.spider.CaveSpider) {
-            return false;
-        }
-        if (!candidate.isAlive()) {
-            return false;
-        }
-        return !candidate.isInvisible() || wearsArmour(candidate);
-    }
-
-    /** Whether an entity has anything in an equipment slot. */
-    private static boolean wearsArmour(Entity entity) {
-        if (!(entity instanceof LivingEntity living)) {
-            return false;
-        }
-        return !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty();
-    }
-
-    /** Builds a track record, or null when the line cannot be read as a boss. */
-    private static Tracked recognise(Entity boss, Entity stand, String stripped, ModConfig cfg,
-                                     String owner) {
-        // Final gate: a boss is a living mob. Nothing else may end up carrying a boss card, however
-        // it got here.
-        if (!(boss instanceof LivingEntity) || boss instanceof net.minecraft.world.entity.player.Player) {
-            return null;
-        }
-        String name = bossNameIn(stripped);
-        if (name == null) {
-            return null;
-        }
-        int tier = tierOf(name, stripped);
-
-        if (!cfg.slayerNametagBlock.slayerNametagOthersEnabled && owner != null && !isLocalPlayer(owner)) {
-            // Someone else's boss, and the player asked not to see those redrawn.
-            return null;
-        }
-        Tracked tracked = new Tracked(boss, name, tier);
-        tracked.stand = stand;
-        tracked.owner = owner;
-        tracked.hits = parseHits(stripped);
-        tracked.refreshPrintedHealth(stripped);
-        LOGGER.info("tracking slayer {} tier={} owner={} bossId={} standId={}",
-                name, tier, owner, boss.getId(), stand.getId());
-        return tracked;
-    }
-
-    /**
-     * The owner line near a stand, cached for long enough to keep the render hook cheap.
-     *
-     * <p>{@link #ownerOf} walks nearby entities, which is too much work to repeat for every entity on
-     * every frame - and the name-render hook runs for the whole level. The owner line only changes when
-     * a boss spawns, so it is cached per stand and refreshed rarely.
-     */
-    private static String ownerInSameArea(Entity stand) {
-        long now = System.currentTimeMillis();
-        CachedOwner cached = OWNER_CACHE.get(stand);
-        if (cached != null && now - cached.at < OWNER_TTL_MS) {
-            return cached.owner;
-        }
-        String owner = ownerOf(stand);
-        OWNER_CACHE.put(stand, new CachedOwner(owner, now));
-        return owner;
-    }
-
-    /** One cached owner lookup. */
-    private record CachedOwner(String owner, long at) {
-    }
-    private static String ownerOf(Entity stand) {
-        return SlayerLabelBinding.ownerNear(Minecraft.getInstance().level, stand);
-    }
-
-    /** Whether {@code owner} is the local player, compared case-insensitively. */
-    private static boolean isLocalPlayer(String owner) {
-        var player = Minecraft.getInstance().player;
-        if (player == null) {
-            return false;
-        }
-        // getName().getString() rather than the game profile: the profile's name is the one the
-        // server authenticated us with, which can differ from what the tab list and nametags show
-        // for a player who joined with a different casing.
-        return SlayerLabelBinding.isOwnedBy(owner, player.getName().getString());
     }
 
     /**
@@ -1042,31 +470,6 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         }
     }
 
-    /** The slayer tier from a nametag line, or 0 when it could not be read. */
-    /**
-     * The tier of a fight, from the line's roman numeral or from the name when there is none.
-     *
-     * <p>Every tier-five rework so far has replaced the boss's name with one that carries no numeral -
-     * {@code Packmaster Soul}, {@code Atoned Horror}, {@code Conjoined Brood} - so those lines parse as
-     * tier zero. The card then had no tier to print, and anything keyed on the tier saw "unknown" for
-     * exactly the fights that matter most.
-     *
-     * <p>Keyed on the name rather than a default, so a lower tier that happens to be missing its
-     * numeral is not silently promoted to five.
-     */
-    static int tierOf(String bossName, String stripped) {
-        int parsed = parseTier(stripped);
-        if (parsed > 0) {
-            return parsed;
-        }
-        return TIER_FIVE_NAMES.contains(bossName) ? 5 : 0;
-    }
-
-    static int parseTier(String stripped) {
-        Matcher m = TIER.matcher(stripped);
-        return m.find() ? romanToInt(m.group("tier")) : 0;
-    }
-
     /**
      * The shield hit count from a nametag line, or -1 when the line is not showing one.
      */
@@ -1082,120 +485,22 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
         }
     }
 
-    /** Roman numeral to int, for the tier suffix. Returns 0 for anything unexpected. */
-    static int romanToInt(String roman) {
-        return switch (roman.toUpperCase(Locale.ROOT)) {
-            case "I" -> 1;
-            case "II" -> 2;
-            case "III" -> 3;
-            case "IV" -> 4;
-            case "V" -> 5;
-            default -> 0;
-        };
+    static boolean shouldRedraw(boolean includeOthers, String owner, String localName) {
+        return includeOthers || SlayerLabelBinding.isOwnedBy(owner, localName);
     }
 
-    /**
-     * Whether a display's text is one this mod redraws.
-     *
-     * <p>Same decision as {@link #shouldHide}, made from the render state instead of the entity:
-     * {@code DisplayRenderer.submit} only receives the state, and the state carries its own copy of the
-     * text. There is no owner check here - an owner line only ever appears on an armour stand, so a
-     * display is always the boss's own label.
-     */
-    public static boolean shouldHideDisplay(Object state) {
-        if (!(state instanceof net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState display)) {
-            return false;
-        }
-        if (display.textRenderState == null) {
-            return false;
-        }
-        Component text = display.textRenderState.text();
-        if (text == null) {
-            return false;
-        }
-        String stripped = ChatText.formatted(text).replaceAll("\u00A7.", "");
-        return isSlayerText(stripped);
+    private static boolean visible(Tracked card) {
+        var player = Minecraft.getInstance().player;
+        return shouldRedraw(ConfigManager.get().slayerNametagBlock.slayerNametagOthersEnabled,
+                card.owner, player == null ? null : player.getName().getString());
     }
 
-    /**
-     * Whether a stand's text is one this mod replaces, ignoring the enable switches.
-     *
-     * <p>Separate from {@link #shouldHide} so the same text test can be used by the tracker and by the
-     * diagnostic log without dragging the config into it.
-     */
-    static boolean isSlayerStandText(ArmorStand stand) {
-        if (!stand.hasCustomName()) {
-            return false;
-        }
-        String stripped = ChatText.formatted(stand.getCustomName()).replaceAll("\u00A7.", "");
-        return isSlayerText(stripped);
-    }
-
-    /**
-     * Whether an entity's floating text is one this mod replaces, and so should not be drawn.
-     *
-     * <h2>Decided by content, not by identity</h2>
-     *
-     * <p>An earlier version compared the armour stand against the one recorded for each tracked boss.
-     * That put the whole feature at the mercy of the association step: if the geometric match picked a
-     * different stand on a later frame, or a stand was re-created when the server refreshed the name,
-     * the identity check failed and the original text stayed on screen next to the redrawn card.
-     *
-     * <p>Text is what actually decides whether this is the nametag we replace - the same test the
-     * tracker uses to recognise a boss in the first place - so it is what the hiding decision uses
-     * too. It cannot go stale, and it covers a stand that has not been associated yet.
-     */
+    /** Hide only the exact health and clock labels of a card allowed by the current settings. */
     public static boolean shouldHide(Entity entity) {
-        if (!(entity instanceof ArmorStand stand)) {
-            return false;
-        }
-        String stripped = nameTextOf(stand);
-        if (stripped == null) {
-            return false;
-        }
-        ModConfig cfg = ConfigManager.get();
-        if (!cfg.slayerNametagBlock.slayerNametagEnabled
-                || !cfg.slayerNametagBlock.slayerNametagHideOriginal) {
-            return false;
-        }
-        // A countdown line belongs to whichever boss it sits above. It has to be hidden too, or the
-        // vanilla clock keeps drawing behind the redrawn card - the server's number and ours side by
-        // side, disagreeing by a fraction of a second.
-        if (!Float.isNaN(parseCountdown(stripped))) {
-            return nearestTracked(stand) != null;
-        }
-        if (!isSlayerText(stripped)) {
-            return false;
-        }
-        // Only hide what is actually being redrawn. A boss whose health could not be matched draws no
-        // card, so its vanilla text must stay - hiding it would remove the only health readout on
-        // screen.
-        if (nearestTracked(stand) == null && !isTrackedStand(stand)) {
-            return false;
-        }
-        // ...and the same when "other players' bosses" is off.
-        if (cfg.slayerNametagBlock.slayerNametagOthersEnabled) {
-            return true;
-        }
-        Tracked tracked = BY_STAND.get(stand);
-        String owner = tracked != null && tracked.owner != null
-                ? tracked.owner : ownerInSameArea(stand);
-        return owner == null || isLocalPlayer(owner);
-    }
-
-    /**
-     * Whether a stand already belongs to a tracked boss record.
-     *
-     * <p>Checked as well as a fresh proximity lookup: a boss that is dying has no live entity to be
-     * near, but its stand still has to stay hidden while the kill-time card is on screen.
-     */
-    private static boolean isTrackedStand(Entity stand) {
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.stand == stand) {
-                return true;
-            }
-        }
-        return false;
+        Tracked card = BY_STAND.get(entity);
+        if (card == null || card.boss.isRemoved()) return false;
+        var cfg = ConfigManager.get().slayerNametagBlock;
+        return cfg.slayerNametagEnabled && cfg.slayerNametagHideOriginal && visible(card);
     }
 
     /** Marks a boss as dead so its kill time can be shown for a moment. */
@@ -1208,7 +513,8 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
 
     /** The tracked bosses, for the renderer. Empty when the feature is off. */
     public static List<Entry> entries() {
-        if (TRACKED.isEmpty()) {
+        var cfg = ConfigManager.get().slayerNametagBlock;
+        if (!cfg.slayerNametagEnabled || TRACKED.isEmpty()) {
             return List.of();
         }
         List<Entry> out = new ArrayList<>(TRACKED.size());
@@ -1224,7 +530,7 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
             if (tracked.dying() && tracked.deathTicks > DEATH_LINGER_TICKS) {
                 continue;
             }
-            out.add(new Entry(tracked));
+            if (visible(tracked)) out.add(new Entry(tracked));
         }
         return out;
     }
@@ -1264,6 +570,5 @@ public final class SlayerNametagTracker implements ClientSession.SessionScoped {
     public static void reset() {
         TRACKED.clear();
         BY_STAND.clear();
-        OWNER_CACHE.clear();
     }
 }

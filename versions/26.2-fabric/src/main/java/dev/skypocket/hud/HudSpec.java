@@ -66,7 +66,7 @@ public final class HudSpec {
     private final int defaultX;
     private final int defaultY;
     private final Visibility visibility;
-    private final String moduleId;
+    private final Supplier<String> moduleId;
     private final String targetName;
     private final boolean synced;
     private final Bounds bounds;
@@ -177,7 +177,7 @@ public final class HudSpec {
      * {@code stats_display}) override it.
      */
     public String moduleId() {
-        return moduleId;
+        return moduleId.get();
     }
 
     /**
@@ -303,7 +303,7 @@ public final class HudSpec {
         private int defaultX;
         private int defaultY;
         private Visibility visibility;
-        private String moduleId;
+        private Supplier<String> moduleId;
         private String targetName;
         private boolean synced = true;
         private Bounds bounds;
@@ -364,14 +364,14 @@ public final class HudSpec {
             return this;
         }
 
-        /**
-         * The owning feature's id, when it differs from the element's own name.
-         *
-         * <p>Defaults to {@link #label} being unused for this: a spec with no explicit module id
-         * reports the feature id the caller passes to {@code build(moduleId)}. Kept as a builder
-         * option so the shared-feature case stays declarative.
-         */
+        /** The feature whose settings the editor opens for this element. */
         public Builder moduleId(String value) {
+            Objects.requireNonNull(value);
+            return moduleId(() -> value);
+        }
+
+        /** A shared element can open the settings of its currently active helper. */
+        public Builder moduleId(Supplier<String> value) {
             this.moduleId = value;
             return this;
         }

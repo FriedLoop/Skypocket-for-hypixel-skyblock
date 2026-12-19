@@ -18,7 +18,7 @@ public final class ConfigManager {
             FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 19;
+    public static final int CURRENT_VERSION = 25;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -110,7 +110,25 @@ public final class ConfigManager {
             },
             // v18 -> v19: the boss radar gained an auto-centre switch; existing configs opt in.
             cfg -> {
-                cfg.endermanSlayerHelperBlock.endermanHelperRadarAutoCenter = true;
+                cfg.slayerRadarBlock.autoCenter = true;
+            },
+            // v19 -> v20: ConfigJson moves radar fields before Gson drops the old keys.
+            cfg -> {
+            },
+            // v20 -> v21: Yang Glyph tracking and alert are both opt-in.
+            cfg -> {
+            },
+            // v21 -> v22: Nukekubi radar tracking defaults to off.
+            cfg -> {
+            },
+            // v22 -> v23: Wolf Slayer radar is opt-in and reuses the existing HUD layout.
+            cfg -> {
+            },
+            // v23 -> v24: Blaze Slayer is opt-in, with the existing shared radar appearance.
+            cfg -> {
+            },
+            // v24 -> v25: independent Quazii prediction and beam suppression, both opt-in.
+            cfg -> {
             });
 
     /**
@@ -179,7 +197,7 @@ public final class ConfigManager {
         boolean fresh = false;
         if (Files.exists(CONFIG_PATH)) {
             try (var reader = Files.newBufferedReader(CONFIG_PATH)) {
-                config = GSON.fromJson(reader, ModConfig.class);
+                config = ConfigJson.read(GSON, reader);
             } catch (IOException | RuntimeException e) {
                 // A parse failure used to be almost invisible: defaults replaced the settings in memory,
                 // and the first later save wrote them over the file - everything reset, with one WARN to

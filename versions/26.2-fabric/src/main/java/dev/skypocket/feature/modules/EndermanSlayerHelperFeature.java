@@ -1,21 +1,22 @@
 package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
+import dev.skypocket.config.feature.EndermanSlayerHelperConfig;
+import dev.skypocket.hud.YangGlyphAlertHudElement;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.feature.FeatureRuntime;
-import dev.skypocket.hud.EndermanSlayerRadarHudElement;
 import dev.skypocket.hud.HudSpec;
-import dev.skypocket.render.world.VoidgloomLaserPredictionRenderer;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.BooleanSetting;
 import dev.skypocket.gui.setting.ColorSetting;
 import dev.skypocket.gui.setting.GroupSetting;
 import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.gui.setting.SliderSetting;
 import dev.skypocket.skyblock.slayer.EndermanSlayerHelper;
 import dev.skypocket.skyblock.slayer.VoidgloomLaserPredictor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -48,11 +49,6 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
     }
 
     @Override
-    public boolean wip() {
-        return true;
-    }
-
-    @Override
     public boolean isEnabled() {
         return ConfigManager.get().endermanSlayerHelperBlock.endermanHelperEnabled;
     }
@@ -65,6 +61,15 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
     @Override
     public List<Setting> settings() {
         var cfg = ConfigManager.get();
+        List<Setting> radar = new ArrayList<>();
+        radar.add(new BooleanSetting("追踪 Yang Glyph",
+                () -> cfg.endermanSlayerHelperBlock.radarTrackYangGlyph,
+                v -> cfg.endermanSlayerHelperBlock.radarTrackYangGlyph = v));
+        radar.add(new BooleanSetting("追踪 Nukekubi 头颅",
+                () -> cfg.endermanSlayerHelperBlock.radarTrackNukekubi,
+                v -> cfg.endermanSlayerHelperBlock.radarTrackNukekubi = v)
+                .hint("仅追踪可唯一匹配到自己 Voidgloom 的头颅"));
+        radar.addAll(SlayerRadarSettings.appearance(cfg.slayerRadarBlock));
         return List.of(
                 new Header("Voidgloom 激光", "隐藏其他玩家的 Boss 激光"),
                 new BooleanSetting("隐藏其他玩家的激光",
@@ -87,95 +92,43 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
                                         () -> cfg.endermanSlayerHelperBlock.endermanHelperZeroPingColor,
                                         v -> cfg.endermanSlayerHelperBlock.endermanHelperZeroPingColor = v)))
                         .subtitle("按当前延迟预测 Voidgloom 激光的真实旋转位置"),
+                new BooleanSetting("Yang Glyph 投掷提示",
+                        () -> cfg.endermanSlayerHelperBlock.yangGlyphAlert,
+                        v -> cfg.endermanSlayerHelperBlock.yangGlyphAlert = v)
+                        .hint("自己的 Voidgloom 扔出信标时显示 HUD 提示，无需开启雷达"),
                 new GroupSetting("Boss 雷达",
                         () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled,
                         v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled = v,
-                        List.of(
-                                new BooleanSetting("自动居中",
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarAutoCenter,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarAutoCenter = v)
-                                        .hint("将雷达固定在屏幕中央；关闭后可手动摆放位置"),
-                                new SliderSetting("轨道半径", 16, 160,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarRadius,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarRadius = v,
-                                        "%.0f", 1),
-                                new SliderSetting("圆弧线宽", 1, 12,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarArcWidth,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarArcWidth = v,
-                                        "%.0f", 1),
-                                new SliderSetting("三角形与圆弧间距", 0, 40,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarTriangleGap,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarTriangleGap = v,
-                                        "%.0f", 1),
-                                new SliderSetting("三角形大小", 4, 48,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarTriangleSize,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarTriangleSize = v,
-                                        "%.0f", 1),
-                                new SliderSetting("头像大小", 4, 64,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarHeadSize,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarHeadSize =
-                                                (int) Math.round(v),
-                                        "%.0f", 1),
-                                new SliderSetting("头像与三角形间距", 0, 40,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarHeadGap,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarHeadGap = v,
-                                        "%.0f", 1),
-                                new SliderSetting("绿色距离上限", 0.5, 64,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarNearDistance,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarNearDistance = v,
-                                        "%.1f", 0.5),
-                                new SliderSetting("黄色距离", 1, 64,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarMidDistance,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarMidDistance = v,
-                                        "%.1f", 0.5),
-                                new SliderSetting("红色距离下限", 1, 64,
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarFarDistance,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarFarDistance = v,
-                                        "%.1f", 0.5),
-                                new ColorSetting("近距颜色",
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarNearColor,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarNearColor = v),
-                                new ColorSetting("中距颜色",
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarMidColor,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarMidColor = v),
-                                new ColorSetting("远距颜色",
-                                        () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarFarColor,
-                                        v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarFarColor = v)))
-                        .subtitle("跟随玩家朝向，显示归属本地玩家的 Voidgloom 方位；红黄绿表示距离"));
+                        radar)
+                        .subtitle("显示自己的 Voidgloom 方位，外观与位置由所有猎手雷达共享"));
     }
 
     @Override
     public List<HudSpec> hud() {
         return List.of(HudSpec.builder()
-                .label("Boss 雷达")
+                .label("Yang Glyph 投掷提示")
                 .moduleId(id())
-                .target("ENDERMAN_SLAYER_RADAR")
-                .lines(List::of)
-                .x(c -> cfg(c).endermanHelperRadarX, (c, v) -> cfg(c).endermanHelperRadarX = v)
-                .y(c -> cfg(c).endermanHelperRadarY, (c, v) -> cfg(c).endermanHelperRadarY = v)
-                .scale(c -> cfg(c).endermanHelperRadarScale,
-                        (c, v) -> cfg(c).endermanHelperRadarScale = (float) v)
-                .defaults(10, 10)
-                .visibleWhen(c -> cfg(c).endermanHelperEnabled && cfg(c).endermanHelperRadarEnabled)
-                .bounds((c, ox, oy, lines, scale, out) ->
-                        EndermanSlayerRadarHudElement.measure(ConfigManager.get(), ox, oy, scale, out))
-                .preview((graphics, c) ->
-                        EndermanSlayerRadarHudElement.preview(graphics, ConfigManager.get()))
+                .target("YANG_GLYPH_ALERT")
+                .lines(YangGlyphAlertHudElement::previewLines)
+                .x(c -> helper(c).yangGlyphAlertX, (c, v) -> helper(c).yangGlyphAlertX = v)
+                .y(c -> helper(c).yangGlyphAlertY, (c, v) -> helper(c).yangGlyphAlertY = v)
+                .scale(c -> helper(c).yangGlyphAlertScale,
+                        (c, v) -> helper(c).yangGlyphAlertScale = (float) v)
+                .defaults(120, 90)
+                .visibleWhen(c -> helper(c).endermanHelperEnabled && helper(c).yangGlyphAlert)
                 .build());
     }
 
-    /** The config object the spec accessors receive. */
-    private static dev.skypocket.config.feature.EndermanSlayerHelperConfig cfg(Object ignored) {
-        return ConfigManager.get().endermanSlayerHelperBlock;
+    private static EndermanSlayerHelperConfig helper(Object config) {
+        return ((ModConfig) config).endermanSlayerHelperBlock;
     }
 
     @Override
     public void register(FeatureRuntime runtime) {
         runtime.onInit(EndermanSlayerHelper::init);
+        runtime.onInit(YangGlyphAlertHudElement::register);
         runtime.onTick(EndermanSlayerHelper::scan);
         runtime.onInit(VoidgloomLaserPredictor::init);
         runtime.onTick(VoidgloomLaserPredictor::tick);
-        runtime.onInit(VoidgloomLaserPredictionRenderer::init);
-        runtime.onInit(EndermanSlayerRadarHudElement::register);
     }
 }

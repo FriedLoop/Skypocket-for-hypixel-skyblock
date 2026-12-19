@@ -1,6 +1,8 @@
 package dev.skypocket.feature;
 
+import dev.skypocket.hud.SlayerRadarHudElement;
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.skyblock.slayer.SlayerBossTracker;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
@@ -22,6 +24,13 @@ public final class FeatureRuntime {
     /** Runs every feature's registration hook once, in catalog order. */
     public static void start(List<FeatureModule> features) {
         FeatureRuntime runtime = new FeatureRuntime();
+        // Publish a single binding snapshot before the nametag and both helpers consume it.
+        runtime.onInit(SlayerBossTracker::init);
+        runtime.onTick(SlayerBossTracker::scan);
+        runtime.onInit(dev.skypocket.render.world.VoidgloomLaserPredictionRenderer::init);
+        // One editor target and renderer serve both helpers, regardless of which one is enabled.
+        runtime.onInit(SlayerRadarHudElement::register);
+        runtime.onTick(SlayerRadarHudElement::prepareTextures);
         for (FeatureModule feature : features) {
             if (feature != null) {
                 feature.register(runtime);

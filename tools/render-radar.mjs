@@ -3,7 +3,6 @@
  *
  * Outputs (under versions/26.2-fabric/src/main/resources/assets/skypocket/textures/gui/sprites/radar):
  *   radar_triangle.png     Lucide `triangle` (ISC), recoloured to white so it can be tinted per draw.
- *   radar_arc_segment.png  A white capsule used as one short segment of the radar arc; tinted per draw.
  *   entity_icons_16.png    Copy of the pinned Entity-Icons 16x16 sheet (CC0), sampled by UV.
  *
  * Sources live under tools/lucide-svg/triangle.svg and tools/entity-icons/16x16_sheet.png.
@@ -30,11 +29,6 @@ function renderSvg(svg, width, height) {
 const triangleSvg = readFileSync(join(here, 'lucide-svg', 'triangle.svg'), 'utf8')
   .replace('stroke="currentColor"', 'stroke="#FFFFFF"');
 writeFileSync(join(outDir, 'radar_triangle.png'), renderSvg(triangleSvg, 96, 96));
-
-const arcSegmentSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 16">
-  <rect x="0" y="0" width="128" height="16" fill="#FFFFFF"/>
-</svg>`;
-writeFileSync(join(outDir, 'radar_arc_segment.png'), renderSvg(arcSegmentSvg, 128, 16));
 
 copyFileSync(join(here, 'entity-icons', '16x16_sheet.png'),
   join(outDir, 'entity_icons_16.png'));

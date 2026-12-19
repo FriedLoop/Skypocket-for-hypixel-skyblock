@@ -8,6 +8,7 @@ import dev.skypocket.feature.FeatureRuntime;
 
 import dev.skypocket.gui.setting.BooleanSetting;
 import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.GroupSetting;
 import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.SliderSetting;
 
@@ -19,9 +20,9 @@ import dev.skypocket.gui.setting.Setting;
 import java.util.List;
 
 /**
- * Helps with the Packmaster T5 fight.
+ * Tracks the local wolf boss on the shared radar at T1–T5.
  *
- * <p>Two independent parts: hiding the summons the boss is not currently riding, and marking the boss
+ * <p>T5 also has two independent assists: hiding the summons the boss is not currently riding, and marking the boss
  * itself so it can be told apart from them once it steps out.
  *
  * <p>The boss hides by taking a summon over, so its hitbox sits on top of one wolf while the other
@@ -93,7 +94,12 @@ public final class WolfSlayerHelperFeature implements FeatureModule {
                         .hint("上下浮动的高度，0 关闭"),
                 new ColorSetting("标记颜色",
                         () -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerColor,
-                        v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerColor = v));
+                        v -> cfg.wolfSlayerHelperBlock.wolfHelperMarkerColor = v),
+                new GroupSetting("Boss 雷达",
+                        () -> cfg.wolfSlayerHelperBlock.wolfHelperRadarEnabled,
+                        v -> cfg.wolfSlayerHelperBlock.wolfHelperRadarEnabled = v,
+                        SlayerRadarSettings.appearance(cfg.slayerRadarBlock))
+                        .subtitle("仅追踪自己的 T1–T5 狼猎手 Boss 本体，外观与位置由所有猎手雷达共享"));
     }
 
     @Override

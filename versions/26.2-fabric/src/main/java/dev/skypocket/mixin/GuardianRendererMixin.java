@@ -41,6 +41,7 @@ public abstract class GuardianRendererMixin {
         Entity entity = duck.sky$sourceEntity();
         if (entity instanceof Guardian guardian
                 && (EndermanSlayerHelper.shouldHideLaser(guardian)
+                || dev.skypocket.skyblock.slayer.QuaziiLaser.hide(guardian)
                 || VoidgloomLaserPredictor.shouldHideVanillaParticles(guardian))) {
             ci.cancel();
         }

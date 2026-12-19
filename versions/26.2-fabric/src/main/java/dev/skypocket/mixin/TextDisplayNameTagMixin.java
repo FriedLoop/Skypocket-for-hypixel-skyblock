@@ -1,8 +1,7 @@
 package dev.skypocket.mixin;
 
-import dev.skypocket.config.ConfigManager;
+import dev.skypocket.render.world.EntityStateDuck;
 import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
@@ -37,25 +36,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DisplayRenderer.class)
 public abstract class TextDisplayNameTagMixin {
 
-    /**
-     * Skips drawing a display whose text this mod redraws.
-     *
-     * <p>The render state does not carry the entity, so the decision is made from the state's own copy
-     * of the text - see {@link SlayerNametagTracker#shouldHideDisplay}.
-     */
+    /** Use the source entity captured by EntityRenderDispatcherMixin, including for identical labels. */
     @Inject(method = "submit", at = @At("HEAD"), cancellable = true, require = 0)
     private void sky$hideSlayerDisplay(DisplayEntityRenderState state, PoseStack poseStack,
                                        SubmitNodeCollector collector, CameraRenderState camera,
                                        CallbackInfo ci) {
-        if (Minecraft.getInstance().level == null) {
-            return;
-        }
-        var cfg = ConfigManager.get();
-        if (!cfg.slayerNametagBlock.slayerNametagEnabled
-                || !cfg.slayerNametagBlock.slayerNametagHideOriginal) {
-            return;
-        }
-        if (SlayerNametagTracker.shouldHideDisplay(state)) {
+        if (state instanceof EntityStateDuck duck && SlayerNametagTracker.shouldHide(duck.sky$sourceEntity())) {
             ci.cancel();
         }
     }

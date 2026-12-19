@@ -34,6 +34,7 @@ public abstract class GuardianParticleMixin {
                                                   Operation<Void> original) {
         Guardian guardian = (Guardian) (Object) this;
         if (EndermanSlayerHelper.shouldHideLaser(guardian)
+                || dev.skypocket.skyblock.slayer.QuaziiLaser.hide(guardian)
                 || VoidgloomLaserPredictor.shouldHideVanillaParticles(guardian)) {
             return;
         }

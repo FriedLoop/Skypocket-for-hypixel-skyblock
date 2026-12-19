@@ -15,6 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SessionCoverageTest {
     private static final List<String> REQUIRED = List.of(
+            "skyblock/BlazeDaggers.java",
+            "skyblock/slayer/BlazeSlayerHelper.java",
+            "diagnostics/BlazeCapture.java",
             "skyblock/TabListText.java",
             "skyblock/mining/CommissionTracker.java",
             "skyblock/mining/MiningAbilityEvents.java",

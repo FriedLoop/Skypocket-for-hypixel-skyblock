@@ -27,7 +27,7 @@ class SlayerNametagTest {
     @Test
     void aBossNameLineIsRecognised() {
         // The real shape: name, level, tier, then the health glyph.
-        assertTrue(SlayerNametagTracker.isSlayerText(
+        assertTrue(SlayerBossTracker.isSlayerText(
                 stripped(S + "cTarantula Broodfather " + S + "7Lv" + S + "4III" + "\n" + "1,234\u2764")));
     }
 
@@ -36,7 +36,7 @@ class SlayerNametagTest {
         String[] names = {"Revenant Horror", "Tarantula Broodfather", "Sven Packmaster",
                 "Packmaster Soul", "Voidgloom Seraph", "Inferno Demonlord"};
         for (String name : names) {
-            assertTrue(SlayerNametagTracker.isSlayerText(name + " 500\u2764"), name);
+            assertTrue(SlayerBossTracker.isSlayerText(name + " 500\u2764"), name);
         }
     }
 
@@ -46,13 +46,13 @@ class SlayerNametagTest {
      */
     @Test
     void theHitsEndingIsAlsoABossLine() {
-        assertTrue(SlayerNametagTracker.isSlayerText("Voidgloom Seraph 12 Hits"));
+        assertTrue(SlayerBossTracker.isSlayerText("Voidgloom Seraph 12 Hits"));
     }
 
     /** The attunement glyph appears on inferno lines; it must not stop them being recognised. */
     @Test
     void theAttunementGlyphDoesNotHideABossLine() {
-        assertTrue(SlayerNametagTracker.isSlayerText("Inferno Demonlord 800\u2764 \uE01A"));
+        assertTrue(SlayerBossTracker.isSlayerText("Inferno Demonlord 800\u2764 \uE01A"));
     }
 
     /**
@@ -61,9 +61,9 @@ class SlayerNametagTest {
      */
     @Test
     void packmasterT5IsItsOwnName() {
-        assertTrue(SlayerNametagTracker.isSlayerText(
+        assertTrue(SlayerBossTracker.isSlayerText(
                 stripped("[Lv512] Packmaster Soul 19.8M/60M\u2764")));
-        assertTrue(SlayerNametagTracker.isSlayerText(
+        assertTrue(SlayerBossTracker.isSlayerText(
                 stripped("[Lv512] Sven Packmaster 19.8M/60M\u2764")));
     }
 
@@ -73,7 +73,7 @@ class SlayerNametagTest {
      */
     @Test
     void theSecondPhaseNameIsAlsoABossLine() {
-        assertTrue(SlayerNametagTracker.isSlayerText(
+        assertTrue(SlayerBossTracker.isSlayerText(
                 stripped("[Lv396] " + S + "c Conjoined Brood 16.4M/20M\u2764")));
     }
 
@@ -88,7 +88,7 @@ class SlayerNametagTest {
      */
     @Test
     void theRenamedTierFivesAreBossLines() {
-        assertTrue(SlayerNametagTracker.isSlayerText(
+        assertTrue(SlayerBossTracker.isSlayerText(
                 stripped("[Lv377] " + S + "c Atoned Horror 10M/10M\u2764")));
     }
 
@@ -100,55 +100,55 @@ class SlayerNametagTest {
      */
     @Test
     void tierFiveIsReadFromItsRenamedName() {
-        assertEquals(5, SlayerNametagTracker.tierOf("Packmaster Soul", "Packmaster Soul 60M/60M"));
-        assertEquals(5, SlayerNametagTracker.tierOf("Atoned Horror", "Atoned Horror 10M/10M"));
-        assertEquals(5, SlayerNametagTracker.tierOf("Conjoined Brood", "Conjoined Brood 16.4M/20M"));
+        assertEquals(5, SlayerBossTracker.tierOf("Packmaster Soul", "Packmaster Soul 60M/60M"));
+        assertEquals(5, SlayerBossTracker.tierOf("Atoned Horror", "Atoned Horror 10M/10M"));
+        assertEquals(5, SlayerBossTracker.tierOf("Conjoined Brood", "Conjoined Brood 16.4M/20M"));
     }
 
     /** A numeral still wins where one is present, including on a tier-five name. */
     @Test
     void anExplicitNumeralIsPreferred() {
-        assertEquals(3, SlayerNametagTracker.tierOf("Revenant Horror", "Revenant Horror III"));
-        assertEquals(4, SlayerNametagTracker.tierOf("Sven Packmaster", "Sven Packmaster IV"));
+        assertEquals(3, SlayerBossTracker.tierOf("Revenant Horror", "Revenant Horror III"));
+        assertEquals(4, SlayerBossTracker.tierOf("Sven Packmaster", "Sven Packmaster IV"));
     }
 
     /** A name with neither a numeral nor a tier-five identity is unknown, not five. */
     @Test
     void anUnnumberedLowerTierIsNotPromoted() {
-        assertEquals(0, SlayerNametagTracker.tierOf("Revenant Horror", "Revenant Horror 400k/400k"));
+        assertEquals(0, SlayerBossTracker.tierOf("Revenant Horror", "Revenant Horror 400k/400k"));
     }
 
     @Test
     void minibossesAreNotBossLines() {
-        assertFalse(SlayerNametagTracker.isSlayerText("Revenant Sycophant 100\u2764"));
+        assertFalse(SlayerBossTracker.isSlayerText("Revenant Sycophant 100\u2764"));
     }
 
     @Test
     void damageNumbersAreNotBossLines() {
-        assertFalse(SlayerNametagTracker.isSlayerText("1,234\u2764"));
-        assertFalse(SlayerNametagTracker.isSlayerText("12,345,678"));
+        assertFalse(SlayerBossTracker.isSlayerText("1,234\u2764"));
+        assertFalse(SlayerBossTracker.isSlayerText("12,345,678"));
     }
 
     @Test
     void anOwnerLineAloneIsNotABossLine() {
-        assertFalse(SlayerNametagTracker.isSlayerText("Notch's SLAYER BOSS"));
+        assertFalse(SlayerBossTracker.isSlayerText("Notch's SLAYER BOSS"));
     }
 
     // ---- Tier ----
 
     @Test
     void romanTiersAreParsed() {
-        assertEquals(1, SlayerNametagTracker.romanToInt("I"));
-        assertEquals(2, SlayerNametagTracker.romanToInt("II"));
-        assertEquals(3, SlayerNametagTracker.romanToInt("III"));
-        assertEquals(4, SlayerNametagTracker.romanToInt("IV"));
-        assertEquals(5, SlayerNametagTracker.romanToInt("V"));
+        assertEquals(1, SlayerBossTracker.romanToInt("I"));
+        assertEquals(2, SlayerBossTracker.romanToInt("II"));
+        assertEquals(3, SlayerBossTracker.romanToInt("III"));
+        assertEquals(4, SlayerBossTracker.romanToInt("IV"));
+        assertEquals(5, SlayerBossTracker.romanToInt("V"));
     }
 
     @Test
     void anUnknownTierReadsAsZeroRatherThanThrowing() {
-        assertEquals(0, SlayerNametagTracker.romanToInt("IX"));
-        assertEquals(0, SlayerNametagTracker.romanToInt(""));
+        assertEquals(0, SlayerBossTracker.romanToInt("IX"));
+        assertEquals(0, SlayerBossTracker.romanToInt(""));
     }
 
     // ---- The shield counter ----
@@ -174,13 +174,13 @@ class SlayerNametagTest {
     /** The tier sits after the boss name; the level prefix must not be mistaken for it. */
     @Test
     void theLevelPrefixIsNotTheTier() {
-        assertEquals(4, SlayerNametagTracker.parseTier("Voidgloom Seraph IV 100 Hits"));
-        assertEquals(5, SlayerNametagTracker.parseTier("[Lv655] Voidgloom Seraph V 3 Hits"));
+        assertEquals(4, SlayerBossTracker.parseTier("Voidgloom Seraph IV 100 Hits"));
+        assertEquals(5, SlayerBossTracker.parseTier("[Lv655] Voidgloom Seraph V 3 Hits"));
     }
 
     @Test
     void aMissingTierReadsAsZero() {
-        assertEquals(0, SlayerNametagTracker.parseTier("[Lv655] Voidgloom Seraph"));
+        assertEquals(0, SlayerBossTracker.parseTier("[Lv655] Voidgloom Seraph"));
     }
 
     // ---- The boss's own countdown ----

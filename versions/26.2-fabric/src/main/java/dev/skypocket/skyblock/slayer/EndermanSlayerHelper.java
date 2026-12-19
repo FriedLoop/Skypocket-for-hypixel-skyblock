@@ -6,10 +6,15 @@ import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.SkyBlockDetector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.Display;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Guardian;
@@ -17,19 +22,12 @@ import net.minecraft.world.entity.monster.Guardian;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
  * Tracks Voidgloom Seraph bosses and decides which Guardian lasers belong to other players.
  *
- * <h2>Binding</h2>
- *
- * <p>The name stand names the entity at {@code stand.id - 1}; health is never used to select an
- * entity because a freshly spawned boss still carries a placeholder health value. Owner lines are
- * separate stands and are resolved through {@link SlayerLabelBinding}, including its ordered pairing
- * for two bosses spawned at the same place.
+ * <p>Reads all Voidgloom bindings from {@link SlayerBossTracker}, including unknown owners.
  *
  * <h2>Guarding the local boss</h2>
  *
@@ -39,17 +37,17 @@ import java.util.WeakHashMap;
  */
 public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
 
-    private static final double SCAN_RANGE = 32.0;
-    private static final double SLAYER_SCALE = 1.1;
     private static final double GUARDIAN_HORIZONTAL_REACH = 0.5;
     private static final double GUARDIAN_VERTICAL_REACH = 5.0;
     private static final String VOIDGLOOM = "Voidgloom Seraph";
 
     private static final EndermanSlayerHelper INSTANCE = new EndermanSlayerHelper();
 
-    /** Name stand -> the boss and owner it names. */
-    private static final Map<Entity, Tracked> TRACKED = new WeakHashMap<>();
     private static volatile List<SlayerRadarTarget> RADAR_TARGETS = List.of();
+
+    private static final YangGlyphTracker GLYPHS = new YangGlyphTracker();
+    private static final NukekubiTracker HEADS = new NukekubiTracker();
+    private static long alertUntil;
 
     private EndermanSlayerHelper() {
     }
@@ -64,11 +62,88 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
     }
 
     public static void reset() {
-        TRACKED.clear();
+        GLYPHS.clear();
+        HEADS.clear();
+        alertUntil = 0;
         RADAR_TARGETS = List.of();
     }
 
-    /** Latest local-player-owned Voidgloom bosses, snapshotted during {@link #scan()}. */
+    private static boolean trackGlyphs(ModConfig config) {
+        var cfg = config.endermanSlayerHelperBlock;
+        return cfg.endermanHelperEnabled && cfg.endermanHelperRadarEnabled && cfg.radarTrackYangGlyph;
+    }
+
+    public static void onBeaconThrown(EnderMan boss) {
+        var config = ConfigManager.get();
+        var cfg = config.endermanSlayerHelperBlock;
+        var player = Minecraft.getInstance().player;
+        if (player == null || !cfg.endermanHelperEnabled || !SkyBlockDetector.isActive()) return;
+        boolean local = false;
+        for (var tracked : SlayerBossTracker.voidglooms()) {
+            if (tracked.boss() == boss && !boss.isRemoved() && boss.isAlive()
+                    && !tracked.stand().isRemoved() && tracked.owner() != null) {
+                local = tracked.local(player.getName().getString());
+                break;
+            }
+        }
+        if (local && cfg.yangGlyphAlert) alertUntil = Util.getMillis() + 3000;
+        // Marker stands have zero eye height. Compare both server bases, never interpolated eyes.
+        if (trackGlyphs(config)) GLYPHS.thrown(boss.getId(), boss.getPositionCodec().getBase(), local);
+    }
+
+    record BossSnapshot(int id, String owner, Vec3 position) {}
+
+    public static void onStandSpawn(ClientboundAddEntityPacket packet) {
+        var helper = ConfigManager.get().endermanSlayerHelperBlock;
+        if (!helper.endermanHelperEnabled || !helper.endermanHelperRadarEnabled || !helper.radarTrackNukekubi
+                || SlayerBossTracker.voidglooms().isEmpty() || !SkyBlockDetector.isActive()) return;
+        var bosses = bossSnapshots();
+        if (bosses.isEmpty()) return;
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(packet.getId()) instanceof ArmorStand stand
+                && packet.getUUID().equals(stand.getUUID())) {
+            Vec3 origin = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+            if (!NukekubiTracker.uniqueLocalSource(origin, bosses)) return;
+            // A second boss may already exist before its name stand has been paired on the next scan.
+            var nearby = stand.getBoundingBox().inflate(2, 4, 2);
+            boolean unbound = !level.getEntities(stand, nearby, entity -> SlayerBossTracker.matchesBody(entity, VOIDGLOOM)
+                    && NukekubiTracker.nearSource(origin, entity.getPositionCodec().getBase())
+                    && bosses.stream().noneMatch(snapshot -> snapshot.id() == entity.getId())).isEmpty();
+            if (!unbound) HEADS.watch(stand);
+        }
+    }
+
+    private static List<BossSnapshot> bossSnapshots() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return List.of();
+        String name = player.getName().getString();
+        List<BossSnapshot> bosses = new ArrayList<>();
+        for (var tracked : SlayerBossTracker.voidglooms()) {
+            Entity boss = tracked.boss();
+            if (!boss.isAlive() || boss.isRemoved() || tracked.stand().isRemoved()) continue;
+            String owner = tracked.owner() == null ? "unknown"
+                    : tracked.local(name) ? "local" : "other";
+            bosses.add(new BossSnapshot(boss.getId(), owner, boss.getPositionCodec().getBase()));
+        }
+        return bosses;
+    }
+
+    public static long glyphAlertRemainingMs() {
+        return Math.max(0, alertUntil - Util.getMillis());
+    }
+
+    public static void onBeaconEquipped(ArmorStand stand) {
+        if (!trackGlyphs(ConfigManager.get()) || !SkyBlockDetector.isActive() || stand.tickCount > 10) return;
+        GLYPHS.equipped(stand.getId(), stand.getPositionCodec().getBase(), () ->
+                stand.isRemoved() || !stand.getItemBySlot(EquipmentSlot.HEAD).is(Items.BEACON)
+                        ? null : stand.getPositionCodec().getBase().add(0, stand.getEyeHeight(), 0));
+    }
+
+    public static void onBlockChange(BlockPos pos, BlockState state) {
+        GLYPHS.blockChanged(pos, state.is(Blocks.BEACON));
+    }
+
+    /** Latest local-player-owned Voidgloom bosses, glyphs and heads, snapshotted during {@link #scan()}. */
     public static List<SlayerRadarTarget> radarTargets() {
         return RADAR_TARGETS;
     }
@@ -81,58 +156,21 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
             return;
         }
         ModConfig cfg = ConfigManager.get();
-        boolean hideOthers = cfg.endermanSlayerHelperBlock.endermanHelperHideOtherLasers;
-        boolean zeroPing = cfg.endermanSlayerHelperBlock.endermanHelperZeroPingLaser;
         boolean radar = cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled;
-        if (!cfg.endermanSlayerHelperBlock.endermanHelperEnabled
-                || (!hideOthers && !zeroPing && !radar)
+        boolean alert = cfg.endermanSlayerHelperBlock.yangGlyphAlert;
+        if (!alert) alertUntil = 0;
+        if (!trackGlyphs(cfg)) GLYPHS.clear();
+        boolean heads = radar && cfg.endermanSlayerHelperBlock.radarTrackNukekubi;
+        if (!heads) HEADS.clear();
+        if (!SlayerBossTracker.needsVoidgloom(cfg)
                 || !SkyBlockDetector.isActive()) {
             reset();
             return;
         }
 
-        TRACKED.entrySet().removeIf(entry ->
-                entry.getKey().isRemoved() || entry.getValue().boss.isRemoved());
-
         if (mc.player == null) {
-            RADAR_TARGETS = List.of();
+            reset();
             return;
-        }
-
-        List<Entity> candidates = level.getEntities(mc.player,
-                mc.player.getBoundingBox().inflate(SCAN_RANGE),
-                e -> e instanceof ArmorStand || e instanceof Display.TextDisplay);
-        List<Entity> nameStands = new ArrayList<>();
-        for (Entity stand : candidates) {
-            String stripped = SlayerLabelBinding.textOf(stand);
-            if (!isVoidgloomText(stripped)) {
-                continue;
-            }
-            nameStands.add(stand);
-        }
-
-        Set<Entity> standsForOwner = new LinkedHashSet<>(nameStands);
-        for (Entity stand : TRACKED.keySet()) {
-            if (!stand.isRemoved()) {
-                standsForOwner.add(stand);
-            }
-        }
-        Map<Entity, String> owners = SlayerLabelBinding.resolveOwners(level, standsForOwner);
-
-        for (Entity stand : nameStands) {
-            Tracked tracked = TRACKED.get(stand);
-            if (tracked == null) {
-                Entity boss = SlayerLabelBinding.resolveBody(stand,
-                        entity -> isBossCandidate(entity) && !isTrackedBoss(entity, stand));
-                if (boss == null) {
-                    continue;
-                }
-                tracked = new Tracked(boss, stand);
-                TRACKED.put(stand, tracked);
-            }
-            if (tracked.owner == null) {
-                tracked.owner = owners.get(stand);
-            }
         }
 
         if (!radar) {
@@ -141,16 +179,20 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
         }
         String localName = mc.player.getName().getString();
         List<SlayerRadarTarget> targets = new ArrayList<>();
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.boss.isRemoved() || !tracked.boss.isAlive() || tracked.owner == null) {
+        for (var tracked : SlayerBossTracker.voidglooms()) {
+            if (tracked.boss().isRemoved() || !tracked.boss().isAlive() || tracked.owner() == null) {
                 continue;
             }
-            if (!SlayerLabelBinding.isOwnedBy(tracked.owner, localName)) {
+            if (!tracked.local(localName)) {
                 continue;
             }
-            targets.add(new SlayerRadarTarget(tracked.boss.getId(), tracked.boss.getX(),
-                    tracked.boss.getZ(), "minecraft:enderman", 0));
+            targets.add(new SlayerRadarTarget(tracked.boss().getId(), tracked.boss().getX(),
+                    tracked.boss().getZ(), "minecraft:enderman", 0));
         }
+        if (trackGlyphs(cfg)) {
+            GLYPHS.update(targets, pos -> level.getBlockState(pos).is(Blocks.BEACON));
+        }
+        if (heads) HEADS.update(targets);
         targets.sort(java.util.Comparator.comparingInt(SlayerRadarTarget::entityId));
         RADAR_TARGETS = List.copyOf(targets);
     }
@@ -166,7 +208,7 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
                 || !SkyBlockDetector.isActive()) {
             return false;
         }
-        if (TRACKED.isEmpty()) {
+        if (SlayerBossTracker.voidglooms().isEmpty()) {
             return false;
         }
         var player = Minecraft.getInstance().player;
@@ -174,13 +216,12 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
             return false;
         }
         String localName = player.getName().getString();
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.boss.isRemoved() || !tracked.boss.isAlive()) {
+        for (var tracked : SlayerBossTracker.voidglooms()) {
+            if (tracked.boss().isRemoved() || !tracked.boss().isAlive()) {
                 continue;
             }
-            if (nearBoss(guardian, tracked.boss)
-                    && tracked.owner != null
-                    && !SlayerLabelBinding.isOwnedBy(tracked.owner, localName)) {
+            if (nearBoss(guardian, tracked.boss())
+                    && shouldHideLaserFor(tracked.owner(), localName)) {
                 return true;
             }
         }
@@ -202,17 +243,21 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
         var player = Minecraft.getInstance().player;
         String localName = player == null ? null : player.getName().getString();
         Set<Entity> bosses = new LinkedHashSet<>();
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.boss.isRemoved() || !tracked.boss.isAlive() || tracked.owner == null) {
+        for (var tracked : SlayerBossTracker.voidglooms()) {
+            if (tracked.boss().isRemoved() || !tracked.boss().isAlive() || tracked.owner() == null) {
                 continue;
             }
             boolean localBoss = localName != null
-                    && SlayerLabelBinding.isOwnedBy(tracked.owner, localName);
+                    && tracked.local(localName);
             if (localBoss || drawOthers) {
-                bosses.add(tracked.boss);
+                bosses.add(tracked.boss());
             }
         }
         return new ArrayList<>(bosses);
+    }
+
+    static boolean shouldHideLaserFor(String owner, String localName) {
+        return owner != null && localName != null && !SlayerLabelBinding.isOwnedBy(owner, localName);
     }
 
     static boolean nearBoss(double guardianX, double guardianY, double guardianZ,
@@ -227,64 +272,4 @@ public final class EndermanSlayerHelper implements ClientSession.SessionScoped {
                 boss.getX(), boss.getY(), boss.getZ());
     }
 
-    static boolean isVoidgloomText(String stripped) {
-        if (stripped == null) {
-            return false;
-        }
-        String text = stripped.trim();
-        if (!text.contains(VOIDGLOOM)) {
-            return false;
-        }
-        return text.endsWith("\u2764")
-                || text.endsWith("\u2764 \uE01A")
-                || text.endsWith(" Hits");
-    }
-
-    static String ownerInLine(String stripped) {
-        return SlayerLabelBinding.ownerInLine(stripped);
-    }
-
-    static boolean isOwnedBy(String owner, String localPlayerName) {
-        return SlayerLabelBinding.isOwnedBy(owner, localPlayerName);
-    }
-
-    private static boolean isTrackedBoss(Entity candidate, Entity stand) {
-        for (Tracked tracked : TRACKED.values()) {
-            if (tracked.boss == candidate && tracked.stand != stand) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isBossCandidate(Entity entity) {
-        if (!(entity instanceof EnderMan enderman)) {
-            return false;
-        }
-        if (!enderman.isAlive() || enderman.isRemoved()) {
-            return false;
-        }
-        if (enderman.isInvisible() && !wearsArmour(enderman)) {
-            return false;
-        }
-        return enderman.getAttributeValue(Attributes.SCALE) >= SLAYER_SCALE;
-    }
-
-    private static boolean wearsArmour(LivingEntity living) {
-        return !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).isEmpty()
-                || !living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty();
-    }
-
-    private static final class Tracked {
-        private final Entity boss;
-        private final Entity stand;
-        private String owner;
-
-        private Tracked(Entity boss, Entity stand) {
-            this.boss = boss;
-            this.stand = stand;
-        }
-    }
 }

@@ -217,6 +217,7 @@ const LARGE = {
     { name: 'wolf_slayer_helper', file: 'paw-print' },
     // Self-drawn Enderman face rather than a Lucide glyph; source lives in tools/custom-svg/.
     { name: 'enderman_slayer_helper', file: 'enderman-slayer-helper', source: 'custom' },
+    { name: 'blaze_slayer_helper', file: 'blaze-slayer-helper', source: 'custom' },
   ],
 };
 

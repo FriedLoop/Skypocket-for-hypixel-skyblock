@@ -6,13 +6,15 @@ import dev.skypocket.config.ConfigSection;
 /**
  * Persisted state for the <code>wolf_slayer_helper</code> feature.
  *
- * <p>Two jobs, switchable apart: hiding the summons the boss is not currently riding, and marking the
- * boss itself with a floating tag.
+ * <p>The radar follows the local boss at every tier. Summon hiding and world markers are T5 only.
  */
 public final class WolfSlayerHelperConfig implements ConfigSection {
 
     /** Master switch. */
     public boolean wolfHelperEnabled = false;
+
+    /** Track only the local player's T1-T5 boss on the shared radar. */
+    public boolean wolfHelperRadarEnabled = false;
 
     /** Hide the summons that the boss is not currently riding. */
     public boolean wolfHelperHideSummons = true;

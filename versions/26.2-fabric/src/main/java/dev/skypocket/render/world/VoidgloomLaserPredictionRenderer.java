@@ -6,6 +6,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.net.SkyBlockDetector;
 import dev.skypocket.skyblock.slayer.VoidgloomLaserPredictor;
+import dev.skypocket.skyblock.slayer.QuaziiLaser;
 import dev.skypocket.util.ColorUtil;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Draws four vertical prediction planes for each tracked Voidgloom laser.
+ * Shared prediction planes: four directions for Voidgloom and one for Quazii.
  *
  * <p>This renderer only consumes the snapshots produced by {@link VoidgloomLaserPredictor}; it
  * never modifies vanilla Guardian particles. The geometry follows the hotspot overlay's quad
@@ -34,17 +35,24 @@ public final class VoidgloomLaserPredictionRenderer {
 
     private static void collectSubmits(LevelRenderContext context) {
         ModConfig cfg = ConfigManager.get();
-        if (!cfg.endermanSlayerHelperBlock.endermanHelperEnabled
-                || !cfg.endermanSlayerHelperBlock.endermanHelperZeroPingLaser
-                || !SkyBlockDetector.isActive()) {
-            return;
+        if (!SkyBlockDetector.isActive()) return;
+        var blaze = cfg.blazeSlayerHelperBlock;
+        if (blaze.enabled && blaze.quaziiLaser) {
+            draw(context, QuaziiLaser.snapshots(), blaze.quaziiLaserColor, 1);
         }
-        List<VoidgloomLaserPredictor.PredictedLaser> lasers = VoidgloomLaserPredictor.snapshots();
+        var enderman = cfg.endermanSlayerHelperBlock;
+        if (enderman.endermanHelperEnabled && enderman.endermanHelperZeroPingLaser) {
+            draw(context, VoidgloomLaserPredictor.snapshots(), enderman.endermanHelperZeroPingColor, 4);
+        }
+    }
+
+    private static void draw(LevelRenderContext context, List<VoidgloomLaserPredictor.PredictedLaser> lasers,
+                             int argb, int directions) {
         if (lasers.isEmpty()) {
             return;
         }
 
-        float[] color = rgba(cfg.endermanSlayerHelperBlock.endermanHelperZeroPingColor);
+        float[] color = rgba(argb);
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack poseStack = context.poseStack();
         Vec3 camera = context.levelState().cameraRenderState.pos;
@@ -57,7 +65,7 @@ public final class VoidgloomLaserPredictionRenderer {
             collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, vertexConsumer) -> {
                 double renderedAngle = lerpAngle(laser.previousAngle(), laser.angle(),
                         interpolation);
-                for (int direction = 0; direction < 4; direction++) {
+                for (int direction = 0; direction < directions; direction++) {
                     double angle = renderedAngle + direction * (Math.PI / 2.0);
                     double dx = Math.cos(angle);
                     double dz = Math.sin(angle);

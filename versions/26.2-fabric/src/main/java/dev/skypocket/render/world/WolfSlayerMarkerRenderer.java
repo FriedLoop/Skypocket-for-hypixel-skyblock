@@ -118,6 +118,12 @@ public final class WolfSlayerMarkerRenderer {
      * <p>Written in the pose's own space, which the caller has already rotated to face the camera and
      * translated to the anchor - so this is a flat rectangle in x/y and nothing in z.
      */
+    static void chevron(LevelRenderContext context, boolean through, int color) {
+        var type = through ? RenderTypes.textSeeThrough(TEXTURE) : RenderTypes.text(TEXTURE);
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), type,
+                (pose, vc) -> quad(vc, pose, BASE_SIZE, color));
+    }
+
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, float size, int argb) {
         float h = size / 2f;
         int a = (argb >> 24) & 0xFF;
