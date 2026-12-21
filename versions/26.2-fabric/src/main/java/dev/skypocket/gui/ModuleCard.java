@@ -1,8 +1,12 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.config.ConfigManager;
 import dev.skypocket.gui.theme.ClickGuiStyle;
+import dev.skypocket.ui.widget.SwitchIndicator;
+import dev.skypocket.render.font.AtlasText.Ink;
 import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.render.font.FontWeight;
+import dev.skypocket.render.gui.GuiCardMasks;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
@@ -17,12 +21,12 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
+import java.util.Set;
 
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_X;
 import static dev.skypocket.gui.PanelGeometry.CARD_BTN_Y;
-import static dev.skypocket.gui.PanelGeometry.CARD_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_PAD;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_H;
 import static dev.skypocket.gui.PanelGeometry.CARD_STATUS_W;
@@ -40,23 +44,25 @@ import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_MAX_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_TITLE_X;
 import static dev.skypocket.gui.PanelGeometry.CARD_W;
 import static dev.skypocket.gui.PanelGeometry.CARD_WARN_SIZE;
-import static dev.skypocket.gui.PanelGeometry.CARD_WARN_X;
-import static dev.skypocket.gui.PanelGeometry.CARD_WARN_Y;
 import static dev.skypocket.gui.PanelGeometry.ICON_SIZE;
 import dev.skypocket.util.GuiMetrics;
 
 /** One module card in the v2 homepage grid. */
 final class ModuleCard extends Control {
+    private static final int COMPACT_TITLE_X = 70;
+    private static final int GEAR_X = 218;
+    private final CardLayout layout;
+    private final SwitchIndicator indicator;
+    private Caption caption;
     private final Feature feature;
     private final Runnable open;
     private final Runnable toggle;
-    /** Whether the pointer is currently over the warning badge (live hover state). */
-    private boolean warningHovered;
-
-    ModuleCard(Feature feature, Runnable open, Runnable toggle, Style style,
+    ModuleCard(Feature feature, CardLayout layout, Runnable open, Runnable toggle, Style style,
                WidgetPalette palette) {
         super(style, palette);
         this.feature = feature;
+        this.layout = layout;
+        this.indicator = layout == CardLayout.COMPACT ? new SwitchIndicator() : null;
         this.open = open;
         this.toggle = toggle;
     }
@@ -82,19 +88,13 @@ final class ModuleCard extends Control {
         }
         float x = event.x() - ancestorOffsetX();
         float y = event.y() - ancestorOffsetY();
-        if (inside(x, y, CARD_STATUS_X, CARD_STATUS_Y, CARD_STATUS_W, CARD_STATUS_H)) {
+        if (inside(x, y, layout.toggleX, layout.toggleY, layout.toggleWidth, layout.toggleHeight)) {
+            boolean before = feature.isEnabled();
             toggle.run();
+            if (indicator != null) indicator.change(before, feature.isEnabled(), motionEnabled());
             return true;
         }
-        boolean configurable = feature.hasSettings();
-        if (!configurable) {
-            return true;
-        }
-        if (inside(x, y, CARD_BTN_X, CARD_BTN_Y, CARD_BTN_W, CARD_BTN_H)
-                || inside(x, y, 0, 0, CARD_W, CARD_H)) {
-            open.run();
-            return true;
-        }
+        if (feature.hasSettings() && inside(x, y, 0, 0, CARD_W, layout.height)) open.run();
         return true;
     }
 
@@ -104,32 +104,20 @@ final class ModuleCard extends Control {
         return true;
     }
 
-    @Override
-    public boolean onPointerMove(PointerEvent event) {
-        if (!warningActive()) {
-            warningHovered = false;
-            return false;
-        }
-        float x = event.x() - ancestorOffsetX();
-        float y = event.y() - ancestorOffsetY();
-        warningHovered = inside(x, y, CARD_WARN_X, CARD_WARN_Y, CARD_WARN_SIZE, CARD_WARN_SIZE);
-        return false;
+    boolean warningAt(float x, float y) {
+        return warningActive() && inside(x - ancestorOffsetX(), y - ancestorOffsetY(),
+                layout.warningX, layout.warningY, CARD_WARN_SIZE, CARD_WARN_SIZE);
     }
 
-    @Override
-    public void onHoverChanged(boolean hovered) {
-        super.onHoverChanged(hovered);
-        if (!hovered) {
-            warningHovered = false;
-        }
-    }
+    String warningTooltip() { return feature.warningTooltip(); }
 
     @Override
     public boolean dynamicOverlay() {
-        // The warning is live runtime state, not config, so it must not be baked into the page
-        // cache. While it is visible the dynamic pass repaints this card with its badge and
-        // tooltip on top of the cached page.
-        return warningActive();
+        return warningActive() || (indicator != null && indicator.animating(motionEnabled()));
+    }
+
+    private static boolean motionEnabled() {
+        return ConfigManager.get().clickGuiAnimDuration > 0;
     }
 
     private boolean warningActive() {
@@ -144,6 +132,13 @@ final class ModuleCard extends Control {
 
     @Override
     public void paint(UiPainter painter) {
+        // The cached card already contains its resting controls. Once the pointer leaves,
+        // only the moving track/knob and the live warning can differ from that base.
+        if (overlayPaint() && !hovered) {
+            if (indicator != null && indicator.animating(motionEnabled())) paintSwitch(painter);
+            paintWarning(painter);
+            return;
+        }
         McUiPainter mc = (McUiPainter) painter;
         // Hover is live state and must not be baked. The static layer is recorded with
         // neutralPaint on, so reading the flag unconditionally would freeze whichever card the
@@ -152,13 +147,18 @@ final class ModuleCard extends Control {
         boolean live = hovered && !neutralPaint();
         int cardColor = live ? ClickGuiStyle.cardHover() : ClickGuiStyle.card();
         int cardRadius = GuiMetrics.current().cardRadius();
-        painter.shadow(bounds(), cardRadius);
-        // Close the antialiased mask edge so the shadow cannot show as a dark 1px line.
-        painter.fillRounded(bounds(), cardRadius, cardColor);
-        painter.fillRounded(bounds(), cardRadius, cardColor);
+        if (!GuiCardMasks.draw(mc.graphics(), Math.round(bounds().x()), Math.round(bounds().y()),
+                Math.round(bounds().width()), Math.round(bounds().height()), cardRadius, cardColor)) {
+            painter.shadow(bounds(), cardRadius);
+            // The second fill seals the antialiased edge against the shadow.
+            painter.fillRounded(bounds(), cardRadius, cardColor);
+            painter.fillRounded(bounds(), cardRadius, cardColor);
+        }
 
-        Rect iconBox = new Rect(bounds().x() + CARD_PAD, bounds().y() + CARD_PAD,
-                ICON_SIZE, ICON_SIZE);
+        boolean compact = layout == CardLayout.COMPACT;
+        int iconSize = compact ? 40 : ICON_SIZE;
+        Rect iconBox = new Rect(bounds().x() + (compact ? 16 : CARD_PAD),
+                bounds().y() + (compact ? (layout.height - iconSize) / 2f : CARD_PAD), iconSize, iconSize);
         // Atlas first, then a per-module texture if one was dropped in, then the letter tile. The
         // atlas covers every module that ships an icon, so the middle step only runs for a module
         // someone added with its own artwork - see ModuleIcon.texture.
@@ -167,48 +167,193 @@ final class ModuleCard extends Control {
             if (!Minecraft.getInstance().getResourceManager().getResourceStack(tex).isEmpty()) {
                 mc.graphics().blit(RenderPipelines.GUI_TEXTURED, tex,
                         (int) iconBox.x(), (int) iconBox.y(), 0, 0,
-                        ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+                        iconSize, iconSize, iconSize, iconSize);
             } else {
                 // Neither the atlas nor a per-module texture: a letter tile, so a newly added module
                 // is still identifiable before anyone gives it an icon.
                 painter.fill(iconBox, ClickGuiStyle.accent());
                 String letter = feature.name().isEmpty() ? "?" : feature.name().substring(0, 1);
                 painter.text(letter,
-                        iconBox.x() + (ICON_SIZE - painter.textWidth(letter)) / 2f,
-                        iconBox.y() + (ICON_SIZE - painter.lineHeight()) / 2f,
+                        iconBox.x() + (iconSize - painter.textWidth(letter)) / 2f,
+                        iconBox.y() + (iconSize - painter.lineHeight()) / 2f,
                         ClickGuiStyle.text());
             }
         }
 
-        // Tags sit on their own row under the title, not beside it: three of them would take more
-        // than half the title column and leave the name unreadable. On their own row the title keeps
-        // the full card width and the tags cost only vertical space.
-        //
-        // The title and the tag row are one block centred on the icon's vertical midpoint, so the
-        // name reads as belonging to the artwork rather than floating above it.
-        //
-        // The height comes from the lines actually wrapped, not from the line budget: a one-line
-        // name that reserved two would leave a 20px hole between itself and the tags, and the block
-        // would no longer look like one unit.
-        List<FeatureTags.Tag> tags = FeatureTags.of(feature);
-        int lineBudget = tags.isEmpty() ? CARD_TITLE_MAX_LINES : CARD_TITLE_MAX_LINES_WITH_TAGS;
-        // Wrapped rather than truncated: a title that does not fit the column continues on the next
-        // line, so the reader still sees the whole name.
-        List<String> titleLines = wrapTitle(feature.name(), CARD_TITLE_MAX_W, lineBudget);
-        float lineHeight = painter.lineHeight();
-        float tagBlock = tags.isEmpty() ? 0f : CARD_TAG_ROW_GAP + CARD_TAG_H;
-        float blockHeight = titleLines.size() * lineHeight + tagBlock;
-        // Absolute: bounds().y() is included here so the two callers below do not add it again.
-        float blockTop = bounds().y() + CARD_PAD + ICON_SIZE / 2f - blockHeight / 2f;
+        paintName(painter, cardColor, compact);
+        if (compact) paintCompactControls(painter, live);
+        else paintStandardControls(painter, live);
 
-        float titleY = blockTop;
-        for (String line : titleLines) {
-            painter.text(line, bounds().x() + CARD_TITLE_X, titleY, ClickGuiStyle.text());
-            titleY += lineHeight;
+        paintWarning(painter);
+    }
+
+    private void paintWarning(UiPainter painter) {
+        if (!neutralPaint() && warningActive()) {
+            Rect warnBox = new Rect(bounds().x() + layout.warningX, bounds().y() + layout.warningY,
+                    CARD_WARN_SIZE, CARD_WARN_SIZE);
+            IconAtlas.paint(painter, IconAtlas.Icon.CIRCLE_EXCLAMATION, warnBox, ClickGuiStyle.tagWip());
         }
-        paintTags(painter, tags, blockTop + titleLines.size() * lineHeight + CARD_TAG_ROW_GAP,
-                cardColor);
+    }
 
+    record Badge(FeatureTags.Tag tag, float x, int rowY, float width, float textOffset, float scale,
+                 int capTop, int capHeight) {
+        // Match McUiPainter.surface: round the design origin, then snap BOTH edges to pixels.
+        // Leave any odd spare pixel below the capitals, independent of title wrapping.
+        float textY(int top, float factor) {
+            int first = Math.round(top * factor);
+            int height = Math.round((top + CARD_TAG_H) * factor) - first;
+            return (first + (height - capHeight) / 2 - capTop) / factor;
+        }
+    }
+
+    /** Only relative positions and font measurements survive scrolling, never the live tint. */
+    record Caption(String name, Category category, boolean skyBlock, boolean wip,
+                   Set<FeatureTag> functions, float factor,
+                   float lineHeight, List<String> lines, float scale, float top, List<Badge> badges,
+                   float tagY) {}
+
+    @FunctionalInterface
+    interface Measure {
+        float width(String text, float scale);
+    }
+
+    @FunctionalInterface
+    interface BadgeInk {
+        Ink measure(String text, float scale);
+    }
+
+    private static final Measure FONT = ClickGuiFonts::widthScaled;
+    private static final BadgeInk TAG_INK =
+            (text, scale) -> ClickGuiFonts.inkScaled(text, scale, FontWeight.MEDIUM);
+
+    Caption caption(float factor, float lineHeight, Measure measure, BadgeInk inkFor) {
+        String name = feature.name();
+        if (caption != null && caption.name.equals(name) && caption.category == feature.category()
+                && caption.skyBlock == feature.skyBlockOnly() && caption.wip == feature.wip()
+                && caption.functions.equals(feature.functionalTags())
+                && caption.factor == factor && caption.lineHeight == lineHeight) return caption;
+
+        boolean compact = layout == CardLayout.COMPACT;
+        List<FeatureTags.Tag> tags = FeatureTags.of(feature);
+        int gap = compact ? 6 : CARD_TAG_ROW_GAP;
+        int budget = compact || tags.isEmpty() ? CARD_TITLE_MAX_LINES : CARD_TITLE_MAX_LINES_WITH_TAGS;
+        float available = compact ? GEAR_X - COMPACT_TITLE_X - 6 : CARD_TITLE_MAX_W;
+        float scale = compact ? 0.94f : 1f;
+        List<String> lines = wrap(name, available, scale, budget, measure);
+        if (compact && lines.size() > 2) {
+            scale = 0.83f;
+            lines = wrap(name, available, scale, budget, measure);
+        }
+        float titleHeight = lines.size() * lineHeight * scale;
+        float x = compact ? COMPACT_TITLE_X : CARD_TITLE_X;
+        var badges = layoutBadges(tags, x, available, factor, inkFor);
+        float blockHeight = titleHeight + (badges.isEmpty() ? 0 : gap + badges.getLast().rowY + CARD_TAG_H);
+        float center = compact ? layout.height / 2f : CARD_PAD + ICON_SIZE / 2f;
+        float top = center - blockHeight / 2f;
+        caption = new Caption(name, feature.category(), feature.skyBlockOnly(), feature.wip(),
+                feature.functionalTags(), factor, lineHeight, lines, scale, top, badges, top + titleHeight + gap);
+        return caption;
+    }
+
+    /** Fit the row once per caption, reserving the same right edge as the title. */
+    private static List<Badge> layoutBadges(List<FeatureTags.Tag> tags, float x, float available,
+                                            float factor, BadgeInk inkFor) {
+        if (tags.isEmpty()) return List.of();
+        int count = tags.size();
+        Ink[] inks = new Ink[count];
+        float scale = CARD_TAG_SCALE;
+        int gap = CARD_TAG_GAP;
+        int pad = CARD_TAG_PAD_X;
+        while (true) {
+            int textWidth = 0;
+            for (int i = 0; i < count; i++) {
+                Ink ink = inks[i] = inkFor.measure(tags.get(i).text(), scale);
+                textWidth += Math.ceil(ink.right() - ink.left());
+            }
+            if (textWidth + 2 * pad * count + gap * (count - 1) <= available) break;
+            gap = 2;
+            pad = Math.min(pad, (int) (available - textWidth - gap * (count - 1)) / (2 * count));
+            if (pad >= 2) break;
+            pad = 2;
+            if (scale <= 0.60f) break;
+            scale = Math.max(0.60f, scale - 0.04f);
+        }
+        // At the minimum readable size, wrap additional capabilities instead of covering controls.
+        // Flat capitals share a baseline. Curved letters can extend beyond the cap line
+        // by a raster pixel, so use each label's ink for horizontal placement only.
+        Ink cap = inkFor.measure("H", scale);
+        int capTop = Math.round(cap.top() * factor);
+        int capHeight = Math.round(cap.bottom() * factor) - capTop;
+        float start = x;
+        int rowY = 0;
+        var badges = new java.util.ArrayList<Badge>(count);
+        for (int i = 0; i < count; i++) {
+            Ink ink = inks[i];
+            float width = (float) Math.ceil(ink.right() - ink.left()) + 2 * pad;
+            if (x > start && x + width > start + available) {
+                x = start;
+                rowY += CARD_TAG_H + 2;
+            }
+            badges.add(new Badge(tags.get(i), x, rowY, width, pad - ink.left(), scale, capTop, capHeight));
+            x += width + gap;
+        }
+        return List.copyOf(badges);
+    }
+
+    Badge badgeAt(float x, float y) {
+        if (caption == null) return null;
+        float localY = y - ancestorOffsetY() - Math.round(bounds().y() + caption.tagY);
+        if (localY < 0) return null;
+        float localX = x - visualX();
+        for (Badge badge : caption.badges) {
+            if (localY >= badge.rowY && localY < badge.rowY + CARD_TAG_H
+                    && localX >= badge.x && localX < badge.x + badge.width) return badge;
+        }
+        return null;
+    }
+
+    private static List<String> wrap(String text, float available, float scale, int budget, Measure measure) {
+        return TextWrap.wrap(text, available, s -> (int) measure.width(s, scale), budget);
+    }
+
+    private void paintName(UiPainter painter, int cardColor, boolean compact) {
+        Caption c = caption(ClickGuiFonts.deviceFactor(), painter.lineHeight(), FONT, TAG_INK);
+        float x = bounds().x() + (compact ? COMPACT_TITLE_X : CARD_TITLE_X);
+        float y = bounds().y() + c.top;
+        for (String line : c.lines) {
+            if (compact) painter.textScaled(line, x, y, ClickGuiStyle.text(), c.scale);
+            else painter.text(line, x, y, ClickGuiStyle.text());
+            y += c.lineHeight * c.scale;
+        }
+        int firstY = Math.round(bounds().y() + c.tagY);
+        for (Badge badge : c.badges) {
+            int tagY = firstY + badge.rowY;
+            float tagX = bounds().x() + badge.x;
+            int color = badge.tag.color();
+            painter.surface(new Rect(tagX, tagY, badge.width, CARD_TAG_H), CARD_TAG_RADIUS, cardColor, color);
+            painter.textWeighted(badge.tag.text(), tagX + badge.textOffset,
+                    badge.textY(tagY, c.factor),
+                    color, badge.scale, TextWeight.MEDIUM);
+        }
+    }
+
+    private void paintCompactControls(UiPainter painter, boolean live) {
+        float center = bounds().y() + layout.height / 2f;
+        if (feature.hasSettings()) {
+            IconAtlas.paint(painter, IconAtlas.Icon.GEAR,
+                    new Rect(bounds().x() + GEAR_X, center - 10, 20, 20),
+                    live ? palette.text() : palette.muted());
+        }
+        paintSwitch(painter);
+    }
+
+    private void paintSwitch(UiPainter painter) {
+        indicator.paint(painter, palette, bounds().x() + layout.toggleX,
+                bounds().y() + layout.height / 2f, layout.toggleWidth,
+                feature.isEnabled(), neutralPaint(), motionEnabled());
+    }
+
+    private void paintStandardControls(UiPainter painter, boolean live) {
         float btnX = bounds().x() + CARD_BTN_X;
         float btnY = bounds().y() + CARD_BTN_Y;
         boolean configurable = feature.hasSettings();
@@ -232,112 +377,5 @@ final class ModuleCard extends Control {
         String status = feature.isEnabled() ? "ENABLED" : "DISABLED";
         painter.text(status, stX + (CARD_STATUS_W - painter.textWidth(status)) / 2f,
                 stY + 7f, feature.isEnabled() ? ClickGuiStyle.text() : ClickGuiStyle.textMuted());
-
-        // The warning badge is drawn only in the live pass: the static bake has neutralPaint on,
-        // and baking a transient warning into the cached page would leave it stuck there after
-        // the widget is enabled. dynamicOverlay() makes sure the live pass repaints this card.
-        if (warningActive() && !neutralPaint()) {
-            Rect warnBox = new Rect(bounds().x() + CARD_WARN_X, bounds().y() + CARD_WARN_Y,
-                    CARD_WARN_SIZE, CARD_WARN_SIZE);
-            IconAtlas.paint(painter, IconAtlas.Icon.CIRCLE_EXCLAMATION, warnBox,
-                    ClickGuiStyle.tagWip());
-            if (warningHovered) {
-                paintWarningTooltip(painter);
-            }
-        }
-    }
-
-    /** A small rounded tooltip below the warning badge, wrapping the hint to the card width. */
-    private void paintWarningTooltip(UiPainter painter) {
-        String text = feature.warningTooltip();
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        float scale = 0.82f;
-        float maxW = CARD_W - CARD_PAD * 2f;
-        List<String> lines = TextWrap.wrap(text, maxW / scale, ClickGuiFonts::width);
-        if (lines.isEmpty()) {
-            return;
-        }
-        float lineH = Math.max(12f, ClickGuiFonts.lineHeight() * scale);
-        float lineGap = 1f;
-        float padX = 8f;
-        float padY = 6f;
-        float textW = 0f;
-        for (String line : lines) {
-            textW = Math.max(textW, ClickGuiFonts.width(line) * scale);
-        }
-        float boxW = Math.min(maxW, textW) + padX * 2f;
-        float boxH = lines.size() * lineH
-                + Math.max(0, lines.size() - 1) * lineGap + padY * 2f;
-        float x = bounds().x() + CARD_W - CARD_PAD - boxW;
-        float y = bounds().y() + CARD_WARN_Y + CARD_WARN_SIZE + 6f;
-        painter.surface(new Rect(x, y, boxW, boxH), ClickGuiStyle.controlRadius(),
-                ClickGuiStyle.field(), ClickGuiStyle.button());
-        float ty = y + padY;
-        for (String line : lines) {
-            painter.textScaled(line, x + padX, ty, ClickGuiStyle.text(), scale);
-            ty += lineH + lineGap;
-        }
-    }
-
-    /**
-     * The card's title, wrapped to the space the card actually has.
-     *
-     * <p>This replaced an ellipsis truncation. Truncation made a long name indistinguishable from a
-     * short one - "Bottomless Cylinder (Side)" and "Bottomless Cylinder (Sid..." are the same string to
-     * a reader - and the card has the vertical room for it: the title block is centred on the icon
-     * and, at {@link dev.skypocket.render.font.ClickGuiFonts#lineHeight()} = 18, is 54px tall either as
-     * three lines or as two plus the tag row. The longest shipped name needs three, so that is the
-     * budget ({@link PanelGeometry#CARD_TITLE_MAX_LINES}) and only a longer name falls back to an
-     * ellipsis.
-     *
-     * <p>The break rules live in {@link TextWrap}, which is pure string arithmetic and therefore
-     * testable; this method only supplies the font's width function and the budget.
-     */
-    private static List<String> wrapTitle(String text, float maxWidth, int maxLines) {
-        return TextWrap.wrap(text, maxWidth, ClickGuiFonts::width, maxLines);
-    }
-
-    /**
-     * Paints the tag row left to right from the title's column.
-     *
-     * <p>Each tag is a hollow pill sized to its text: a one-design-unit ring in the tag's colour
-     * with the label centred inside.
-     *
-     * <p>The ring is drawn as two rounded fills - the tag colour outside, the card colour inside -
-     * rather than through {@code strokeRounded}. That matters for how it looks: {@code strokeRounded}
-     * reaches {@code GuiPixels.strokeRoundedRect}, which builds the outline from whole-pixel rows and
-     * floors the corner arc's inset per row, so its edges carry no fractional coverage and read as
-     * staircases. Both fills here go through {@code fillRoundedDevice}, which blits the pre-baked
-     * anti-aliased corner mask, so the ring is smooth on both its outer and inner edge. The interior
-     * is painted in the card's own colour, which is exact because the card behind it is a flat fill.
-     *
-     * @param rowY      the row's top edge, in screen units; the caller derives it from the centred block
-     * @param cardColor the colour to paint the ring's interior with, so the tag reads as hollow
-     */
-    private void paintTags(UiPainter painter, List<FeatureTags.Tag> tags, float rowY,
-                           int cardColor) {
-        if (tags.isEmpty()) {
-            return;
-        }
-        float x = bounds().x() + CARD_TITLE_X;
-        float y = rowY;
-        // The scale shrinks both the glyphs and their advance, so the measured width is the
-        // unscaled width multiplied by the same factor. Measured at the same weight it is drawn at,
-        // so the ring hugs the text whatever the global weight setting is.
-        float lineHeight = painter.lineHeight() * CARD_TAG_SCALE;
-        for (FeatureTags.Tag tag : tags) {
-            float textWidth = ClickGuiFonts.widthWeighted(tag.text(), FontWeight.MEDIUM)
-                    * CARD_TAG_SCALE;
-            float tagWidth = textWidth + CARD_TAG_PAD_X * 2f;
-            Rect box = new Rect(x, y, tagWidth, CARD_TAG_H);
-            painter.surface(box, CARD_TAG_RADIUS, cardColor, tag.color());
-            painter.textWeighted(tag.text(),
-                    x + CARD_TAG_PAD_X,
-                    y + (CARD_TAG_H - lineHeight) / 2f,
-                    tag.color(), CARD_TAG_SCALE, TextWeight.MEDIUM);
-            x += tagWidth + CARD_TAG_GAP;
-        }
     }
 }

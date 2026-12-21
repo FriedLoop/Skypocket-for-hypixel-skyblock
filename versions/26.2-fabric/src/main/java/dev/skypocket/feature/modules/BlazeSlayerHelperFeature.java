@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.feature.FeatureRuntime;
@@ -27,8 +28,7 @@ public final class BlazeSlayerHelperFeature implements FeatureModule {
     @Override public void setEnabled(boolean value) { ConfigManager.get().blazeSlayerHelperBlock.enabled = value; }
     @Override public List<HudSpec> hud() { return List.of(BlazeCombatHud.spec()); }
 
-    @Override public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    @Override public List<Setting> buildSettings(ModConfig cfg) {
         var b = cfg.blazeSlayerHelperBlock;
         List<Setting> radar = new ArrayList<>();
         radar.add(new BooleanSetting("追踪本体及可攻击分身", () -> b.bossRadar, v -> b.bossRadar = v));
@@ -36,7 +36,7 @@ public final class BlazeSlayerHelperFeature implements FeatureModule {
         radar.add(new BooleanSetting("追踪火柱", () -> b.pillarRadar, v -> b.pillarRadar = v));
         radar.addAll(SlayerRadarSettings.appearance(cfg.slayerRadarBlock));
         return List.of(
-                new BooleanSetting("战斗提示自动居中", () -> b.center, v -> b.center = v)
+                new BooleanSetting("战斗提示自动居中", () -> b.center, v -> b.center = v).preserveOnReset()
                         .hint("关闭后可在 HUD 编辑器中移动战斗提示"),
                 new GroupSetting("匕首提示", () -> b.dagger, v -> b.dagger = v, List.of(
                         new BooleanSetting("切换武器提示", () -> b.switchWeapon, v -> b.switchWeapon = v),

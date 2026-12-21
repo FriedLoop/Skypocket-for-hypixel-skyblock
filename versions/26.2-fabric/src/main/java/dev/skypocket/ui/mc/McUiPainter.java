@@ -1,6 +1,7 @@
 package dev.skypocket.ui.mc;
 
 import dev.skypocket.render.font.ClickGuiFonts;
+import dev.skypocket.render.gui.GuiCardMasks;
 import dev.skypocket.render.gui.GuiPixels;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.UiPainter;
@@ -119,12 +120,10 @@ public final class McUiPainter implements UiPainter {
         int w = Math.max(1, Math.round(rect.width()));
         int h = Math.max(1, Math.round(rect.height()));
         int r = Math.max(1, Math.round(radius));
-        // Four low-alpha rings instead of two hard layers. This is still pure fills; the page cache
-        // pays for them once per bake, not every frame.
-        GuiPixels.fillRoundedRect(graphics, x - 4, y + 4, w + 8, h + 4, r + 4, 0x0A000000);
-        GuiPixels.fillRoundedRect(graphics, x - 3, y + 3, w + 6, h + 3, r + 3, 0x0E000000);
-        GuiPixels.fillRoundedRect(graphics, x - 2, y + 2, w + 4, h + 2, r + 2, 0x12000000);
-        GuiPixels.fillRoundedRect(graphics, x - 1, y + 1, w + 2, h + 1, r + 1, 0x18000000);
+        for (int i = GuiCardMasks.SHADOW_LAYERS; i > 0; i--) {
+            GuiPixels.fillRoundedRect(graphics, x - i, y + i, w + 2 * i, h + i, r + i,
+                    GuiCardMasks.shadowColor(i));
+        }
     }
 
     @Override

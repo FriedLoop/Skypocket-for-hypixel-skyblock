@@ -48,7 +48,7 @@ public final class ThirdPersonFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of();
     }
 }

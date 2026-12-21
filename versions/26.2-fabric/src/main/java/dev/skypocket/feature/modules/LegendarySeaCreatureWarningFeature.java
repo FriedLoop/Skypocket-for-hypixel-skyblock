@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.hud.LegendarySeaCreatureWarningHudElement;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -11,9 +12,11 @@ import dev.skypocket.gui.setting.SliderSetting;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 
 import java.util.List;
+import java.util.Set;
 
 /** Warns when a legendary or mythic sea creature spawns. SkyBlock-only. */
 public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
@@ -26,6 +29,11 @@ public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
     @Override
     public String name() {
         return "传奇海怪警告";
+    }
+
+    @Override
+    public Set<FeatureTag> functionalTags() {
+        return Set.of(FeatureTag.NTF);
     }
 
     @Override
@@ -49,8 +57,7 @@ public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("警告", "检测传奇/神话海怪刷新并显示中央警告"),
                 new ColorSetting("警告颜色",

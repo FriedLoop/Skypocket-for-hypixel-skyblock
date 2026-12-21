@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.DamageSplashRenderer;
 
 import dev.skypocket.skyblock.DamageSplashCompactor;
@@ -59,8 +60,7 @@ public final class DamageSplashFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new Header("行为", "控制伤害飘字的合并、归属与显示次数"));
         settings.add(new BooleanSetting("合并",

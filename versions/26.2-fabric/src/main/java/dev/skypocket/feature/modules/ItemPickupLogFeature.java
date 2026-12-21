@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.skyblock.ItemPickupTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -51,8 +52,7 @@ public final class ItemPickupLogFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "显示最近拾取或失去的物品及数量"),
                 new SliderSetting("显示时长", 1, 15,

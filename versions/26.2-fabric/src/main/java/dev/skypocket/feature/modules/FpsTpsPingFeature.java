@@ -52,8 +52,7 @@ public final class FpsTpsPingFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "选择显示项目、大小与排版"),
                 new BooleanSetting("FPS",

@@ -20,6 +20,12 @@ public final class ScrollView extends Box {
     private final Box content;
     private final Scrollbar scrollbar;
     private final float scrollStep;
+    private java.util.function.BooleanSupplier smooth = () -> true;
+
+    /** Host preference, independent of other screens using the same widget. */
+    public void smoothWhen(java.util.function.BooleanSupplier enabled) {
+        smooth = enabled;
+    }
     /** Position currently on screen (always a whole design unit). */
     private float scrollY;
     /** Destination the wheel scroll is heading for. */
@@ -53,6 +59,11 @@ public final class ScrollView extends Box {
 
     public Box content() {
         return content;
+    }
+
+    /** Rounded positions can repeat across frames before the wheel animation settles. */
+    public boolean inMotion() {
+        return animating && scrollY != targetY;
     }
 
     public float scrollY() {
@@ -102,6 +113,7 @@ public final class ScrollView extends Box {
      * page computes its cache key or paints, so cached and live frames use the same offset.
      */
     public void advance(long nowNanos) {
+        if (animating && !smooth.getAsBoolean()) scrollTo(targetY);
         if (!animating) {
             return;
         }
@@ -131,6 +143,10 @@ public final class ScrollView extends Box {
         float next = Math.round(Math.max(0f, Math.min(max, targetY - event.delta() * scrollStep)));
         if (next == targetY) {
             return false;
+        }
+        if (!smooth.getAsBoolean()) {
+            scrollTo(next);
+            return true;
         }
         targetY = next;
         animFrom = scrollY;

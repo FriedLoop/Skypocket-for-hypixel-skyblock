@@ -49,28 +49,24 @@ public final class PanelRenderer {
      * snap them one pixel away from the scissor and leave a sliver of body colour between the cut
      * cards and the bar.
      */
-    public static void drawBackground(GuiGraphicsExtractor graphics, PanelView view) {
+    public static void drawBackground(GuiGraphicsExtractor graphics) {
         fillRoundedTopRect(graphics, 0, 0, PANEL_W, TAB_BAR_H, ClickGuiStyle.cardRadius(), tabBarColor());
         int bodyY = TAB_BAR_H;
         int footerRow = contentBottomRow();
         int bodyColor = panelBackgroundColor();
-        if (showsSidebar(view)) {
-            int alpha = ConfigManager.get().clickGuiBackgroundAlpha << 24;
-            // Flat body: the old vertical gradient made the top brighter than the bottom, which read
-            // as uneven lighting next to the flat cards and rows.
-            // footerRow is a DEVICE row index (the row-anchored helpers convert it);
-            // handing it to a design-space fill made the body reach far below the panel.
-            // Pin the body to the exact device row the content scissor and footer use. A
-            // design-space fill rounds independently and leaves a 1px seam at 0.6/0.9 scales.
-            fillDeviceToRow(graphics, SIDEBAR_W, bodyY, PANEL_W - SIDEBAR_W, footerRow, bodyColor);
-            // The sidebar borders the panel's rounded left edge and the footer strip, so both
-            // share its rows (and the same device row at the bottom).
-            fillDeviceToRow(graphics, 0, TAB_BAR_H, SIDEBAR_W - 1, footerRow, alpha | ClickGuiStyle.sidebarRgb());
-            fillDeviceToRow(graphics, SIDEBAR_W - 1, TAB_BAR_H, 1, footerRow,
-                    alpha | ClickGuiStyle.sidebarDividerRgb());
-        } else {
-            fillDeviceToRow(graphics, 0, bodyY, PANEL_W, footerRow, bodyColor);
-        }
+        int alpha = ConfigManager.get().clickGuiBackgroundAlpha << 24;
+        // Flat body: the old vertical gradient made the top brighter than the bottom, which read
+        // as uneven lighting next to the flat cards and rows.
+        // footerRow is a DEVICE row index (the row-anchored helpers convert it);
+        // handing it to a design-space fill made the body reach far below the panel.
+        // Pin the body to the exact device row the content scissor and footer use. A
+        // design-space fill rounds independently and leaves a 1px seam at 0.6/0.9 scales.
+        fillDeviceToRow(graphics, SIDEBAR_W, bodyY, PANEL_W - SIDEBAR_W, footerRow, bodyColor);
+        // The sidebar borders the panel's rounded left edge and the footer strip, so both
+        // share its rows (and the same device row at the bottom).
+        fillDeviceToRow(graphics, 0, TAB_BAR_H, SIDEBAR_W - 1, footerRow, alpha | ClickGuiStyle.sidebarRgb());
+        fillDeviceToRow(graphics, SIDEBAR_W - 1, TAB_BAR_H, 1, footerRow,
+                alpha | ClickGuiStyle.sidebarDividerRgb());
         fillRoundedBottomToRow(graphics, 0, PANEL_W, ClickGuiStyle.cardRadius(), tabBarColor(), footerRow, PANEL_H);
     }
 
@@ -118,12 +114,9 @@ public final class PanelRenderer {
                         gearBox.height() - FOOTER_GEAR_INSET * 2),
                 ClickGuiStyle.text());
 
-        // The two brand buttons at the opposite edge of the footer. Same surface and inset as the
-        // gear so the row reads as one band across the panel rather than unrelated controls.
-        drawBrandButton(painter, IconAtlas.Icon.MODRINTH,
-                FOOTER_MODRINTH_X, FOOTER_MODRINTH_SIZE, btnY, mouseX, mouseY);
-        drawBrandButton(painter, IconAtlas.Icon.GITHUB,
-                FOOTER_GITHUB_X, FOOTER_GITHUB_SIZE, btnY, mouseX, mouseY);
+        for (FooterLink link : FooterLink.LINKS) {
+            drawBrandButton(painter, link, mouseX, mouseY);
+        }
     }
 
     /** Draws the shell's logo, product title and version line in design coordinates. */
@@ -200,39 +193,19 @@ public final class PanelRenderer {
         return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
     }
 
-    /**
-     * One square footer button carrying a brand mark.
-     *
-     * <p>Extracted because the GitHub and Modrinth buttons differ only in their constant and glyph;
-     * painting them twice would put the hover test and the inset arithmetic in two places, and the
-     * inset is what keeps the two marks the same visual size.
-     */
-    private static void drawBrandButton(McUiPainter painter, IconAtlas.Icon icon,
-                                        int x, int size, int y, int mouseX, int mouseY) {
-        boolean hover = mouseX >= x && mouseX <= x + size
-                && mouseY >= y && mouseY <= y + size;
-        Rect box = new Rect(x, y, size, size);
+    private static void drawBrandButton(McUiPainter painter, FooterLink link, int mouseX, int mouseY) {
+        boolean hover = link.contains(mouseX, mouseY);
+        Rect box = new Rect(link.x, footerBtnY(), FOOTER_BTN_H, FOOTER_BTN_H);
         painter.surface(box, ClickGuiStyle.controlRadius(),
                 hover ? ClickGuiStyle.buttonHover() : ClickGuiStyle.button(), 0);
-        IconAtlas.paint(painter, icon,
+        IconAtlas.paint(painter, link.icon,
                 new Rect(box.x() + FOOTER_GEAR_INSET, box.y() + FOOTER_GEAR_INSET,
                         box.width() - FOOTER_GEAR_INSET * 2,
                         box.height() - FOOTER_GEAR_INSET * 2),
-                ClickGuiStyle.text());
+                link.iconColor(ClickGuiStyle.text()));
     }
 
     // ---- internals -------------------------------------------------------------------------
-
-    /**
-     * Whether the panel shows the sidebar.
-     *
-     * <p>Always true now. It used to depend on {@code settingsTab}, because the panel-wide settings
-     * page took the full width and hid the sidebar. That page moved into the content area, so it
-     * keeps the sidebar like every other page and the conditional has nothing left to decide.
-     */
-    private static boolean showsSidebar(PanelView view) {
-        return true;
-    }
 
     private static int panelBackgroundColor() {
         return (ConfigManager.get().clickGuiBackgroundAlpha << 24) | ClickGuiStyle.panelRgb();

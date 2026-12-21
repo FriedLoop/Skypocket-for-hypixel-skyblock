@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.chat.ChatCompactor;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -29,7 +30,7 @@ public final class ChatCompactFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.NOTIFICATION;
+        return Category.UTILITIES;
     }
 
     @Override
@@ -43,8 +44,7 @@ public final class ChatCompactFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "设置重复聊天消息的合并窗口"),
                 // The field is an int; the slider still reports a double, so it round-trips through

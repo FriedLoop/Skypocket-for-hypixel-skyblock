@@ -63,8 +63,7 @@ public final class PostProcessFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new GroupSetting("抗锯齿", () -> cfg.postProcessBlock.antialiasingEnabled,
                 v -> cfg.postProcessBlock.antialiasingEnabled = v, antialiasingSettings(cfg))
@@ -108,7 +107,8 @@ public final class PostProcessFeature implements FeatureModule {
     private static List<Setting> colorGradeSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new DropdownSetting("套用预设", ColorGradeRenderer::presets,
-                () -> cfg.postProcessBlock.colorGradePreset, id -> applyColorGradePreset(cfg, id)));
+                () -> cfg.postProcessBlock.colorGradePreset, id -> applyColorGradePreset(cfg, id))
+                .restoreWith(id -> cfg.postProcessBlock.colorGradePreset = id));
         settings.add(colorParameter(cfg, "曝光", 0.80, 1.60, 0.01, "%.2f",
                 () -> cfg.postProcessBlock.colorGradeExposure, v -> cfg.postProcessBlock.colorGradeExposure = (float) v));
         settings.add(colorParameter(cfg, "对比度", 0.80, 1.60, 0.01, "%.2f",
@@ -179,7 +179,7 @@ public final class PostProcessFeature implements FeatureModule {
         return new SliderSetting(label, min, max, getter, v -> {
             setter.accept(v);
             cfg.postProcessBlock.colorGradePreset = ColorGradeRenderer.CUSTOM;
-        }, format, step);
+        }, format, step).restoreWith(setter);
     }
 
     /** One of the parameters no preset owns (sharpen, motion blur, bloom). */

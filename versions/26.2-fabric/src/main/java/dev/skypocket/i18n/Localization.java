@@ -23,10 +23,20 @@ public final class Localization {
 
     static {
         // category tabs
+        EN.put("快捷访问", "QUICK ACCESS");
+        EN.put("玩法", "ACTIVITIES");
+        EN.put("通用", "GENERAL");
+        EN.put("可见性", "Visibility");
+        EN.put("实用工具", "Utilities");
+        EN.put("此模块为 SkyBlock 模块", "This is a SkyBlock module.");
+        EN.put("此模块正在开发中", "This module is under development.");
+        EN.put("此模块属于{category}分类", "This module belongs to the {category} category.");
+        EN.put("实体发光或碰撞箱显示", "Entity glow or hitbox display");
+        EN.put("移动辅助", "Movement assistance");
+        EN.put("事件提醒", "Event notifications");
+        EN.put("模块卡片上功能标签的文字和边框", "Text and outlines of functional tags on module cards");
         EN.put("渲染", "Render");
         EN.put("界面", "HUD");
-        EN.put("移动", "Movement");
-        EN.put("通知", "Notifications");
         // skyblock sub-categories
         EN.put("地牢", "Dungeons");
         EN.put("挖矿", "Mining");
@@ -58,8 +68,35 @@ public final class Localization {
         EN.put("矿物强度识别", "Block Identification");
         EN.put("重置", "Reset");
         EN.put("条位置", "Bar Positions");
-        EN.put("颜色设置", "Colour Settings");
+        EN.put("颜色设置", "Color Settings");
         EN.put("恢复默认", "Reset to Defaults");
+        EN.put("切换至紧凑卡片布局", "Switch to compact cards");
+        EN.put("切换至标准卡片布局", "Switch to standard cards");
+        EN.put("默认值", "Default");
+        EN.put("空文本", "Empty");
+        EN.put("Shift + 右键恢复默认值", "Shift + Right-click to reset");
+        EN.put("调整面板打开和关闭的动画时长。设置为 0 时，同时关闭页面切换、侧栏移动和平滑滚动动画。",
+                "Adjusts the panel opening and closing duration. Set to 0 to also disable page transitions, sidebar movement and smooth scrolling.");
+        EN.put("恢复默认值", "Reset to Defaults");
+        EN.put("已恢复默认值", "Defaults restored");
+        EN.put("保留模块开关和 HUD 位置", "Keeps the module switch and HUD positions");
+        EN.put("再次点击确认恢复本页", "Click again to reset this page");
+        EN.put("再次点击确认（含共享雷达外观）", "Click again to reset shared radar too");
+        EN.put("未能完整恢复，请检查日志", "Reset incomplete. Check logs");
+        EN.put("没有找到匹配结果", "No matching results");
+        EN.put("点击此处清空搜索", "Click to clear search");
+        EN.put("已启用", "Enabled");
+        EN.put("暂无已启用模块", "No enabled modules");
+        EN.put("启用模块后将在此显示", "Modules you enable will appear here");
+        EN.put("暂无使用记录", "No recent modules");
+        EN.put("打开模块设置后将在此显示", "Open a module’s settings to add it here");
+        EN.put("在 CurseForge 上查看 SkyPocket", "View SkyPocket on CurseForge");
+        EN.put("在 Modrinth 上查看 SkyPocket", "View SkyPocket on Modrinth");
+        EN.put("在 GitHub 上查看 SkyPocket", "View SkyPocket on GitHub");
+        EN.put("搜索模块和设置（Ctrl+F）", "Search modules and settings (Ctrl+F)");
+        EN.put("最近使用", "Recent");
+        EN.put("没有找到匹配的模块", "No matching modules");
+        EN.put("请清空搜索或切换分类", "Clear the search or change category");
         EN.put("打开", "Open");
         EN.put("最佳字体预设", "Best Font Preset");
         EN.put("2x 平滑字体", "2x Smooth Font");
@@ -111,23 +148,23 @@ public final class Localization {
     EN.put("现代风格 · 条", "Modern Style · Bars");
     EN.put("位置在「HUD 位置调整」页里逐条拖拽与缩放，这里只管粗细与开关",
             "Each bar is dragged and sized in the HUD position editor; these rows only switch them");
-    EN.put("本模块会自己画血量，留着会两层叠在一起", "This module draws its own; keeping them stacks two");
-    EN.put("饥饿那一行被法力占用", "The hunger row is where mana goes");
-    EN.put("它会正好落在法力的第二行上", "It would land exactly on mana's second row");
-    EN.put("它和本模块的布局不冲突，所以默认留着", "It does not clash with this layout, so it stays");
+    EN.put("本模块会自己画血量，留着会两层叠在一起", "The custom health display overlaps the vanilla hearts.");
+    EN.put("饥饿那一行被法力占用", "Mana uses the space normally occupied by the hunger bar.");
+    EN.put("它会正好落在法力的第二行上", "The vanilla air bubbles overlap the second row of mana.");
+    EN.put("它和本模块的布局不冲突，所以默认留着", "The armor bar fits this layout and stays visible by default.");
     EN.put("只隐藏绘制：数值仍然在读取，显示照常更新",
             "Drawing only: the values keep updating");
-    EN.put("剩余不足两格时按原版节奏闪烁", "Blinks on vanilla's cadence at two slots or less");
+    EN.put("剩余不足两格时按原版节奏闪烁", "Blinks at the vanilla rate when fewer than two slots remain.");
     EN.put("20 格图标表达不了一个点；这里给出精确值与吸收量",
-            "Twenty icons cannot show a point; this gives the value and absorption");
-    EN.put("精确值与溢出法力", "The value and overflow mana");
+            "Shows exact health and absorption values alongside the icons.");
+    EN.put("精确值与溢出法力", "Shows exact mana and overflow mana values.");
     EN.put("六条共用，保证一组条的粗细一致", "Shared by all six, so they read as a set");
     EN.put("吸收血量作为第二层叠在它上面", "Absorption is drawn as a second layer over it");
     EN.put("高级", "Advanced");
-    EN.put("重置条位置与恢复默认颜色", "Reset bar positions and restore the default colours");
+    EN.put("重置条位置与恢复默认颜色", "Reset bar positions and restore the default colors");
     EN.put("重置条位置", "Reset Bar Positions");
-    EN.put("恢复默认颜色", "Reset Colours");
-    EN.put("颜色", "Colours");
+    EN.put("恢复默认颜色", "Reset Colors");
+    EN.put("颜色", "Colors");
     EN.put("现代风格的条与经典风格的数值文字共用同一套",
             "Shared by the modern bars and the classic readouts");
     EN.put("文字行", "Text Rows");
@@ -163,14 +200,14 @@ public final class Localization {
     EN.put("活力条大小", "Vitality Bar Size");
     EN.put("空气条大小", "Air Bar Size");
     EN.put("重置条位置", "Reset Bar Positions");
-    EN.put("生命颜色", "Health Colour");
-    EN.put("吸收颜色", "Absorption Colour");
-    EN.put("法力颜色", "Mana Colour");
-    EN.put("溢出法力颜色", "Overflow Mana Colour");
-    EN.put("空气颜色", "Air Colour");
-    EN.put("防御颜色", "Defense Colour");
-    EN.put("速度颜色", "Speed Colour");
-    EN.put("活力颜色", "Vitality Colour");
+    EN.put("生命颜色", "Health Color");
+    EN.put("吸收颜色", "Absorption Color");
+    EN.put("法力颜色", "Mana Color");
+    EN.put("溢出法力颜色", "Overflow Mana Color");
+    EN.put("空气颜色", "Air Color");
+    EN.put("防御颜色", "Defense Color");
+    EN.put("速度颜色", "Speed Color");
+    EN.put("活力颜色", "Vitality Color");
     EN.put("防御文字", "Defense Row");
     EN.put("速度文字", "Speed Row");
     EN.put("活力文字", "Vitality Row");
@@ -196,7 +233,7 @@ public final class Localization {
         EN.put("提示偏移(Tick)", "Alert Offset (ticks)");
         EN.put("重置破坏时长学习", "Reset Break-Time Learning");
         EN.put("重置矿物强度识别", "Reset Block Identification");
-        EN.put("伤害飘字", "Damage splash");
+        EN.put("伤害飘字", "Damage Splash");
     EN.put("归属半径", "Attach radius");
     EN.put("合并窗口(毫秒)", "Merge window (ms)");
     EN.put("合并", "Compact");
@@ -206,7 +243,7 @@ public final class Localization {
     EN.put("淡出(毫秒)", "Fade (ms)");
     EN.put("右侧偏移", "Right offset");
     EN.put("行高", "Row height");
-    EN.put("聊天消息压缩", "Chat compacting");
+    EN.put("聊天消息压缩", "Chat Compacting");
     EN.put("压缩窗口(秒)", "Compact window (s)");
     EN.put("调试信息", "Debug Info");
 
@@ -259,8 +296,8 @@ public final class Localization {
     // Theme studio token help.
     EN.put("面板主体背景，透明度由“背景透明度”统一控制",
             "Panel body background; opacity is controlled by Background Opacity");
-    EN.put("顶部栏、侧栏、footer 与 tab 的底色",
-            "Top bar, sidebar, footer and tab base");
+    EN.put("顶栏、底栏和标签页底色", "Top bar, footer and tab background");
+    EN.put("侧栏背景，透明度由“背景透明度”统一控制", "Sidebar background, controlled by Background Opacity");
     EN.put("卡片和页面主体表面", "Card and page surfaces");
     EN.put("按钮、普通控件和列表行的底色", "Buttons, normal controls and list rows");
     EN.put("输入框、下拉框和搜索框", "Text fields, dropdowns and search boxes");
@@ -326,27 +363,27 @@ public final class Localization {
     EN.put("调整方块轮廓、提示偏移与提醒音效",
             "Adjust the block outline, cue offset and alert sound");
     EN.put("调整描边颜色、厚度与方块面填充",
-            "Adjust outline colour, thickness and block-face fill");
+            "Adjust outline color, thickness and block-face fill");
     EN.put("设置提及音效、文本与 ID 匹配长度",
             "Set the mention sound, text and ID match length");
     EN.put("设置重复聊天消息的合并窗口", "Set the merge window for repeated chat messages");
     EN.put("调整技能名与可用颜色、缩放和提醒音效",
-            "Adjust ability name/available colours, scale and alert sound");
+            "Adjust ability name/available colors, scale and alert sound");
     EN.put("调整委托列表的排序、缩放与颜色",
-            "Adjust commission ordering, scale and colours");
-    EN.put("调整玩家发光的颜色", "Adjust the player glow colour");
-    EN.put("调整末影龙发光的颜色", "Adjust the ender dragon glow colour");
+            "Adjust commission ordering, scale and colors");
+    EN.put("调整玩家发光的颜色", "Adjust the player glow color");
+    EN.put("调整末影龙发光的颜色", "Adjust the ender dragon glow color");
     EN.put("设置隐藏附近玩家的范围", "Set the range for hiding nearby players");
     EN.put("调整碰撞箱颜色、线宽和视线",
-            "Adjust hitbox colour, line width and line of sight");
+            "Adjust hitbox color, line width and line of sight");
     EN.put("选择要显示碰撞箱的实体类型",
             "Choose which entity types show hitboxes");
     EN.put("控制碰撞箱的显示距离", "Control the hitbox display distance");
     EN.put("样式", "Style");
     EN.put("调整热点样式、颜色、高度、线宽与显示距离",
-            "Adjust hotspot style, colours, height, line width and range");
+            "Adjust hotspot style, colors, height, line width and range");
     EN.put("调整热点类型颜色、高度、线宽与显示距离",
-            "Adjust hotspot colours, height, line width and range");
+            "Adjust hotspot colors, height, line width and range");
     EN.put("设置提示框的滚动方式与灵敏度",
             "Set tooltip scrolling behaviour and sensitivity");
     EN.put("调整手持物品的大小", "Adjust the held item size");
@@ -362,13 +399,12 @@ public final class Localization {
 
     // Theme studio.
     EN.put("主题工作室", "Theme Studio");
-    EN.put("碰撞箱", "Collision boxes");
     EN.put("玩家数值", "Player stats");
     EN.put("重载", "Reload");
     EN.put("保存", "Save");
     EN.put("还原", "Restore");
     EN.put("导出", "Export");
-    EN.put("颜色", "Colours");
+    EN.put("颜色", "Colors");
     EN.put("度量", "Metrics");
     EN.put("按钮", "Buttons");
     EN.put("开关", "Switches");
@@ -396,7 +432,7 @@ public final class Localization {
     EN.put("新主题名字", "New theme name");
     EN.put("名字", "Name");
     EN.put("回车确认 / ESC 取消", "Enter to confirm / ESC to cancel");
-    EN.put("点击左列颜色项打开拾色器", "Pick a colour on the left to open the picker");
+    EN.put("点击左列颜色项打开拾色器", "Pick a color on the left to open the picker");
     EN.put("调试", "Debug");
     // Floating card in the HUD position editor.
     EN.put("当前: ", "Selected: ");
@@ -426,7 +462,7 @@ public final class Localization {
         EN.put("人物发光", "Player Glow");
         EN.put("掉落物发光", "Dropped Item Glow");
         EN.put("按物品稀有度给掉落物添加发光轮廓",
-                "Outline dropped items using their SkyBlock rarity colour");
+                "Outline dropped items using their SkyBlock rarity color");
         EN.put("末影龙发光", "Ender Dragon Glow");
         EN.put("发光颜色", "Glow Color");
         EN.put("隐藏附近玩家", "Hide Nearby Players");
@@ -442,7 +478,7 @@ public final class Localization {
                 "Hide real players standing near a SkyBlock NPC");
         EN.put("传奇海怪警告", "Legendary Sea Creature Warning");
         EN.put("警告", "Warning");
-        EN.put("警告颜色", "Warning Colour");
+        EN.put("警告颜色", "Warning Color");
         EN.put("显示时长", "Display Duration");
         EN.put("检测传奇/神话海怪刷新并显示中央警告",
                 "Detect Legendary/Mythic sea creature spawns and show a centre warning");
@@ -474,13 +510,13 @@ public final class Localization {
         EN.put("行间距跟随缩放，不单独设置",
                 "Line spacing follows the scale and is not set separately");
         EN.put("缩放", "Scale");
-        EN.put("名字颜色", "Name Colour");
-        EN.put("血量颜色", "Health Colour");
-        EN.put("护盾层数颜色", "Shield Hits Colour");
-        EN.put("计时颜色", "Timer Colour");
-        EN.put("易伤颜色", "Vulnerable Colour");
-        EN.put("减伤颜色", "Protection Colour");
-        EN.put("阶段标记颜色", "Phase Marker Colour");
+        EN.put("名字颜色", "Name Color");
+        EN.put("血量颜色", "Health Color");
+        EN.put("护盾层数颜色", "Shield Hits Color");
+        EN.put("计时颜色", "Timer Color");
+        EN.put("易伤颜色", "Vulnerable Color");
+        EN.put("减伤颜色", "Protection Color");
+        EN.put("阶段标记颜色", "Phase Marker Color");
         // Wolf slayer helper
         EN.put("关闭后只重绘已确认属于你的 Boss，归属未知时保留原版名牌",
                 "When off, redraw only your confirmed bosses. Unknown owners keep vanilla labels.");
@@ -502,9 +538,9 @@ public final class Localization {
                 "From the top of the hitbox; 0.25 by default");
         EN.put("浮动幅度", "Bob Amount");
         EN.put("上下浮动的高度，0 关闭", "How far it drifts up and down; 0 disables the motion");
-        EN.put("标记颜色", "Marker Colour");
-        EN.put("仅猎手 T1-T5 的倒计时行有这一段",
-                "Only the Sven countdown line carries this segment");
+        EN.put("标记颜色", "Marker Color");
+        EN.put("仅在 Sven 的倒计时行显示易伤状态",
+                "Vulnerability appears only on Sven's countdown line.");
         // Enderman slayer helper
         EN.put("Quazii 零延迟激光预测", "Quazii zero-ping laser prediction");
         EN.put("隐藏 Quazii 原版激光", "Hide vanilla Quazii laser");
@@ -563,7 +599,7 @@ public final class Localization {
         EN.put("隐藏原版激光粒子", "Hide Vanilla Laser Particles");
         EN.put("隐藏已绘制预测面的 Guardian 原版光束与气泡粒子",
                 "Hide the vanilla Guardian beam and bubble particles for lasers that have prediction planes");
-        EN.put("预测面颜色", "Prediction Plane Colour");
+        EN.put("预测面颜色", "Prediction Plane Color");
         EN.put("按当前延迟预测 Voidgloom 激光的真实旋转位置",
                 "Predict the true rotation of Voidgloom lasers using current latency");
         EN.put("追踪 Nukekubi 头颅", "Track Nukekubi Heads");
@@ -590,14 +626,14 @@ public final class Localization {
         EN.put("绿色距离上限", "Green Distance");
         EN.put("黄色距离", "Yellow Distance");
         EN.put("红色距离下限", "Red Distance");
-        EN.put("近距颜色", "Near Colour");
-        EN.put("中距颜色", "Mid Colour");
-        EN.put("远距颜色", "Far Colour");
+        EN.put("近距颜色", "Near Color");
+        EN.put("中距颜色", "Mid Color");
+        EN.put("远距颜色", "Far Color");
         EN.put("手持钻头时显示燃料条，使用现有条形纹理",
                 "Show the fuel bar while holding a drill using the shared bar artwork");
         EN.put("手持钻头时显示当前/最大燃料",
                 "Show current/max fuel while holding a drill");
-        EN.put("燃料条颜色", "Fuel Bar Colour");
+        EN.put("燃料条颜色", "Fuel Bar Color");
         EN.put("宽度", "Width");
         EN.put("雷瓶显示", "Thunder Bottle Display");
         EN.put("物品拾取记录", "Item Pickup Log");
@@ -609,7 +645,7 @@ public final class Localization {
         EN.put("显示最近获得经验的技能、当前 XP 和下一级需求，图标使用原版物品",
                 "Show the most recently gained skill, current XP and next-level requirement");
         EN.put("仅显示百分比", "Percentage Only");
-        EN.put("文字颜色", "Text Colour");
+        EN.put("文字颜色", "Text Color");
         EN.put("隐藏落地箭矢", "Hide Landed Arrows");
         EN.put("隐藏插体箭矢", "Hide Stuck Arrows");
         EN.put("隐藏草", "Hide Grass");
@@ -705,7 +741,7 @@ public final class Localization {
         EN.put("准星目标变色", "Crosshair Target Colors");
         EN.put("准星外观", "Crosshair Appearance");
     EN.put("瞄准目标变色", "Tint On Target");
-    EN.put("后处理", "Post-processing");
+    EN.put("后处理", "Post-Processing");
         EN.put("友好", "Friendly");
         EN.put("中立", "Neutral");
         EN.put("敌对", "Hostile");
@@ -788,6 +824,17 @@ public final class Localization {
     /** Keys already reported as untranslated, so a missing entry logs once instead of every frame. */
     private static final Set<String> MISSING = new HashSet<>();
 
+    /** English search text is independent of the active UI language. */
+    public static String english(String key) {
+        return EN.getOrDefault(key, "");
+    }
+
+    public static boolean matches(String key, String lowerQuery) {
+        if (key == null || key.isEmpty()) return false;
+        return key.toLowerCase(java.util.Locale.ROOT).contains(lowerQuery)
+                || EN.getOrDefault(key, "").toLowerCase(java.util.Locale.ROOT).contains(lowerQuery);
+    }
+
     public static String tr(String zh) {
         if (zh == null || zh.isEmpty() || !hasCjk(zh)) {
             // Already-localized English (or a non-translatable token) must not be looked up again.
@@ -869,7 +916,10 @@ public final class Localization {
 
     /** Human-readable name of the currently selected language (shown in its own language). */
     public static String displayName() {
-        String lang = ConfigManager.get().language;
+        return displayName(ConfigManager.get().language);
+    }
+
+    public static String displayName(String lang) {
         return switch (lang == null ? "system" : lang) {
             case "zh_cn" -> "中文";
             case "en_us" -> "English";

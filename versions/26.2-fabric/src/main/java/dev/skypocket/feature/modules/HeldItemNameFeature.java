@@ -47,8 +47,7 @@ public final class HeldItemNameFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("位置与大小", "调整手持物品名的缩放与屏幕偏移"),
                 new SliderSetting("缩放", 0.25, 4.0,
@@ -58,10 +57,10 @@ public final class HeldItemNameFeature implements FeatureModule {
                 // and has to keep following it, so what is stored is a delta from that baseline.
                 new SliderSetting("水平偏移", -400, 400,
                         () -> cfg.heldItemNameBlock.heldItemNameOffsetX,
-                        v -> cfg.heldItemNameBlock.heldItemNameOffsetX = (int) Math.round(v), "%.0f", 1),
+                        v -> cfg.heldItemNameBlock.heldItemNameOffsetX = (int) Math.round(v), "%.0f", 1).preserveOnReset(),
                 new SliderSetting("垂直偏移", -400, 400,
                         () -> cfg.heldItemNameBlock.heldItemNameOffsetY,
-                        v -> cfg.heldItemNameBlock.heldItemNameOffsetY = (int) Math.round(v), "%.0f", 1));
+                        v -> cfg.heldItemNameBlock.heldItemNameOffsetY = (int) Math.round(v), "%.0f", 1).preserveOnReset());
     }
 
     /**

@@ -100,6 +100,22 @@ if (-not (Test-Path $sizeFile)) {
 
 # ---- 2 & 3. 生成的 id 表与图集一致 ----------------------------------------
 
+# The small atlas is sampled by enum ordinal. Swapping adjacent icons leaves the PNG size unchanged.
+$enumSource = Get-Content -LiteralPath (Join-Path $java 'IconAtlas.java') -Raw -Encoding UTF8
+$renderSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'render-icons.mjs') -Raw -Encoding UTF8
+$enumBlock = [regex]::Match($enumSource, '(?s)enum\s+Icon\s*\{(.*?)\n\s*\}').Groups[1].Value
+$smallBlock = [regex]::Match($renderSource, '(?s)const\s+SMALL\s*=\s*\{(.*?)\n\};').Groups[1].Value
+$enumIcons = @([regex]::Matches($enumBlock, '(?m)^\s*([A-Z][A-Z0-9_]*)\s*,') |
+    ForEach-Object { $_.Groups[1].Value })
+$atlasIcons = @([regex]::Matches($smallBlock, "name:\s*'([A-Z][A-Z0-9_]*)'") |
+    ForEach-Object { $_.Groups[1].Value })
+if ($enumIcons.Count -eq 0 -or ($enumIcons -join ',') -cne ($atlasIcons -join ',')) {
+    $failures.Add("IconAtlas.Icon 与 render-icons.mjs 的 SMALL 图标顺序不一致。")
+}
+if ($sets -and $atlasIcons.Count -gt ($sets[0].Cols * $sets[0].Rows)) {
+    $failures.Add("SMALL 图标数量超过 AtlasSize.java 声明的容量。")
+}
+
 $idsFile = Join-Path $java 'ModuleIconIds.java'
 if (-not (Test-Path $idsFile)) {
     $failures.Add("缺少 ModuleIconIds.java，先运行 node tools/render-icons.mjs")

@@ -45,8 +45,10 @@ A subset of Lucide's icons are themselves derived from [Feather](https://feather
 MIT licensed rather than ISC. Lucide's licence page lists them individually. Of the icons used here,
 the following appear in that subset and are therefore MIT (Copyright (c) 2013-present Cole Bemis):
 
-`move`, `monitor`, `clock`, `crosshair`, `at-sign`, `chevrons-down`, `arrow-down`,
+`move`, `monitor`, `clock`, `crosshair`, `at-sign`, `chevrons-down`, `arrow-down`, `x`, `layout-grid`,
 `chevron-left`, `chevron-right`, `chevron-up`, `chevron-down`, `search`
+
+The Utilities sidebar glyph uses tool-case from the same pinned Lucide release. The Visibility row reuses eye.
 
 The remainder are original Lucide work under ISC. The module glyphs added for cards that had none -
 `sprout`, `tags`, `paw-print`, `person-running` and `file-box` - are all original Lucide.
@@ -144,13 +146,13 @@ SOFTWARE.
 
 ## Simple Icons
 
-The footer's Modrinth button uses the Modrinth mark from [Simple Icons](https://simpleicons.org),
+The footer's Modrinth and CurseForge buttons use their respective marks from [Simple Icons](https://simpleicons.org),
 whose SVGs are released under CC0 1.0.
 
 - **Version:** 13.0.0 (`simple-icons`)
-- **Files:** `tools/simple-icons-svg/modrinth.svg` — an unmodified copy, fetched by
+- **Files:** `tools/simple-icons-svg/modrinth.svg` and `tools/simple-icons-svg/curseforge.svg` — unmodified copies fetched by
   `tools/fetch-simple-icons.mjs`
-- **Used for:** the footer's Modrinth link
+- **Used for:** the footer's Modrinth and CurseForge links
 - **Why not the official brand pack:** Modrinth publishes no standalone SVG bundle. The obvious
   paths (`modrinth.com/favicon.svg`, `cdn.modrinth.com/branding/*`) return 404, and the community
   art repositories are unmaintained. Simple Icons carries the mark on a 24-unit grid, the same grid
@@ -158,6 +160,8 @@ whose SVGs are released under CC0 1.0.
 - **Modification:** none to the file. The renderer bakes a white `fill` on the root element so the
   atlas can be tinted at draw time, the same step the Octicons mark needs and for the same reason:
   Simple Icons draws with a filled path rather than a stroked `currentColor`.
+
+The [CurseForge SVG](https://unpkg.com/simple-icons@13.0.0/icons/curseforge.svg) identifies the link to SkyPocket on CurseForge. The CurseForge mark belongs to its owner.
 
 **Trademark.** CC0 covers the SVG files, not the marks they depict. The Modrinth logo is a
 trademark of Modrinth; this mod uses it to link to its own Modrinth listing, which is the use the

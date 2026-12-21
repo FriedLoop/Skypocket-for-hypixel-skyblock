@@ -2,6 +2,8 @@ package dev.skypocket.gui;
 
 import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.i18n.Localization;
+import dev.skypocket.ui.Box;
+import dev.skypocket.ui.Painted;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextWeight;
@@ -15,6 +17,23 @@ import static dev.skypocket.gui.PanelGeometry.SIDEBAR_W;
 
 /** One category row in the v2 homepage sidebar. */
 final class SidebarRow extends Control {
+    /** A label in the normal layout flow, with no input or count badge. */
+    static final class Heading extends Box implements Painted {
+        private static final float SCALE = 0.8f;
+        private final String title;
+
+        Heading(String title, boolean first) {
+            super(Style.builder().width(SIDEBAR_W).height(first ? 34f : 46f).build());
+            this.title = title;
+        }
+
+        @Override public void paint(UiPainter painter) {
+            float y = bounds().bottom() - 17f - painter.lineHeight() * SCALE / 2f;
+            painter.textWeighted(Localization.tr(title), bounds().x() + 25f, y,
+                    ClickGuiStyle.sectionTitle(), SCALE, TextWeight.SEMIBOLD);
+        }
+    }
+
     /** Badge digits are drawn smaller than row labels so the count stays secondary. */
     private static final float BADGE_TEXT_SCALE = 0.8f;
     /** Low-opacity neutral fill: a quiet chip, not a button surface. */
@@ -37,6 +56,8 @@ final class SidebarRow extends Control {
         this.selected = selected;
         this.action = action;
     }
+
+    int count() { return count; }
 
     Category category() {
         return category;
@@ -94,9 +115,6 @@ final class SidebarRow extends Control {
                     bounds().height()), ClickGuiStyle.controlRadius(), ClickGuiStyle.sidebarHover());
         }
 
-        // Every row reserves the icon column, even the "all" row which has no icon. Reserving it
-        // rather than collapsing it is what keeps the labels in one vertical line: without that the
-        // first row's text would sit 26px left of every other row's.
         int iconSize = PanelGeometry.SIDEBAR_ICON_SIZE;
         IconAtlas.Icon icon = category.icon();
         float iconX = bounds().x() + 25f + indent;

@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.SliderSetting;
 
@@ -25,7 +26,7 @@ public final class HidePlayersFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     @Override
@@ -39,8 +40,7 @@ public final class HidePlayersFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "设置隐藏附近玩家的范围"),
                 new SliderSetting("范围", 0, 10,

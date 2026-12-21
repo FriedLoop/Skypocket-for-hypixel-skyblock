@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.SliderSetting;
 
@@ -25,7 +26,7 @@ public final class HideSpawnPointPlayersFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     @Override
@@ -44,8 +45,7 @@ public final class HideSpawnPointPlayersFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "隐藏站在 Hub 出生点的真实玩家"),
                 new SliderSetting("出生点范围", 0.1, 3.0,

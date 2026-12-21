@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.HotspotOverlayRenderer;
 
 import dev.skypocket.skyblock.fishing.HotspotTracker;
@@ -55,8 +56,7 @@ public final class FishingHotspotOverlayFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new Header("显示", "调整热点样式、颜色、高度、线宽与显示距离"));
         // The screen works in labels; the config holds ids. Translating at this boundary keeps the

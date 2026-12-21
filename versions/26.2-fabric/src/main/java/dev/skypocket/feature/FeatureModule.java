@@ -1,10 +1,15 @@
 package dev.skypocket.feature;
 
+import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
+import dev.skypocket.gui.setting.SettingDefaults;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * One self-contained feature: its identity, its settings, its HUD element and its lifecycle.
@@ -21,7 +26,7 @@ import java.util.List;
  *
  * <h2>Status</h2>
  *
- * <p>All 39 features implement this and register through {@link ModuleAdapter} from
+ * <p>All built-in features implement this and register through {@link ModuleAdapter} from
  * {@link FeatureCatalog} at client init. {@link #hud()} is fully wired: every one of the position
  * editor's 23 targets comes from a feature's spec, and {@code HudPositionSync} derives its
  * fallback positions from the same declarations.
@@ -52,6 +57,11 @@ public interface FeatureModule {
 
     /** Which sidebar node the feature's card appears under. */
     Category category();
+
+    /** Optional cross-category capabilities, fixed for the lifetime of this module. */
+    default Set<FeatureTag> functionalTags() {
+        return Set.of();
+    }
 
     /**
      * Whether the feature only means anything on Hypixel SkyBlock.
@@ -97,6 +107,11 @@ public interface FeatureModule {
      * (DEVELOPMENT.md 5, "the toggle updates very slowly").
      */
     default List<Setting> settings() {
+        return SettingDefaults.build(ConfigManager.get(), this::buildSettings);
+    }
+
+    /** Build the same rows for live and factory configs. Use visibleWhen for conditional rows. */
+    default List<Setting> buildSettings(ModConfig cfg) {
         return List.of();
     }
 

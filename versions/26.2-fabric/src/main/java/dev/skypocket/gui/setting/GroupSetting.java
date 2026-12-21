@@ -63,6 +63,8 @@ public final class GroupSetting extends Setting {
 
     public boolean switchValue() { return getter != null && getter.getAsBoolean(); }
 
+    void restoreValue(boolean value) { setter.accept(value); }
+
     public void toggleSwitch() {
         if (getter != null) {
             setter.accept(!getter.getAsBoolean());
@@ -75,7 +77,7 @@ public final class GroupSetting extends Setting {
             return true;
         }
         for (Setting child : children) {
-            if (child.matches(q)) {
+            if (child.isVisible() && child.matches(q)) {
                 return true;
             }
         }

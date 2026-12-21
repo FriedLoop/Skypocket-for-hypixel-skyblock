@@ -51,14 +51,14 @@ class SidebarCountTest {
             new TestFeature("a", "Alpha", Category.HUD, false, false),
             new TestFeature("b", "Beta", Category.HUD, false, true),
             new TestFeature("c", "Gamma", Category.MINING, false, false),
-            new TestFeature("d", "Delta", Category.ESP, true, false));
+            new TestFeature("d", "Delta", Category.VISIBILITY, true, false));
 
     @Test
     void totalCountsFollowCategories() {
         assertEquals(4, PanelGeometry.countFeatures(Category.ALL, "", FEATURES));
         assertEquals(2, PanelGeometry.countFeatures(Category.HUD, "", FEATURES));
         assertEquals(1, PanelGeometry.countFeatures(Category.MINING, "", FEATURES));
-        assertEquals(1, PanelGeometry.countFeatures(Category.ESP, "", FEATURES));
+        assertEquals(1, PanelGeometry.countFeatures(Category.VISIBILITY, "", FEATURES));
         assertEquals(0, PanelGeometry.countFeatures(Category.COMBAT, "", FEATURES));
     }
 
@@ -69,12 +69,12 @@ class SidebarCountTest {
         // Card tag matches: WIP on Beta, SKB on Delta, category code MIN on Gamma.
         assertEquals(1, PanelGeometry.countFeatures(Category.HUD, "wip", FEATURES));
         assertEquals(0, PanelGeometry.countFeatures(Category.HUD, "skb", FEATURES));
-        assertEquals(1, PanelGeometry.countFeatures(Category.ESP, "skb", FEATURES));
+        assertEquals(1, PanelGeometry.countFeatures(Category.VISIBILITY, "skb", FEATURES));
         assertEquals(1, PanelGeometry.countFeatures(Category.MINING, "min", FEATURES));
         assertEquals(0, PanelGeometry.countFeatures(Category.HUD, "zzz", FEATURES));
 
         List<Feature> visible = PanelGeometry.visibleFeatures(
-                new PanelView(null, Category.HUD, 0, "wip", FEATURES));
+                new PanelView(null, Category.HUD, "wip", FEATURES));
         assertEquals(visible.size(), PanelGeometry.countFeatures(Category.HUD, "wip", FEATURES),
                 "the badge and the grid must agree about what a query matches");
     }
@@ -113,6 +113,17 @@ class SidebarCountTest {
         @Override public void pushClip(Rect rect) { }
 
         @Override public void popClip() { }
+    }
+
+    @Test void sectionHeadingUsesPrimaryWithoutInputOrBadge() {
+        var heading = new SidebarRow.Heading("HUD", true);
+        LayoutEngine.layout(heading, 290f, 34f, MONO);
+        var painter = new RecordingPainter();
+        heading.paint(painter);
+        assertEquals(false, heading.acceptsPointer());
+        assertEquals(0, painter.fills.size());
+        assertEquals(1, painter.rawTexts.size());
+        assertEquals(dev.skypocket.gui.theme.GuiTheme.current().primary(), painter.rawTexts.getFirst().color());
     }
 
     private static SidebarRow row() {

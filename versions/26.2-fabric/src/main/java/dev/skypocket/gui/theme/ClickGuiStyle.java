@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * The single source of truth for the Click GUI's controls.
  *
- * <p>{@link GuiTheme} exposes only semantic colours: window, chrome, surface, control, field,
+ * <p>{@link GuiTheme} exposes only semantic colours: window, chrome, sidebar, surface, control, field,
  * primary, text and switch states. Component states (hover, selected rows, disabled surfaces,
  * floating-card alpha, selection and scrollbars) are derived here. The old method names remain
  * because callers already read naturally; they now delegate to a much smaller palette.
@@ -41,11 +41,11 @@ public final class ClickGuiStyle {
     }
 
     public static int sidebarRgb() {
-        return GuiTheme.current().chrome() & 0xFFFFFF;
+        return GuiTheme.current().sidebar() & 0xFFFFFF;
     }
 
     public static int sidebarDividerRgb() {
-        return mix(GuiTheme.current().chrome(), GuiTheme.current().window(), 0.5f) & 0xFFFFFF;
+        return mix(GuiTheme.current().sidebar(), GuiTheme.current().window(), 0.5f) & 0xFFFFFF;
     }
 
     public static int tab() {
@@ -87,7 +87,7 @@ public final class ClickGuiStyle {
         return hover(GuiTheme.current().control());
     }
 
-    /** Primary fill for enabled/selected states. Never use it for text. */
+    /** Primary accent for active elements and sidebar headings. */
     public static int accent() {
         return GuiTheme.current().primary();
     }
@@ -171,6 +171,10 @@ public final class ClickGuiStyle {
     /** The card tag for a work-in-progress module. See {@link #tagSkyblock()} for why it is fixed. */
     public static int tagWip() {
         return 0xFFF0A030;
+    }
+
+    public static int functionalTag() {
+        return GuiTheme.current().functionalTag();
     }
 
     public static int selection() {

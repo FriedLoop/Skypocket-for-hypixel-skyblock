@@ -17,6 +17,8 @@ public final class BooleanSetting extends Setting {
 
     public boolean value() { return getter.getAsBoolean(); }
 
+    void restoreValue(boolean value) { setter.accept(value); }
+
     public void toggle() { setter.accept(!getter.getAsBoolean()); }
 
     public BooleanSetting(String label, BooleanSupplier getter, Consumer<Boolean> setter) {

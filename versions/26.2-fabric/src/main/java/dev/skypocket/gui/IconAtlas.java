@@ -30,11 +30,9 @@ final class IconAtlas {
         PICKAXE,
         SWORDS,
         FISH,
-        RADAR,
+        EYE,
         WIRE_CUBE,
-        BELL,
-        /** The Movement category row - a running figure. */
-        RUNNING,
+        TOOL_CASE,
         MONITOR,
         LAYERS,
         /** The footer's HUD position button. */
@@ -56,6 +54,11 @@ final class IconAtlas {
         /** The module card's live warning badge. */
         CIRCLE_EXCLAMATION,
         BADGE_EXCLAMATION,
+        CIRCLE_CHECK,
+        LIST_CLOCK,
+        CURSEFORGE,
+        X,
+        LAYOUT_GRID,
     }
 
     private static final int CELL = AtlasSize.smallCell();

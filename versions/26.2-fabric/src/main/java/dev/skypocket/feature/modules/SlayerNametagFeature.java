@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.SlayerNametagRenderer;
 
 import dev.skypocket.skyblock.slayer.SlayerNametagTracker;
@@ -67,8 +68,7 @@ public final class SlayerNametagFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示",
                         "重绘 boss 头顶的名牌；倒计时在最上面一行"),
@@ -117,7 +117,7 @@ public final class SlayerNametagFeature implements FeatureModule {
                 new ColorSetting("易伤颜色",
                         () -> cfg.slayerNametagBlock.slayerNametagVulnerableColor,
                         v -> cfg.slayerNametagBlock.slayerNametagVulnerableColor = v)
-                        .hint("仅猎手 T1-T5 的倒计时行有这一段"),
+                        .hint("仅在 Sven 的倒计时行显示易伤状态"),
                 new ColorSetting("减伤颜色",
                         () -> cfg.slayerNametagBlock.slayerNametagProtectedColor,
                         v -> cfg.slayerNametagBlock.slayerNametagProtectedColor = v),

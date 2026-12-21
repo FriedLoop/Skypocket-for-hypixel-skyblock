@@ -1,6 +1,5 @@
 package dev.skypocket.ui.widget;
 
-import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.UiPainter;
@@ -13,9 +12,7 @@ import java.util.function.IntSupplier;
 /**
  * A saturation/value square, hue and alpha bars, and the preset swatches.
  *
- * <p>HEX/RGBA editors live beside it as TextFields rather than inside it - {@link ColorField} builds
- * the row-and-popup form, and {@link #editor} builds the inline form for hosts that show the picker
- * without a popup.
+ * <p>{@link ColorEditor} pairs this surface with the shared HEX/RGBA fields.
  */
 public final class ColorPickerPanel extends Control {
     static final int PAD = 8;
@@ -23,10 +20,10 @@ public final class ColorPickerPanel extends Control {
     static final int BAR_W = 18;
     static final int GAP = 8;
     static final int FIELD_X = 205;
-    static final int FIELD_W = 52;
+    static final int FIELD_W = 128;
     static final int FIELD_H = 20;
     static final int CHANNEL_STEP = 28;
-    static final int PRESET_X = 265;
+    static final int PRESET_X = FIELD_X + FIELD_W + GAP;
     static final int PRESET_Y = 8;
     static final int PRESET_W = 16;
     static final int PRESET_H = 16;
@@ -34,8 +31,9 @@ public final class ColorPickerPanel extends Control {
     static final int PRESET_GAP = 3;
     static final int PRESET_COLS = 2;
 
-    public static final int CONTENT_W = 309;
-    public static final int CONTENT_H = 148;
+    static final int CONTENT_W = PRESET_X + PRESET_COLS * PRESET_W
+            + (PRESET_COLS - 1) * PRESET_GAP + PAD + 1;
+    static final int CONTENT_H = SQUARE + 2 * PAD;
 
     private static final int[] HUE_STOPS = {
             0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000
@@ -397,102 +395,5 @@ public final class ColorPickerPanel extends Control {
         }
         return ((alpha & 0xFF) << 24) | (Math.round(r * 255f) << 16)
                 | (Math.round(g * 255f) << 8) | Math.round(b * 255f);
-    }
-
-    /**
-     * Builds the complete colour editor - square, bars, presets, and the hex and RGBA fields - as one
-     * element that can be embedded directly in a page.
-     *
-     * <p>This panel on its own is only the visual half: the numeric fields are separate TextFields
-     * that ColorField creates and positions. A host that needs the editor inline rather than behind a
-     * popup had to redefine all of it, which is why a drawer migration once produced a picker with no
-     * inputs and nothing hit-testable. The combination lives here now so both hosts share it.
-     *
-     * <p>Width and height are {@link #CONTENT_W} and {@link #CONTENT_H}; the caller lays this out at
-     * those dimensions.
-     */
-    public static Box editor(IntSupplier getter, IntConsumer setter, WidgetPalette palette) {
-        return editor(getter, setter, palette, true);
-    }
-
-    /**
-     * @param cacheStaticLayer false when the host draws this under a scaled pose, which would make
-     *                         the internal cache bake at the wrong resolution; see
-     *                         {@link #cacheStaticLayer(boolean)}
-     */
-    public static Box editor(IntSupplier getter, IntConsumer setter, WidgetPalette palette,
-                             boolean cacheStaticLayer) {
-        Box holder = new Box(Style.builder()
-                .width(CONTENT_W)
-                .height(CONTENT_H)
-                .build());
-        ColorPickerPanel panel = new ColorPickerPanel(getter, setter, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(0f).top(0f)
-                .width(CONTENT_W)
-                .height(CONTENT_H)
-                .build(), palette);
-        panel.cacheStaticLayer(cacheStaticLayer);
-        holder.add(panel);
-
-        panel.seed(getter.getAsInt());
-
-        TextField hex = embedField(8, "#", palette);
-        TextField[] channels = {
-                embedField(36, "R", palette),
-                embedField(64, "G", palette),
-                embedField(92, "B", palette),
-                embedField(120, "A", palette)
-        };
-
-        // Fields mirror the colour and write back through the same setter the panel uses. Keeping
-        // them out of focus is what stops a keystroke from being overwritten on the next sync.
-        hex.text(String.format("%06X", getter.getAsInt() & 0xFFFFFF));
-        hex.onChange(text -> {
-            String s = text.trim();
-            if (s.startsWith("#")) {
-                s = s.substring(1);
-            }
-            if (s.length() != 6) {
-                return;
-            }
-            try {
-                int next = (getter.getAsInt() & 0xFF000000) | Integer.parseInt(s, 16);
-                panel.adopt(next);
-                setter.accept(next);
-            } catch (NumberFormatException ignored) {
-            }
-        });
-        int[] shifts = {16, 8, 0, 24};
-        for (int i = 0; i < channels.length; i++) {
-            int shift = shifts[i];
-            channels[i].text(Integer.toString((getter.getAsInt() >> shift) & 0xFF));
-            channels[i].onChange(text -> {
-                int parsed;
-                try {
-                    parsed = Integer.parseInt(text.trim());
-                } catch (NumberFormatException e) {
-                    return;
-                }
-                int clamped = Math.max(0, Math.min(255, parsed));
-                int mask = 0xFF << shift;
-                int next = (getter.getAsInt() & ~mask) | (clamped << shift);
-                panel.adopt(next);
-                setter.accept(next);
-            });
-            holder.add(channels[i]);
-        }
-        holder.add(hex);
-        return holder;
-    }
-
-    private static TextField embedField(int y, String label, WidgetPalette palette) {
-        return new TextField("", label, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(FIELD_X)
-                .top(y)
-                .width(FIELD_W)
-                .height(FIELD_H)
-                .build(), palette);
     }
 }

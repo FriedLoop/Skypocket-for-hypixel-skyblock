@@ -45,8 +45,7 @@ public final class ItemModelFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("外观", "调整手持物品的大小"),
                 new SliderSetting("物品大小", 0.1, 4.0,

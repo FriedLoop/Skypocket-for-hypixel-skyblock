@@ -31,7 +31,7 @@ import dev.skypocket.ui.mc.InputBridge;
 import dev.skypocket.ui.mc.McUiPainter;
 import dev.skypocket.ui.widget.Button;
 import dev.skypocket.ui.widget.Card;
-import dev.skypocket.ui.widget.ColorPickerPanel;
+import dev.skypocket.ui.widget.ColorEditor;
 import dev.skypocket.ui.widget.Slider;
 import dev.skypocket.ui.widget.TextField;
 import dev.skypocket.ui.widget.WidgetPalette;
@@ -63,7 +63,7 @@ import java.util.List;
  * cache would only add invalidation bugs. ADR-0004 applies the same reasoning to {@code ModulesPage}.
  */
 final class DevDrawer {
-    private static final int WIDTH = 340;
+    private static final int WIDTH = 416;
     private static final int PAD = 12;
     private static final int TITLE_H = 28;
     private static final int THEME_ROW = 26;
@@ -110,7 +110,12 @@ final class DevDrawer {
     /** The token list's scroll view, kept so its wheel animation can be advanced before painting. */
     private ScrollView tokenScroll;
     private InputRouter input;
-    private int builtForHash;
+    private boolean treeDirty = true;
+    private boolean showingStatus;
+    private int layoutHeight = -1;
+    private float layoutScale;
+    private Text metricsText;
+    private ColorEditor activeColorEditor;
 
     DevDrawer() {
         rebuildTokenList();
@@ -120,6 +125,15 @@ final class DevDrawer {
 
     boolean isOpen() {
         return open;
+    }
+
+    boolean blocksSearchShortcut() {
+        return open && (modal != MODAL_NONE || dragging || input != null
+                && (input.captured() != null || input.focused() instanceof TextField));
+    }
+
+    void clearFocus() {
+        if (input != null) input.focus(null);
     }
 
     void open() {
@@ -156,10 +170,14 @@ final class DevDrawer {
         int y = y(screenH);
         int h = height(screenH);
 
-        ensureBuilt();
-        LayoutEngine.layout(root, WIDTH, h, MEASURER);
+        ensureLayout(h);
+        if (activeColorEditor != null) activeColorEditor.syncFields();
         if (tokenScroll != null) {
             tokenScroll.advance(System.nanoTime());
+        }
+        String summary = ClickGuiPerfMetrics.summary();
+        if (!metricsText.value().equals(summary)) {
+            metricsText.value(summary);
         }
 
         // The drawer is one design canvas scaled by the same factor as the panel, so its text is the
@@ -169,17 +187,6 @@ final class DevDrawer {
         // setting the render scale to 1 for this draw made them sharp but 1/renderScale too large,
         // because the geometry around them stayed at screen pixels.
         //
-        // The drawer is laid out in screen units - its design constants are multiplied by the panel
-        // scale before they reach the layout engine - so the pose only translates and never scales.
-        //
-        // That matters for more than tidiness: ColorPickerPanel bakes its static layer into its own
-        // texture, sized from the pose scale it sees. Under a scaled pose it recorded a
-        // half-resolution texture while drawing full-size content, and the picker was clipped at the
-        // bottom and right until something invalidated its cache. A 1:1 pose keeps that inner cache
-        // consistent.
-        //
-        // Text stays the right size because the rasterisation scale is pinned to the same factor the
-        // panel uses, so a fontScale of 1 renders the same number of pixels here as it does there.
         float scale = scale();
         McUiPainter painter = new McUiPainter(graphics);
         org.joml.Matrix3x2fStack pose = graphics.pose();
@@ -224,8 +231,7 @@ final class DevDrawer {
             grabY = my - y;
             return true;
         }
-        ensureBuilt();
-        LayoutEngine.layout(root, WIDTH, h, MEASURER);
+        ensureLayout(h);
         input.pointerDown(new PointerEvent(designX(mx, x), designY(my, y), 0,
                 shift ? Modifiers.SHIFT : 0));
         return true;
@@ -270,8 +276,7 @@ final class DevDrawer {
         }
         int x = x(screenW);
         int y = y(screenH);
-        ensureBuilt();
-        LayoutEngine.layout(root, WIDTH, height(screenH), MEASURER);
+        ensureLayout(height(screenH));
         input.pointerMove(new PointerEvent(designX(mx, x), designY(my, y), 0, 0));
     }
 
@@ -291,8 +296,7 @@ final class DevDrawer {
         }
         int x = x(screenW);
         int y = y(screenH);
-        ensureBuilt();
-        LayoutEngine.layout(root, WIDTH, height(screenH), MEASURER);
+        ensureLayout(height(screenH));
         input.wheel(new WheelEvent(designX(mx, x), designY(my, y), (float) amount, 0));
         return true;
     }
@@ -376,25 +380,27 @@ final class DevDrawer {
 
     /** Forces a rebuild on the next frame. */
     private void invalidate() {
-        builtForHash = 0;
+        treeDirty = true;
     }
 
-    private void ensureBuilt() {
-        // The status line is part of the tree and expires on a clock, so its presence has to be part
-        // of the rebuild key - otherwise a message would stay until something else changed.
-        boolean statusLive = !status.isEmpty() && System.currentTimeMillis() <= statusUntil;
-        int hash = (selected == null ? 0 : selected.hashCode()) * 31
-                + themeIndex * 17
-                + (target == null ? 0 : target.hashCode())
-                + (statusLive ? 1 : 0);
-        if (root != null && builtForHash == hash) {
-            return;
+    private void ensureLayout(int height) {
+        boolean live = !status.isEmpty() && System.currentTimeMillis() <= statusUntil;
+        if (treeDirty || showingStatus != live) {
+            build();
+            treeDirty = false;
+            showingStatus = live;
+            layoutHeight = -1;
         }
-        builtForHash = hash;
-        build();
+        float currentScale = scale();
+        if (layoutHeight == height && layoutScale == currentScale) return;
+        LayoutEngine.layout(root, WIDTH, height, MEASURER);
+        tokenScroll.refresh();
+        layoutHeight = height;
+        layoutScale = currentScale;
     }
 
     private void build() {
+        activeColorEditor = null;
         Box page = new Box(Style.builder()
                 .width(Dimension.points(WIDTH))
                 .direction(Style.Direction.COLUMN)
@@ -408,6 +414,11 @@ final class DevDrawer {
         page.add(shell);
 
         shell.add(titleBar());
+        metricsText = new Text(ClickGuiPerfMetrics.summary(),
+                Style.builder().width(Dimension.percent(100f)).height(Dimension.points(18f))
+                        .padding(new Insets(0f, PAD, 0f, PAD)).build(),
+                0.65f, TextWeight.REGULAR);
+        shell.add(metricsText);
         shell.add(themeRow());
 
         int editorH = selected != null && isColorToken(selected) ? PICKER_H : METRIC_H;
@@ -426,7 +437,7 @@ final class DevDrawer {
             Box slot = new Box(Style.builder()
                     .width(Dimension.percent(100f))
                     .height(Dimension.points(isColorToken(selected)
-                            ? ColorPickerPanel.CONTENT_H : METRIC_H))
+                            ? ColorEditor.CONTENT_H : METRIC_H))
                     .flexShrink(0f)
                     .direction(Style.Direction.COLUMN)
                     .build());
@@ -588,22 +599,13 @@ final class DevDrawer {
                 palette, Button.SurfaceMode.MENU_ONLY);
     }
 
-    private UiElement colorEditor(String token) {
-        // The complete editor - square, bars, presets, hex and RGBA fields - comes from one factory.
-        // Assembling it here is what produced a picker with no inputs on an earlier attempt: the
-        // panel is only the visual half, and the numeric fields are separate TextFields.
-        // cacheStaticLayer=false: this drawer draws under pose.scale(effectiveScale), and the
-        // picker's internal cache sizes its texture from that pose - at half scale it baked a
-        // half-resolution copy and clipped the bottom and right of the panel until something
-        // invalidated the cache. Drawing the static layer live costs a few hundred fills per frame
-        // only while a colour token is selected.
-        return ColorPickerPanel.editor(
-                () -> ThemeStore.color(token),
-                value -> {
-                    ThemeStore.setColor(token, value);
-                    ConfigManager.touch();
-                },
-                palette, false);
+    private ColorEditor colorEditor(String token) {
+        // Keep the picker's static cache off under the drawer's scaled pose.
+        activeColorEditor = new ColorEditor(() -> ThemeStore.color(token), value -> {
+            ThemeStore.setColor(token, value);
+            ConfigManager.touch();
+        }, palette, false);
+        return activeColorEditor;
     }
 
     private UiElement metricEditor(String token) {

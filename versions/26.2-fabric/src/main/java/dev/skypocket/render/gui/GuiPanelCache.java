@@ -42,6 +42,27 @@ public final class GuiPanelCache {
             Collections.newSetFromMap(new WeakHashMap<>());
     private static int nextSlotId;
 
+    // The same content key can be drawn at a different resolution after a resize or scale change.
+    static final class Geometry {
+        private int width, height;
+        private float scaleX, scaleY, guiScale;
+
+        boolean update(int w, int h, float sx, float sy, float gui) {
+            if (width == w && height == h && scaleX == sx && scaleY == sy && guiScale == gui) return false;
+            width = w;
+            height = h;
+            scaleX = sx;
+            scaleY = sy;
+            guiScale = gui;
+            return true;
+        }
+    }
+
+    private static long hits;
+    private static long requests;
+    public static long hits() { return hits; }
+    public static long requests() { return requests; }
+
     /** Draws the page's content in its own local coordinates; the caller sets the pose. */
     public interface PanelContent {
         void drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta);
@@ -53,6 +74,7 @@ public final class GuiPanelCache {
     /** One independently baked page/chrome/popup cache. */
     public static final class Slot {
         private final int id = nextSlotId++;
+        private final Geometry geometry = new Geometry();
         private final GuiRenderState recordedState = new GuiRenderState();
         private GuiRenderer guiRenderer;
         private RenderTarget target;
@@ -84,15 +106,19 @@ public final class GuiPanelCache {
         public boolean draw(GuiGraphicsExtractor graphics, long key, int panelWidth, int panelHeight,
                             float scaleX, float scaleY, boolean animating, PanelContent content,
                             int mouseX, int mouseY, float delta) {
-            register();
-            if (disabled) {
-                return false;
-            }
             lastBlitScaleX = 1f;
             lastBlitScaleY = 1f;
+            if (disabled || !ConfigManager.get().clickGuiPanelCache) return false;
             float liveScale = Minecraft.getInstance().getWindow().getGuiScale();
             if (Math.abs(liveScale - Math.round(liveScale)) > 0.001f) {
                 return false;
+            }
+            register();
+            requests++;
+            if (geometry.update(panelWidth, panelHeight, scaleX, scaleY, liveScale)) {
+                pendingBake = recordedValid = false;
+                lastKey = recordedKey = bakedKey = Long.MIN_VALUE;
+                cachedFrames = 0;
             }
             // Reuse does not depend on `animating`: a page that slides or scales still has an
             // up-to-date texture, and blitting it inside whatever pose the caller pushed is far
@@ -130,18 +156,18 @@ public final class GuiPanelCache {
                             0f, 1f, 1f, 0f,
                             -1, scissor));
                     cachedFrames++;
+                    hits++;
                     return true;
                 } catch (Throwable t) {
                     fail("blitting the cached page", t);
                     return false;
                 }
             }
-            if (ConfigManager.get().clickGuiPanelCache && recordedValid
+            if (recordedValid
                     && key == recordedKey && bakedKey != key && !pendingBake) {
                 pendingBake = true;
             }
-            if (ConfigManager.get().clickGuiPanelCache
-                    && key == lastKey && key != recordedKey) {
+            if (key == lastKey && key != recordedKey) {
                 record(key, panelWidth, panelHeight, scaleX, scaleY, content, mouseX, mouseY, delta);
             }
             lastKey = key;
@@ -337,7 +363,7 @@ public final class GuiPanelCache {
 
     /** Bakes every active slot; called before the GUI pass. */
     public static void bakePending() {
-        for (Slot slot : new ArrayList<>(SLOTS)) {
+        for (Slot slot : SLOTS) {
             slot.bakePending();
         }
     }

@@ -13,10 +13,10 @@ final class SlayerRadarSettings {
     }
 
     static List<Setting> appearance(SlayerRadarConfig radar) {
-        return List.of(
+        List<Setting> rows = List.of(
                 new BooleanSetting("自动居中",
                         () -> radar.autoCenter,
-                        v -> radar.autoCenter = v)
+                        v -> radar.autoCenter = v).preserveOnReset()
                         .hint("将雷达固定在屏幕中央；关闭后可手动摆放位置"),
                 new SliderSetting("轨道半径", 16, 160,
                         () -> radar.radius,
@@ -63,5 +63,7 @@ final class SlayerRadarSettings {
                 new ColorSetting("远距颜色",
                         () -> radar.farColor,
                         v -> radar.farColor = v));
+        rows.forEach(Setting::sharedOnReset);
+        return rows;
     }
 }

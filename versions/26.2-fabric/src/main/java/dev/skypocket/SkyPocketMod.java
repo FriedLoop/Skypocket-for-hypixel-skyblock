@@ -2,6 +2,7 @@ package dev.skypocket;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.render.gui.GuiCardMasks;
 import dev.skypocket.render.gui.GuiCornerTextures;
 import dev.skypocket.gui.OneClickScreen;
 import dev.skypocket.skyblock.TabListText;
@@ -127,6 +128,7 @@ public final class SkyPocketMod implements ClientModInitializer {
         // Before GuiCornerTextures.tick: queues any changed radius range so this tick bakes it.
         ClientTickEvents.END_CLIENT_TICK.register(client -> dev.skypocket.gui.ClickGuiPrewarm.tickWhileOpen());
         ClientTickEvents.END_CLIENT_TICK.register(client -> GuiCornerTextures.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> GuiCardMasks.tick());
         // Most injections are require = 0 so a renamed target disables one feature instead of
         // stopping the game; this turns that silence into a startup log line.
         dev.skypocket.diagnostics.MixinTargetCheck.report();

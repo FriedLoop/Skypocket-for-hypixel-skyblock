@@ -56,8 +56,7 @@ public final class CommissionsFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new Header("显示", "调整委托列表的排序、缩放与颜色"));
         settings.add(new BooleanSetting("隐藏已完成的委托",

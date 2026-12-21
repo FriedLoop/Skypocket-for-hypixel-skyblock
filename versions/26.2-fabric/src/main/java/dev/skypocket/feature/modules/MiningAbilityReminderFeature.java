@@ -16,6 +16,7 @@ import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.config.feature.MiningAbilityReminderConfig;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
 import dev.skypocket.hud.MiningAbilityHudElement;
@@ -24,6 +25,7 @@ import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Reminds the player when the pickaxe ability comes off cooldown. SkyBlock-only. */
 public final class MiningAbilityReminderFeature implements FeatureModule {
@@ -36,6 +38,11 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     @Override
     public String name() {
         return "挖矿技能提醒";
+    }
+
+    @Override
+    public Set<FeatureTag> functionalTags() {
+        return Set.of(FeatureTag.NTF);
     }
 
     @Override
@@ -69,8 +76,7 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> cooldown = new ArrayList<>();
         cooldown.add(new SliderSetting("冷却缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilityScale,

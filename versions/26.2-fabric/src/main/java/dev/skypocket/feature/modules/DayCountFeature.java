@@ -50,8 +50,7 @@ public final class DayCountFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "调整世界天数文字大小"),
                 new SliderSetting("大小", 0.25, 6.0,

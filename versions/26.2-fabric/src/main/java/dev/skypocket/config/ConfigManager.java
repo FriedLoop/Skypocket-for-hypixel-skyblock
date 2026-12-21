@@ -14,8 +14,10 @@ public final class ConfigManager {
     private static final dev.skypocket.SkyPocketLog LOGGER =
             dev.skypocket.SkyPocketLog.of("config");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_PATH =
-            FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
+    // Resolving the Fabric directory is an I/O concern. In-memory edits only need touch().
+    private static Path configPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("skypocket.json");
+    }
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
     public static final int CURRENT_VERSION = 25;
@@ -194,9 +196,10 @@ public final class ConfigManager {
     }
 
     public static void load() {
+        Path path = configPath();
         boolean fresh = false;
-        if (Files.exists(CONFIG_PATH)) {
-            try (var reader = Files.newBufferedReader(CONFIG_PATH)) {
+        if (Files.exists(path)) {
+            try (var reader = Files.newBufferedReader(path)) {
                 config = ConfigJson.read(GSON, reader);
             } catch (IOException | RuntimeException e) {
                 // A parse failure used to be almost invisible: defaults replaced the settings in memory,
@@ -268,9 +271,10 @@ public final class ConfigManager {
      * hand instead of re-entering every setting.
      */
     private static void backUpUnreadable(Exception cause) {
-        Path backup = CONFIG_PATH.resolveSibling(CONFIG_PATH.getFileName() + ".unreadable");
+        Path path = configPath();
+        Path backup = path.resolveSibling(path.getFileName() + ".unreadable");
         try {
-            Files.copy(CONFIG_PATH, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             LOGGER.error("could not read the config; it was copied to {} and defaults are in use",
                     backup.getFileName(), cause);
         } catch (IOException copy) {
@@ -279,28 +283,29 @@ public final class ConfigManager {
     }
 
     public static void save() {
+        Path path = configPath();
         revision++;
         config.sanitize();
         try {
-            Files.createDirectories(CONFIG_PATH.getParent());
+            Files.createDirectories(path.getParent());
             // Keep the last good file next to it. Saves are infrequent (a setting change, closing a
             // screen), so the copy is cheap, and it turns "my settings were wiped" into "rename .bak".
-            if (Files.exists(CONFIG_PATH)) {
-                Files.copy(CONFIG_PATH, CONFIG_PATH.resolveSibling(CONFIG_PATH.getFileName() + ".bak"),
+            if (Files.exists(path)) {
+                Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"),
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
             // Write to a temporary file and swap it in. Writing straight into the real file means a crash
             // (or a killed game) leaves it truncated, and the next start cannot parse it - which is one
             // way every setting ends up back at its default.
-            Path temp = CONFIG_PATH.resolveSibling(CONFIG_PATH.getFileName() + ".tmp");
+            Path temp = path.resolveSibling(path.getFileName() + ".tmp");
             try (var writer = Files.newBufferedWriter(temp)) {
                 GSON.toJson(config, writer);
             }
             try {
-                Files.move(temp, CONFIG_PATH, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                         java.nio.file.StandardCopyOption.ATOMIC_MOVE);
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                Files.move(temp, CONFIG_PATH, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
             LOGGER.warn("Failed to write config", e);

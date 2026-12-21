@@ -1,7 +1,5 @@
 package dev.skypocket.gui;
 
-import java.util.Locale;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -143,8 +141,10 @@ public final class PanelGeometry {
     public static final int NAV_ICON_SIZE = 24;
     public static final int NAV_GAP = 8;
     public static final int NAV_X = SIDEBAR_W + 32;
-    public static final int SEARCH_X = NAV_X + (NAV_SIZE + NAV_GAP) * 2;
-    public static final int SEARCH_W = PANEL_W - SIDEBAR_W - 64 - (NAV_SIZE + NAV_GAP) * 2;
+    public static final int CLOSE_X = PANEL_W - 32 - NAV_SIZE;
+    public static final int LAYOUT_X = CLOSE_X - NAV_SIZE - NAV_GAP;
+    public static final int SEARCH_W = (PANEL_W - SIDEBAR_W - 64 - (NAV_SIZE + NAV_GAP) * 2) / 2;
+    public static final int SEARCH_X = SIDEBAR_W + (PANEL_W - SIDEBAR_W - SEARCH_W) / 2;
     /** Leading search icon inside the search field: 18px glyph, 11px from the left edge. */
     public static final int SEARCH_ICON_INSET = 11;
     public static final int SEARCH_ICON_SIZE = 18;
@@ -206,31 +206,6 @@ public final class PanelGeometry {
     public static final int FOOTER_BTN_X = FOOTER_ROW_LEFT;
     public static final int FOOTER_GEAR_X = FOOTER_BTN_X + FOOTER_BTN_W + FOOTER_BTN_GAP;
 
-    /**
-     * The GitHub button, pinned to the footer's right edge.
-     *
-     * <p>Deliberately not derived from {@link #FOOTER_ROW_WIDTH}: that span is measured from
-     * {@code SIDEBAR_W} and describes the sidebar column the other two buttons align to. This one
-     * belongs to the opposite edge of the panel, so it is measured from {@link #PANEL_W} - sharing
-     * the arithmetic would tie it to a width it has nothing to do with.
-     *
-     * <p>Same size as the gear so the two read as one row, and inset by the same
-     * {@link #FOOTER_ROW_LEFT} the left side uses, which makes the two margins mirror each other.
-     */
-    public static final int FOOTER_GITHUB_SIZE = FOOTER_BTN_H;
-    public static final int FOOTER_GITHUB_X = PANEL_W - FOOTER_ROW_LEFT - FOOTER_GITHUB_SIZE;
-
-    /**
-     * The Modrinth button, immediately left of the GitHub one.
-     *
-     * <p>Derived from {@link #FOOTER_GITHUB_X} backwards through {@link #FOOTER_BTN_GAP} rather than
-     * from {@link #PANEL_W} directly, so the two brand buttons stay {@code FOOTER_BTN_GAP} apart
-     * whatever the panel width becomes - the same gap the sidebar's two buttons use.
-     */
-    public static final int FOOTER_MODRINTH_SIZE = FOOTER_BTN_H;
-    public static final int FOOTER_MODRINTH_X =
-            FOOTER_GITHUB_X - FOOTER_MODRINTH_SIZE - FOOTER_BTN_GAP;
-
     private PanelGeometry() {
     }
 
@@ -260,17 +235,6 @@ public final class PanelGeometry {
     // ---- content area ----------------------------------------------------------------------
 
     /**
-     * Top of the content area: directly under the top bar.
-     *
-     * <p>Takes a view for historical reasons - it used to differ per page, and used to sit below the
-     * search box. Both of those are gone: the search box moved into the top bar, and every page starts
-     * at the same row.
-     */
-    public static int contentTop(PanelView view) {
-        return CONTENT_TOP;
-    }
-
-    /**
      * Device row (device pixels below the panel's top) where the content area ends - the row the
      * content scissor really reaches.
      *
@@ -291,16 +255,13 @@ public final class PanelGeometry {
 
     /**
      * Largest scroll offset: the content height (which depends on the page) minus what fits.
-     * {@code settingsHeight} is the screen's settings-widget stack height, which depends on the
-     * built widgets rather than on this class.
      */
-    public static int maxScroll(PanelView view, int settingsHeight) {
-        int visible = contentBottom() - contentTop(view);
+    public static int maxScroll(PanelView view) {
+        int visible = contentBottom() - CONTENT_TOP;
         int content;
         if (view.viewingFeature() == null) {
             int count = visibleFeatures(view).size();
-            int rows = (count + columns() - 1) / columns();
-            content = rows * (CARD_H + CARD_GAP);
+            content = CardLayout.current().gridHeight(count);
         } else {
             // 30 for the title line plus the 28 the rows are offset by, so the last row can be reached.
             content = 30 + 28 + view.viewingFeature().settingsHeight();
@@ -325,21 +286,16 @@ public final class PanelGeometry {
 
     /** Features matching the selected category and the search text. */
     public static List<Feature> visibleFeatures(PanelView view) {
-        String q = view.search().trim().toLowerCase(Locale.ROOT);
         List<Feature> result = new ArrayList<>();
-        for (Feature f : view.features()) {
-            boolean matchCategory = view.selected() == null || view.selected().contains(f.category());
-            boolean matchSearch = q.isEmpty() || matchesSearch(f, q);
-            if (matchCategory && matchSearch) {
+        for (Feature f : SearchResult.matchingFeatures(view.features(), view.search())) {
+            if (categoryMatches(view.selected(), f)) {
                 result.add(f);
             }
         }
+        if (view.selected() == Category.RECENT) {
+            result.sort(java.util.Comparator.comparingInt(f -> RecentFeatures.rank(f.id())));
+        }
         return result;
-    }
-
-    /** Shared search predicate for the card grid and the sidebar count badges. */
-    private static boolean matchesSearch(Feature feature, String q) {
-        return feature.matchesName(q) || feature.matchesAnySetting(q) || feature.matchesTag(q);
     }
 
     /**
@@ -350,18 +306,19 @@ public final class PanelGeometry {
      * the badge and the grid can never disagree about what a query matches.
      */
     public static int countFeatures(Category category, String query, List<Feature> features) {
-        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        boolean all = category == null || category == Category.ALL;
         int count = 0;
-        for (Feature f : features) {
-            if (!all && !category.contains(f.category())) {
-                continue;
-            }
-            if (q.isEmpty() || matchesSearch(f, q)) {
-                count++;
-            }
+        for (Feature f : SearchResult.matchingFeatures(features, query)) {
+            if (categoryMatches(category, f)) count++;
         }
         return count;
+    }
+
+    /** Shared category predicate, including dynamic quick-access categories. */
+    private static boolean categoryMatches(Category category, Feature feature) {
+        if (category == null || category == Category.ALL) return true;
+        if (category == Category.ENABLED) return feature.isEnabled();
+        if (category == Category.RECENT) return RecentFeatures.contains(feature.id());
+        return category.contains(feature.category());
     }
 
 }

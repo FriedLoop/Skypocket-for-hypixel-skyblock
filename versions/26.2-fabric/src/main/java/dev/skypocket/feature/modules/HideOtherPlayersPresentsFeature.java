@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.Header;
 
 import dev.skypocket.config.ConfigManager;
@@ -24,7 +25,7 @@ public final class HideOtherPlayersPresentsFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     @Override
@@ -43,7 +44,7 @@ public final class HideOtherPlayersPresentsFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "隐藏既不是给你的、也不是你送出的 Jerry 礼物"));
     }

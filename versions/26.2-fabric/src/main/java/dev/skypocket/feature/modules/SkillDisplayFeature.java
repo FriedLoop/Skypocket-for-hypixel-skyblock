@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.skyblock.SkillDisplayTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -54,8 +55,7 @@ public final class SkillDisplayFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示",
                         "显示最近获得经验的技能、当前 XP 和下一级需求，图标使用原版物品"),

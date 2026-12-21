@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.BlockOutlineRenderer;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -46,8 +47,7 @@ public final class BlockOutlineFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("外观", "调整描边颜色、厚度与方块面填充"),
                 // Colours are stored as four separate channels, so the setting reads them via the

@@ -13,7 +13,7 @@ import java.util.Map;
  * The module-card icons, drawn from {@code icons-large.png}.
  *
  * <p>Separate from {@link IconAtlas} because the two sets differ in more than size: this one is
- * indexed by module id and drawn at 62px on the cards, that one by enum constant at 24px on the
+ * indexed by module id and drawn at 62px or 40px on the cards, that one by enum constant at 24px on the
  * footer and sidebar.
  *
  * <p>The atlas is a grid, and the cell for each id comes from {@link ModuleIconIds}, which

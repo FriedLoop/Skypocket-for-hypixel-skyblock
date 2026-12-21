@@ -5,6 +5,7 @@ import java.util.Locale;
 import dev.skypocket.gui.setting.Setting;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The standard contract every Click GUI feature follows. A feature is a toggleable
@@ -31,6 +32,11 @@ public interface Feature {
     String rawName();
 
     Category category();
+
+    /** Optional cross-category capabilities, fixed for the lifetime of this module. */
+    default Set<FeatureTag> functionalTags() {
+        return Set.of();
+    }
 
     /** Whether the feature is meaningful only on Hypixel SkyBlock; used for the SB badge. */
     default boolean skyBlockOnly() {
@@ -71,21 +77,21 @@ public interface Feature {
     /** Whether the name matches the query (both localized and source). */
     default boolean matchesName(String query) {
         String q = query.toLowerCase(Locale.ROOT);
-        return name().toLowerCase(Locale.ROOT).contains(q) || rawName().toLowerCase(Locale.ROOT).contains(q);
+        return name().toLowerCase(Locale.ROOT).contains(q) || dev.skypocket.i18n.Localization.matches(rawName(), q);
     }
 
     /** Whether any setting matches the query. */
     default boolean matchesAnySetting(String query) {
         String q = query.toLowerCase(Locale.ROOT);
         for (Setting s : settings()) {
-            if (s.matches(q)) {
+            if (s.isVisible() && s.matches(q)) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Whether any card tag (SKB / WIP / category code) matches the query. */
+    /** Whether any card tag (scope, status, category or capability) matches the query. */
     default boolean matchesTag(String query) {
         return FeatureTags.matches(this, query);
     }

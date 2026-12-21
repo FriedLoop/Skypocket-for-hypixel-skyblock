@@ -388,6 +388,8 @@ public class ModConfig {
      * if opening the panel ever misbehaves: the panel then draws live as before.
      */
     public boolean clickGuiPanelCache = true;
+    /** Home grid density. Missing in older configurations means the original layout. */
+    public boolean clickGuiCompactCards = false;
     /** When true, modules marked skyBlockOnly only run while on Hypixel SkyBlock. */
     public boolean skyBlockModulesOnly = true;
 

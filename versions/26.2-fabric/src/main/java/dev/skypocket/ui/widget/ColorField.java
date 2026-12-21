@@ -20,11 +20,8 @@ import java.util.function.IntSupplier;
 public final class ColorField extends Control implements dev.skypocket.ui.PopupOwner {
     private final String label;
     private final IntSupplier value;
-    private final IntConsumer setter;
     private final Card popup;
-    private final ColorPickerPanel panel;
-    private final TextField hex;
-    private final TextField[] channels = new TextField[4];
+    private final ColorEditor editor;
     private boolean open;
 
     public ColorField(String label, IntSupplier value, IntConsumer setter, String closeLabel,
@@ -32,46 +29,11 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
         super(style, palette);
         this.label = label;
         this.value = value;
-        this.setter = setter;
-
-        popup = new Card(Style.builder()
-                .width(ColorPickerPanel.CONTENT_W)
-                .height(ColorPickerPanel.CONTENT_H)
-                .padding(0f)
-                .build(), palette);
+        editor = new ColorEditor(value, setter, palette, true);
+        popup = new Card(Style.builder().width(ColorEditor.CONTENT_W)
+                .height(ColorEditor.CONTENT_H).padding(0f).build(), palette);
+        popup.add(editor);
         popup.visible(false);
-        panel = new ColorPickerPanel(value, this::setColor, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(0f).top(0f)
-                .width(ColorPickerPanel.CONTENT_W)
-                .height(ColorPickerPanel.CONTENT_H)
-                .build(), palette);
-        popup.add(panel);
-
-        hex = field("", 8, "#", palette);
-        channels[0] = field("", 36, "R", palette);
-        channels[1] = field("", 64, "G", palette);
-        channels[2] = field("", 92, "B", palette);
-        channels[3] = field("", 120, "A", palette);
-        hex.onChange(this::applyHex);
-        int[] shifts = {16, 8, 0, 24};
-        for (int i = 0; i < channels.length; i++) {
-            int shift = shifts[i];
-            channels[i].onChange(text -> applyChannel(shift, text));
-            popup.add(channels[i]);
-        }
-        popup.add(hex);
-        seed(value.getAsInt());
-    }
-
-    private TextField field(String placeholder, int y, String label, WidgetPalette palette) {
-        return new TextField(placeholder, label, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(ColorPickerPanel.FIELD_X)
-                .top(y)
-                .width(ColorPickerPanel.FIELD_W)
-                .height(ColorPickerPanel.FIELD_H)
-                .build(), palette);
     }
 
     public Box popup() {
@@ -83,7 +45,7 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
     }
 
     public void open() {
-        seed(value.getAsInt());
+        editor.seed();
         open = true;
         popup.visible(true);
     }
@@ -109,9 +71,8 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
         if (!open) {
             return;
         }
-        syncFields();
-        float popupWidth = ColorPickerPanel.CONTENT_W;
-        float popupHeight = ColorPickerPanel.CONTENT_H;
+        float popupWidth = ColorEditor.CONTENT_W;
+        float popupHeight = ColorEditor.CONTENT_H;
         LayoutEngine.layout(popup, popupWidth, popupHeight, measurer);
         // Snap to design pixels like the page cache does; otherwise the live popup can sit 1px off
         // the cached color row even though both use the same page origin.
@@ -164,61 +125,9 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
         return true;
     }
 
-    private void seed(int argb) {
-        panel.seed(argb);
-        syncFields();
-    }
-
-    private void setColor(int argb) {
-        setter.accept(argb);
-    }
-
-    private void applyHex(String text) {
-        String s = text.trim();
-        if (s.startsWith("#")) {
-            s = s.substring(1);
-        }
-        if (s.length() != 6) {
-            return;
-        }
-        try {
-            int next = (value.getAsInt() & 0xFF000000) | Integer.parseInt(s, 16);
-            panel.adopt(next);
-            setColor(next);
-        } catch (NumberFormatException ignored) {
-        }
-    }
-
-    private void applyChannel(int shift, String text) {
-        int parsed;
-        try {
-            parsed = Integer.parseInt(text.trim());
-        } catch (NumberFormatException e) {
-            return;
-        }
-        int clamped = Math.max(0, Math.min(255, parsed));
-        int mask = 0xFF << shift;
-        int next = (value.getAsInt() & ~mask) | (clamped << shift);
-        panel.adopt(next);
-        setColor(next);
-    }
-
     @Override
     public void syncBeforePaint() {
-        syncFields();
-    }
-
-    public void syncFields() {
-        int argb = value.getAsInt();
-        if (!hex.isFocused()) {
-            hex.text(String.format("%06X", argb & 0xFFFFFF));
-        }
-        int[] shifts = {16, 8, 0, 24};
-        for (int i = 0; i < channels.length; i++) {
-            if (!channels[i].isFocused()) {
-                channels[i].text(Integer.toString((argb >> shifts[i]) & 0xFF));
-            }
-        }
+        editor.syncFields();
     }
 
     @Override

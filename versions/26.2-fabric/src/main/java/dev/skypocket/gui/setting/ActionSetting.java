@@ -40,5 +40,5 @@ public final class ActionSetting extends Setting {
 
     public void run() { action.run(); }
 
-    @Override public boolean matches(String q) { return false; }
+    @Override public boolean searchable() { return false; }
 }

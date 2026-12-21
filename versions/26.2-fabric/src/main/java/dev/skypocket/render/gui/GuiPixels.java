@@ -104,7 +104,7 @@ public final class GuiPixels {
      * deriving the size from the difference makes shared edges land on the same device pixel
      * row/column exactly, so adjacent pieces neither gap nor overlap.
      */
-    private static int snapSize(int x, int w, float step) {
+    static int snapSize(int x, int w, float step) {
         int x0 = Math.round(x * step);
         int x1 = Math.round((x + w) * step);
         return Math.max(1, x1 - x0);

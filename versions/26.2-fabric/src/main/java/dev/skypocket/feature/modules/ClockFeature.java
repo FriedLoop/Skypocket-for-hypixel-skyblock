@@ -56,8 +56,7 @@ public final class ClockFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "设置时间制式与时钟大小"),
                 new BooleanSetting("24 小时制",

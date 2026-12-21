@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.skyblock.ThunderBottleTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -52,8 +53,7 @@ public final class ThunderBottleFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "显示背包中的雷瓶、风暴瓶或飓风瓶充能"),
                 new ColorSetting("文字颜色",

@@ -20,6 +20,7 @@ public final class DropdownSetting extends Setting {
     private final Supplier<List<String>> options;
     private final Supplier<String> getter;
     private final Consumer<String> setter;
+    private Consumer<String> restoreSetter;
     /** Search text; kept on the setting so panel scrolling doesn't lose it. */
     private String filter = "";
 
@@ -29,6 +30,7 @@ public final class DropdownSetting extends Setting {
         this.options = options;
         this.getter = getter;
         this.setter = touch(setter);
+        this.restoreSetter = this.setter;
     }
 
     private static final int ITEM_H = 28;
@@ -54,6 +56,16 @@ public final class DropdownSetting extends Setting {
     public String value() { return getter.get(); }
 
     public List<String> options() { return options.get(); }
+
+    /** A manual edit may have side effects on other controls that reset must skip. */
+    public DropdownSetting restoreWith(Consumer<String> setter) {
+        restoreSetter = touch(setter);
+        return this;
+    }
+
+    boolean independent() { return restoreSetter == setter; }
+
+    void restoreValue(String value) { restoreSetter.accept(value); }
 
     /** Picks an option. */
     public void select(String option) {

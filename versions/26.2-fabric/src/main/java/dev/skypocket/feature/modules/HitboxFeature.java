@@ -13,9 +13,11 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 
 import java.util.List;
+import java.util.Set;
 
 /** Draws entity hitboxes, optionally filtered by entity type and range. */
 public final class HitboxFeature implements FeatureModule {
@@ -31,8 +33,13 @@ public final class HitboxFeature implements FeatureModule {
     }
 
     @Override
+    public Set<FeatureTag> functionalTags() {
+        return Set.of(FeatureTag.ESP);
+    }
+
+    @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     @Override
@@ -46,8 +53,7 @@ public final class HitboxFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "调整碰撞箱颜色、线宽和视线"),
                 new ColorSetting("颜色",

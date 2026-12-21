@@ -54,8 +54,7 @@ public final class DrillFuelFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示", "手持钻头时显示燃料条，使用现有条形纹理"),
                 new BooleanSetting("显示数字",

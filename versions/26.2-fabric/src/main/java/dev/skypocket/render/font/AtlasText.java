@@ -139,6 +139,24 @@ public final class AtlasText {
         ConfigManager.touch();
     }
 
+    /** Visible glyph bounds relative to the draw origin, excluding atlas padding. */
+    static Ink ink(String text, float scale, float factor, int pixelSize, FontWeight weight) {
+        Run run = run(text, scale, factor, pixelSize, weight);
+        if (run.glyphs.isEmpty()) return new Ink(0, 0, 0, 0);
+        float left = Float.MAX_VALUE, top = Float.MAX_VALUE;
+        float right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        for (PlacedGlyph p : run.glyphs) {
+            Glyph g = p.glyph;
+            left = Math.min(left, p.x + g.pad);
+            top = Math.min(top, p.y + g.pad);
+            right = Math.max(right, p.x + g.cellW - g.pad);
+            bottom = Math.max(bottom, p.y + g.cellH - g.pad);
+        }
+        return new Ink(left / factor, top / factor, right / factor, bottom / factor);
+    }
+
+    public record Ink(float left, float top, float right, float bottom) {}
+
     /** Width in panel design units. */
     public static int width(String text, float scale, float deviceFactor, int pixelSize) {
         return width(text, scale, deviceFactor, pixelSize, FontWeight.REGULAR);

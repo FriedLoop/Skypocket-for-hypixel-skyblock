@@ -182,7 +182,7 @@ public final class GuiCornerTextures {
      * The single pixel column/row at {@code r} is the straight edge just past the arc and
      * is fully opaque, which is where the straight fills butt against the mask.
      */
-    private static int coverage(int r, int i, int j) {
+    static int coverage(int r, int i, int j) {
         int hits = 0;
         for (int sy = 0; sy < SUB; sy++) {
             double y = j + (sy + 0.5) / SUB;

@@ -81,6 +81,18 @@ public final class ClickGuiFonts {
         return AtlasText.width(text, 1.0f, deviceFactor(), atlasPixelSize(1.0f));
     }
 
+    public static int widthScaled(String text, float scale) {
+        return AtlasText.width(text, scale, deviceFactor(), atlasPixelSize(scale));
+    }
+
+    public static AtlasText.Ink inkScaled(String text, float scale) {
+        return inkScaled(text, scale, FontWeight.REGULAR);
+    }
+
+    public static AtlasText.Ink inkScaled(String text, float scale, FontWeight weight) {
+        return AtlasText.ink(text, scale, deviceFactor(), atlasPixelSize(scale), weight);
+    }
+
     /** Line height in design units. Vanilla Font.lineHeight is fixed at 9, which is wrong for
      * the enlarged ClickGUI design size; use the design font size directly. */
     public static int lineHeight() {

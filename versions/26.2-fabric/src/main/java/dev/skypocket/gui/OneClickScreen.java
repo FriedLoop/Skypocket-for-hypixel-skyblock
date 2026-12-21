@@ -1,6 +1,5 @@
 package dev.skypocket.gui;
 
-
 import dev.skypocket.util.Easing;
 import dev.skypocket.ui.input.MouseButtons;
 import dev.skypocket.SkyPocketMod;
@@ -13,6 +12,7 @@ import dev.skypocket.util.GuiMetrics;
 import dev.skypocket.gui.theme.GuiTheme;
 import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.render.gui.ClickGuiMetrics;
+import dev.skypocket.render.gui.GuiCardMasks;
 import dev.skypocket.render.gui.GuiPanelCache;
 import dev.skypocket.ui.input.Modifiers;
 import dev.skypocket.ui.input.PreeditEvent;
@@ -26,7 +26,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
 
-import java.net.URI;
 import java.util.List;
 
 import static dev.skypocket.gui.PanelGeometry.*;
@@ -65,20 +64,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private boolean closing;
     private long animStartMs;
 
-    private int scrollY;
     /** Id of the synthetic feature that carries the panel-wide settings page. */
     private static final String PANEL_SETTINGS_ID = "__settings";
-    /**
-     * The footer GitHub button's destination.
-     *
-     * <p>Kept equal to {@code fabric.mod.json}'s {@code contact.homepage}. Duplicated rather than
-     * read from the metadata because that lookup is asynchronous and would make a click's behaviour
-     * depend on when the resource manager finished loading.
-     */
-    private static final String PROJECT_URL = "https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock";
-    /** The footer Modrinth button's destination: the mod's Modrinth listing. */
-    private static final String MODRINTH_URL =
-            "https://modrinth.com/mod/skypocket-for-hypixel-skyblock-friedloop";
 
     private String search = "";
     private Category selected = null;
@@ -137,6 +124,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     protected void init() {
         ClickGuiBlur.apply();
         if (!loadingDecided) {
+            ClickGuiPerfMetrics.reset();
             loadingDecided = true;
             loading = ClickGuiStartup.takeLoadingAnimation();
             if (loading) {
@@ -144,6 +132,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             }
         }
         layout();
+        topBar.invalidateLayout();
         rebuildSettingsWidgets();
         // The first animated open queues its masks and lets the tick handler bake them while the
         // spinner is on screen. Every later open/silent re-warm bakes immediately here, before the
@@ -200,12 +189,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         //     agree exactly.
         offX = Math.round((width - PANEL_W * scaleX) / 2f);
         offY = Math.round((height - PANEL_H * scaleY) / 2f);
-        clampScroll();
-    }
-
-    /** Snapshot of the state the panel geometry reads (see {@link PanelGeometry}). */
-    private PanelView view() {
-        return new PanelView(viewingFeature, selected, scrollY, search, features);
     }
 
     /**
@@ -248,25 +231,17 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         return viewingFeature != null && transitionProgress() >= 1f;
     }
 
+    private final ClickGuiTooltip tooltip = new ClickGuiTooltip();
+    private final SearchResult.Index searchIndex = new SearchResult.Index();
     private final ModulesPage.Host modulesHost = new ModulesPage.Host() {
         @Override public String search() { return search; }
-        /**
-         * Search text changed.
-         *
-         * <p>The card grid has to be rebuilt here: the search box lives in the top bar now, so it no
-         * longer shares a page with the grid and cannot call the grid's own refresh. It used to, and
-         * the grid filtered itself as a side effect of owning the field.
-         */
         @Override public void setSearch(String value) {
+            if (search.equals(value)) return;
             search = value;
-            scrollY = 0;
-            if (modulesPage != null) {
-                modulesPage.refreshCards();
-                modulesPage.refreshSidebarCounts();
-            }
-            if (moduleChrome != null) {
-                moduleChrome.refreshSidebarCounts();
-            }
+            // Keep the outgoing grid at its original offset throughout the slide.
+            // Returning to it rebuilds from the selected category or history entry.
+            if (modulesPageActive() && modulesPage != null) modulesPage.refreshSearch();
+            if (moduleChrome != null) moduleChrome.refreshSearch();
         }
         @Override public Category selected() { return selected; }
         @Override public void setSelected(Category category) {
@@ -274,7 +249,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 navigate(null);
             }
             selected = category;
-            scrollY = 0;
             if (modulesPage != null) {
                 modulesPage.rebuild();
             }
@@ -286,9 +260,38 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         @Override public boolean canGoForward() { return navigator.canGoForward(); }
         @Override public void goBack() { OneClickScreen.this.goBack(); }
         @Override public void goForward() { OneClickScreen.this.goForward(); }
+        @Override public void closePanel() { OneClickScreen.this.onClose(); }
+        @Override public void toggleCardLayout() {
+            var config = ConfigManager.get();
+            config.clickGuiCompactCards = !config.clickGuiCompactCards;
+            ConfigManager.touch(); // Saved with the rest of the panel on close.
+            if (modulesPage != null) modulesPage.changeCardLayout();
+            tooltip.clear();
+        }
         @Override public void open(Feature feature) { navigate(feature.id()); }
         @Override public void toggle(Feature feature) {
             feature.setEnabled(!feature.isEnabled());
+            syncDynamicCategories();
+        }
+        @Override public SearchResult.Index searchIndex() {
+            return searchIndex.update(features, search, ConfigManager.revision());
+        }
+        @Override public boolean searchOverlayOpen() { return topBar.overlayOpen(); }
+        @Override public void openSearchResult(SearchResult result) {
+            Feature target = result.feature();
+            if (!target.hasSettings()) {
+                // A toggle-only module has no page. Reveal its card without toggling it.
+                setSelected(null);
+                setSearch(target.rawName());
+                return;
+            }
+            navigate(target.id());
+            setSearch("");
+            // Same-page navigation is intentionally a no-op in PanelNavigator.
+            if (viewingFeature == target) {
+                ensureStatsPage();
+                if (statsPage != null) statsPage.focusSetting(result.setting());
+            }
         }
     };
 
@@ -298,7 +301,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * <p>They are not part of any page: they sit above the content area, outside its scissor, and stay
      * put across every page. Created once, because they own focus and caret state.
      */
-    private final TopBarControls topBar = new TopBarControls(modulesHost, Ui2Theme.palette());
+    private TopBarControls topBar = new TopBarControls(modulesHost, Ui2Theme.palette());
 
     private void ensureModulesPage() {
         if (!modulesPageActive()) {
@@ -306,6 +309,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
         float pageHeight = Math.max(35f, contentBottom() - TAB_BAR_H);
         if (modulesPage == null || modulesPageHeight != pageHeight) {
+            if (modulesPage != null) modulesPage.releaseCache();
             modulesPage = new ModulesPage(modulesHost, Ui2Theme.palette(), PANEL_W, pageHeight);
             modulesPageHeight = pageHeight;
         }
@@ -327,11 +331,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         modulesPage.draw(((dev.skypocket.ui.mc.McUiPainter) painter).graphics(), scaleX, scaleY, false);
     }
 
-
     private void ensureModuleChrome() {
-        if (!moduleChromeActive()) {
-            return;
-        }
         float pageHeight = Math.max(35f, contentBottom() - TAB_BAR_H);
         if (moduleChrome == null || moduleChromeHeight != pageHeight) {
             moduleChrome = new ModulesPage(modulesHost, Ui2Theme.palette(), PANEL_W, pageHeight, false);
@@ -369,7 +369,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     private float statsPageTop() {
-        return contentTop() + 32f;
+        return PanelGeometry.CONTENT_TOP + 32f;
     }
 
     private float statsPageWidth() {
@@ -408,7 +408,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     private void ensureStatsPage() {
         if (!statsPageActive()) {
-            // Keep the page through the 120 ms slide-out so drawPane can animate the outgoing side.
             return;
         }
         Feature target = viewingFeature;
@@ -421,25 +420,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             float columnWidth = settingsTabActive()
                     ? pageWidth - 30f
                     : Math.min(1002f, pageWidth - 58f);
+            if (statsPage != null && statsPage != transitionPage) statsPage.releaseCache();
             statsPage = new SettingsPage(target, Ui2Theme.palette(),
                     pageWidth, height, columnWidth);
             statsPageFeature = target;
             statsPageHeight = height;
-        }
-    }
-
-
-
-            private int contentTop() {
-        // Every page starts at the same row now: the search box that used to sit above the content
-        // moved into the top bar.
-        return PanelGeometry.CONTENT_TOP;
-    }
-
-    private void clampScroll() {
-        scrollY = Math.min(scrollY, PanelGeometry.maxScroll(view(), panelSettingsHeight()));
-        if (scrollY < 0) {
-            scrollY = 0;
         }
     }
 
@@ -475,19 +460,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         return ((screenY - cy) / a + cy - offY) / scaleY;
     }
 
-    // ---- content area / grid ---------------------------------------------------------------
-    // The queries below delegate to PanelGeometry, which owns the design constants and the pure
-    // "what is where / what is under the cursor" logic (see PanelView). Keeping a one-line façade
-    // here means the drawing and the event code keep reading naturally while nothing re-derives a
-    // position of its own.
-
-
-
-
-    private int panelSettingsHeight() {
-        return PanelSettings.height(panelSettings);
-    }
-
     private void rebuildSettingsWidgets() {
         clearWidgets();
         ensureStatsPage();
@@ -505,6 +477,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             return;
         }
         builtThemeGeneration = generation;
+        topBar = new TopBarControls(modulesHost, Ui2Theme.palette());
+        topBarLayer = createTopBarLayer();
         modulesPage = null;
         modulesPageHeight = -1f;
         moduleChrome = null;
@@ -632,7 +606,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 now, loadingStartMs, alpha);
     }
 
-
     /** Draws the shell, v2 chrome and page content in panel-local coordinates. */
 
     /** Duration of the card-pane slide, ms. */
@@ -642,12 +615,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private Feature transitionFrom;
     /** +1 when a module opens (slides in from the right), -1 when it closes (from the left). */
     private int transitionDir = 1;
-    private int transitionFromScroll;
     private long transitionStartMs;
 
     /** 0..1 eased: how far the card-pane slide has run. */
     private float transitionProgress() {
-        if (transitionStartMs == 0L) {
+        if (transitionStartMs == 0L || ConfigManager.get().clickGuiAnimDuration <= 0) {
             return 1f;
         }
         float t = Math.min(1f, (System.currentTimeMillis() - transitionStartMs) / (float) TRANSITION_MS);
@@ -663,8 +635,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * <p>Widgets are not drawn here: MC hands them absolute coordinates, so they cannot slide with the
      * pane and are simply left out for the ~120 ms the animation runs.
      */
-    private void drawPane(GuiGraphicsExtractor graphics, Feature feature, int paneScroll, int dx,
-                          int lmx, int lmy) {
+    private void drawPane(GuiGraphicsExtractor graphics, Feature feature, int dx) {
         org.joml.Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
         if (feature == null) {
@@ -676,26 +647,33 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         } else {
             pose.translate(dx, 0);
             ClickGuiFonts.drawText(graphics, feature.name(), SIDEBAR_W + 35,
-                    contentTop() - paneScroll + 4,
+                    PanelGeometry.CONTENT_TOP + 4,
                     dev.skypocket.gui.theme.ClickGuiStyle.text(), true);
             SettingsPage page = feature == transitionPageFeature && transitionPage != null
                     ? transitionPage
                     : statsPageFeature == feature ? statsPage : null;
             if (page != null) {
                 page.layout();
-                pose.translate(statsPageDrawLeft(), statsPageDrawTop() - paneScroll);
+                pose.translate(statsPageDrawLeft(), statsPageDrawTop());
                 page.draw(graphics, scaleX, scaleY, true);
-                pose.translate(-statsPageDrawLeft(), -(statsPageDrawTop() - paneScroll));
             }
         }
         pose.popMatrix();
     }
 
-    /** The current view with a different feature/scroll, for drawing the outgoing side. */
+    /** History is scoped to this screen and retains no page objects. */
     private final PanelNavigator navigator = new PanelNavigator();
 
     /** Opens a module (or the grid when {@code id} is null), remembering where we came from. */
+    private void rememberPage() {
+        float offset = viewingFeature == null
+                ? (modulesPage == null ? 0 : modulesPage.scrollRows())
+                : (statsPage == null ? 0 : statsPage.scrollOffset());
+        navigator.remember(selected, search, offset);
+    }
+
     private void navigate(String id) {
+        rememberPage();
         String target = id == null ? "" : id;
         if (!navigator.navigate(target, t -> {
             if (t.isEmpty()) {
@@ -712,45 +690,68 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     private void goBack() {
+        rememberPage();
         String target = navigator.back();
         if (target != null) {
-            applyNavigation(target);
+            restoreHistory();
         }
     }
 
     private void goForward() {
+        rememberPage();
         String target = navigator.forward();
         if (target != null) {
-            applyNavigation(target);
+            restoreHistory();
         }
     }
 
-    private String currentId() {
-        return navigator.current();
+    private void restoreHistory() {
+        PanelNavigator.Entry entry = navigator.entry();
+        topBar.clearFocus();
+        selected = entry.category();
+        search = entry.search();
+        if (entry.id().isEmpty() && modulesPage != null) modulesPage.rebuild();
+        if (moduleChrome != null) moduleChrome.rebuild();
+        applyNavigation(entry.id());
+        if (viewingFeature == null) {
+            ensureModulesPage();
+            modulesPage.restoreRows(entry.offset());
+        } else if (statsPage != null) {
+            statsPage.layout();
+            statsPage.restoreScroll(entry.offset());
+        }
+    }
+
+    private void syncDynamicCategories() {
+        if (modulesPage != null) modulesPage.syncDynamicCategories();
+        if (moduleChrome != null) moduleChrome.syncDynamicCategories();
     }
 
     private void applyNavigation(String id) {
         Feature next = id == null || id.isEmpty() ? null : resolve(id);
-        if (next != null && !next.hasSettings()) {
-            return;
+        if (next != null && !next.hasSettings()) return;
+        if (next != null && next != panelFeature) {
+            RecentFeatures.record(next.id());
+            syncDynamicCategories();
         }
         if (modulesPage != null) {
             modulesPage.clearHover();
         }
+        finishTransition();
         if (statsPage != null) {
             statsPage.closePopups();
             transitionPage = statsPage;
             transitionPageFeature = statsPageFeature;
+            // A new visit must not inherit an old confirmation, focus or scroll position.
+            statsPage = null;
+            statsPageFeature = null;
         }
         transitionFrom = viewingFeature;
-        transitionFromScroll = scrollY;
         transitionDir = next == null ? -1 : 1;
-        transitionStartMs = System.currentTimeMillis();
+        transitionStartMs = ConfigManager.get().clickGuiAnimDuration > 0 ? System.currentTimeMillis() : 0L;
         viewingFeature = next;
-        scrollY = 0;
         layout();
         rebuildSettingsWidgets();
-        ensureStatsPage();
     }
 
     /**
@@ -777,9 +778,16 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         paintLayer(graphics, layer, layer.boundsOnScreen(), 1f);
     }
 
+    private void finishTransition() {
+        if (transitionPage != null && transitionPage != statsPage) transitionPage.releaseCache();
+        transitionPage = null;
+        transitionPageFeature = null;
+    }
+
     private void drawPanel(GuiGraphicsExtractor graphics, int lmx, int lmy, float delta) {
+        if (transitionPage != null && transitionProgress() >= 1f) finishTransition();
         dev.skypocket.render.gui.ScissorTracker.reset(graphics);
-        PanelRenderer.drawBackground(graphics, view());
+        PanelRenderer.drawBackground(graphics);
         // The footer is drawn live, in sequence, with nothing cached above it.
         //
         // It used to be baked into a full-panel offscreen texture and blitted back, which bought
@@ -790,7 +798,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         // needed a stratum to begin with: the panel now paints back to front and needs none.
         PanelRenderer.drawFooter(graphics, lmx, lmy);
 
-        int top = contentTop();
+        int top = PanelGeometry.CONTENT_TOP;
         if (transitionProgress() < 1f) {
             // The outgoing/incoming panes slide; the homepage page carries its own sidebar.
             //
@@ -798,13 +806,23 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             // origin, and during the transition two pages are on screen at once, each offset by a
             // moving amount - which is a property of the panel's animation, not of either pane. So
             // the host drives it directly and resumes layer painting when the slide ends.
-            scissorContentArea(graphics, 0, TAB_BAR_H, PANEL_W);
+            // Only the home pane paints its own sidebar. Keep it fixed between two detail pages,
+            // without activating the sidebar's input layer during the slide.
+            boolean detailsOnly = transitionFrom != null && viewingFeature != null;
+            if (detailsOnly) {
+                var pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(0f, TAB_BAR_H);
+                drawModuleChromeInLayer(new dev.skypocket.ui.mc.McUiPainter(graphics));
+                pose.popMatrix();
+            }
+            scissorContentArea(graphics, detailsOnly ? SIDEBAR_W : 0, TAB_BAR_H, PANEL_W);
             int paneW = PANEL_W - PanelGeometry.SIDEBAR_W;
             float p = transitionProgress();
-            drawPane(graphics, transitionFrom, transitionFromScroll,
-                    -Math.round(paneW * p) * transitionDir, lmx, lmy);
-            drawPane(graphics, viewingFeature, scrollY,
-                    Math.round(paneW * (1 - p)) * transitionDir, lmx, lmy);
+            drawPane(graphics, transitionFrom,
+                    -Math.round(paneW * p) * transitionDir);
+            drawPane(graphics, viewingFeature,
+                    Math.round(paneW * (1 - p)) * transitionDir);
             graphics.disableScissor();
         } else if (modulesPageActive()) {
             scissorContentArea(graphics, 0, TAB_BAR_H, PANEL_W);
@@ -824,7 +842,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 dev.skypocket.ui.mc.McUiPainter titlePainter =
                         new dev.skypocket.ui.mc.McUiPainter(graphics);
                 titlePainter.text(viewingFeature.name(), SIDEBAR_W + 35,
-                        top - scrollY + 4, dev.skypocket.gui.theme.ClickGuiStyle.text());
+                        top + 4, dev.skypocket.gui.theme.ClickGuiStyle.text());
             }
             paintPaneLayer(graphics, statsLayer);
             graphics.disableScissor();
@@ -840,6 +858,53 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
         // Title sits above the cached shell; the footer is part of the shell slot.
         PanelRenderer.drawTitle(graphics);
+        drawTooltip(graphics, lmx, lmy);
+    }
+
+    private void drawTooltip(GuiGraphicsExtractor graphics, int x, int y) {
+        if (loading || closing || transitionProgress() < 1f || devDrawer.isOpen()
+                || topBar.overlayOpen() || topBar.hasPointerCapture()
+                || (statsPageActive() && statsPage != null && (statsPage.hasOpenPopup() || statsPage.hasPointerCapture()))
+                || (modulesPageActive() && modulesPage != null && modulesPage.hasPointerCapture())) {
+            tooltip.clear();
+            return;
+        }
+        Object owner = null;
+        String message = null;
+        if (y >= contentBottom()) {
+            PanelInput.Hit hit = PanelInput.hit(x, y);
+            owner = hit.link() != null ? hit.link() : hit.kind();
+            message = hit.tooltip();
+        } else if (topBar.overLayout(x, y)) {
+            owner = CardLayout.current();
+            message = topBar.layoutHint();
+        } else if (topBar.overClose(x, y)) {
+            owner = topBar;
+            message = Localization.tr("关闭");
+        } else if (topBar.overSearch(x, y) && !topBar.hasFocus()) {
+            owner = topBar;
+            message = Localization.tr("搜索模块和设置（Ctrl+F）");
+        } else if (statsPageActive() && statsPage != null) {
+            Setting setting = statsPage.hintAt((x - statsPageDrawLeft()) / statsPage.inputScaleX(),
+                    (y - statsPageDrawTop()) / statsPage.inputScaleY());
+            if (setting != null) {
+                owner = setting;
+                message = SettingsPage.hintText(setting);
+            }
+        } else if (modulesPage != null && y >= TAB_BAR_H) {
+            ModuleCard card = modulesPage.warningAt(x, y - TAB_BAR_H);
+            if (card != null) {
+                owner = card;
+                message = card.warningTooltip();
+            } else {
+                ModuleCard.Badge badge = modulesPage.badgeAt(x, y - TAB_BAR_H);
+                if (badge != null) {
+                    owner = badge;
+                    message = badge.tag().tooltip();
+                }
+            }
+        }
+        tooltip.draw(graphics, owner, message, x, y, PANEL_W, PANEL_H);
     }
 
     /** The theme editor drawer (replaces the old studio screen; see {@link DevDrawer}). */
@@ -851,10 +916,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (devDrawer.isOpen()) {
             devDrawer.close();
         } else {
+            drawerLayer.clearFocus();
             devDrawer.open();
         }
     }
-
 
     // ---- UiHost: every pane is a layer ---------------------------------------------------------
     //
@@ -869,10 +934,14 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * <p>The top bar is above both pages; the settings column sits to the right of the chrome, so
      * their hit areas do not overlap except on the boundary row.
      */
-    private final PaneLayer topBarLayer = new PaneLayer(
-            () -> new dev.skypocket.ui.Rect(0f, 0f, PanelGeometry.PANEL_W, PanelGeometry.TAB_BAR_H),
+    private PaneLayer topBarLayer = createTopBarLayer();
+
+    private PaneLayer createTopBarLayer() {
+        return new PaneLayer(
+            () -> new dev.skypocket.ui.Rect(0f, 0f, PanelGeometry.PANEL_W, topBar.interactiveHeight()),
             () -> true,
-            topBar);
+            topBar, topBar::inBar);
+    }
 
     /**
      * The homepage, as a layer.
@@ -1072,6 +1141,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      */
     private final class DrawerLayer implements dev.skypocket.ui.host.Layer {
         private boolean pointerCaptured;
+        private boolean keyboardFocus;
 
         @Override
         public dev.skypocket.ui.Rect boundsOnScreen() {
@@ -1110,6 +1180,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                     dev.skypocket.ui.input.Modifiers.shift(modifiers),
                     dev.skypocket.ui.input.Modifiers.control(modifiers));
             pointerCaptured = used;
+            if (used) keyboardFocus = true;
             return used;
         }
 
@@ -1163,11 +1234,13 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
         @Override
         public boolean hasFocus() {
-            return devDrawer.isOpen();
+            return keyboardFocus && devDrawer.isOpen();
         }
 
         @Override
         public void clearFocus() {
+            keyboardFocus = false;
+            devDrawer.clearFocus();
         }
 
         @Override
@@ -1207,6 +1280,15 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     protected void paintHost(GuiGraphicsExtractor graphics, float partialTick) {
+        ClickGuiPerfMetrics.beginFrame();
+        try {
+            paintHostMeasured(graphics, partialTick);
+        } finally {
+            ClickGuiPerfMetrics.endFrame();
+        }
+    }
+
+    private void paintHostMeasured(GuiGraphicsExtractor graphics, float partialTick) {
         // The pointer is read from the game rather than plumbed through the host contract: the
         // panel's hover state is resolved here, and UiHost has no reason to know about it.
         double mxs = minecraft == null ? 0 : minecraft.mouseHandler.xpos();
@@ -1217,11 +1299,17 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        tooltip.clear();
         if (loading) {
             return false;
         }
         if (closing) {
             return false;
+        }
+        if (event.hasShiftDown() && MouseButtons.isRight(event.button())
+                && (transitionProgress() < 1f || topBar.hasFocus() || topBar.hasPointerCapture()
+                || drawerLayer.hasPointerCapture() || devDrawer.blocksSearchShortcut())) {
+            return true;
         }
         if (super.mouseClicked(event, doubled)) {
             return true;
@@ -1251,64 +1339,23 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 showSettings();
                 return true;
             }
-            case FOOTER_GITHUB -> {
-                openProjectPage();
+            case FOOTER_LINK -> {
+                ConfirmLinkScreen.confirmLinkNow(this, hit.link().destination);
                 return true;
             }
-            case FOOTER_MODRINTH -> {
-                openModrinthPage();
-                return true;
-            }
-            case NONE -> {
-            }
-        }
-
-        // Widgets (settings page / feature detail) live in the panel body: a click outside it -
-        // outside the panel, over the tab strip, or over the footer - must not reach them.
-        // They are clipped away by the content scissor, so they must not react either.
-        if (!inBody(lx, ly)) {
-            return false;
+            case NONE -> { }
         }
         return false;
     }
 
-
-
-        private void showSettings() {
+    private void showSettings() {
         if (settingsTabActive()) {
             return;
         }
         if (modulesPage != null) {
             modulesPage.clearHover();
         }
-        if (navigator.navigate(PANEL_SETTINGS_ID, t -> true)) {
-            applyNavigation(PANEL_SETTINGS_ID);
-        }
-    }
-
-    /**
-     * Opens the project's GitHub page behind vanilla's link confirmation.
-     *
-     * <p>Through {@link ConfirmLinkScreen} rather than straight to the OS so the player sees the
-     * full URL before anything opens - the screen prints it as the message body and offers copy and
-     * cancel alongside. That is the same path vanilla uses for chat links, and it means the mod
-     * never launches a browser on a bare click.
-     *
-     * <p>{@code confirmLinkNow} restores this screen on either answer, so cancelling lands back in
-     * the ClickGUI rather than closing it.
-     */
-    private void openProjectPage() {
-        ConfirmLinkScreen.confirmLinkNow(this, URI.create(PROJECT_URL));
-    }
-
-    /**
-     * Opens the mod's Modrinth listing, through the same confirmation as the GitHub button.
-     *
-     * <p>Separate from {@link #openProjectPage()} only in its URL; both exist so a click's
-     * destination is named at the call site rather than passed as a bare string.
-     */
-    private void openModrinthPage() {
-        ConfirmLinkScreen.confirmLinkNow(this, URI.create(MODRINTH_URL));
+        navigate(PANEL_SETTINGS_ID);
     }
 
     @Override
@@ -1335,20 +1382,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
             return true;
         }
-        // Expanded dropdown lists consume the wheel when the cursor is over them
-        // (they live in panel-local coordinates like every other widget).
-        double lx = localX(mouseX);
-        double ly = localY(mouseY);
-        if (!inBody(lx, ly)) {
-            // The wheel must not scroll anything while the cursor is outside the panel body
-            // (outside the GUI, over the tab strip, or over the footer).
-            return false;
-        }
-        // Layers were offered the wheel inside the host.
-        scrollY -= (int) (verticalAmount * 20);
-        clampScroll();
-        rebuildSettingsWidgets();
-        return true;
+        // ScrollViews own their offsets. Do not shift the title when the pointer is over
+        // non-scrollable space between a page and its fixed chrome.
+        return inBody(localX(mouseX), localY(mouseY));
     }
 
     @Override
@@ -1372,8 +1408,22 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (loading) {
             return false;
         }
-        if (SkyPocketMod.getClickGuiKey() != null && SkyPocketMod.getClickGuiKey().matches(event)) {
+        boolean find = dev.skypocket.ui.input.InputKeys.isFind(event);
+        if (!find && SkyPocketMod.getClickGuiKey() != null && SkyPocketMod.getClickGuiKey().matches(event)) {
             onClose();
+            return true;
+        }
+        if (!closing && find
+                && !drawerLayer.hasPointerCapture() && !devDrawer.blocksSearchShortcut() && topBar.canFocusSearch()
+                && !(statsPageActive() && statsPage != null && statsPage.blocksSearchShortcut())
+                && !(modulesPageActive() && modulesPage != null && modulesPage.hasPointerCapture())) {
+            focusOnly(topBarLayer);
+            topBar.focusSearch();
+            tooltip.clear();
+            return true;
+        }
+        if (event.isEscape() && devDrawer.isOpen() && focusedLayer() == null) {
+            devDrawer.close();
             return true;
         }
         if (super.keyPressed(event)) {
@@ -1402,6 +1452,14 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     @Override
+    public void removed() {
+        tooltip.clear();
+        GuiPanelCache.release();
+        GuiCardMasks.release();
+        super.removed();
+    }
+
+    @Override
     public void onClose() {
         if (loading) {
             return;
@@ -1423,13 +1481,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     /** Rebuilds widgets after a config change (e.g. language switch) so labels update. */
     public void rebuildAfterLanguageChange() {
-        modulesPage = null;
-        modulesPageHeight = -1f;
-        if (statsPage != null) {
-            statsPage.rebuild();
-        }
+        builtThemeGeneration = Integer.MIN_VALUE;
+        refreshThemePagesIfNeeded();
         layout();
-        rebuildSettingsWidgets();
     }
 
     /** Re-lays out and rebuilds widgets after an inline setting changed the layout (e.g. color editor expanded). */

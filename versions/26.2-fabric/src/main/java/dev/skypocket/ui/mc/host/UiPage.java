@@ -244,7 +244,7 @@ public abstract class UiPage implements dev.skypocket.ui.host.Layer {
      * <p>Called from {@link #layout(TextMeasurer)} after the page itself has been laid out: a popup
      * anchors to its owner's bounds, which do not exist until then.
      */
-    private void layoutPopups(TextMeasurer measurer) {
+    protected final void layoutPopups(TextMeasurer measurer) {
         for (PopupOwner owner : popupOwners) {
             if (!owner.isOpen()) {
                 removeOverlay(owner.popup());
@@ -407,6 +407,11 @@ public abstract class UiPage implements dev.skypocket.ui.host.Layer {
         if (scroll != null) {
             scroll.scrollTo(offset);
         }
+    }
+
+    /** Release the page surface when its host drops the page after a transition. */
+    public final void releaseCache() {
+        cache.release();
     }
 
     public final float renderScaleX() {

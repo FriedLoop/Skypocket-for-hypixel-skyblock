@@ -82,8 +82,7 @@ public final class CrosshairFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("预览", "实时预览准星形状与像素网格"),
                 // Three columns: grid, preview, preset panel. The row is 300 tall and the first two
@@ -119,7 +118,8 @@ public final class CrosshairFeature implements FeatureModule {
                             .build());
                     presetPanel.build(panel, host);
                     row.add(panel);
-                }),
+                }).onReset(() -> cfg.crosshairBlock.crosshairGrid =
+                        new dev.skypocket.config.feature.CrosshairConfig().crosshairGrid),
 
                 new GroupSetting("外观", List.of(
                         new BooleanSetting("描边",

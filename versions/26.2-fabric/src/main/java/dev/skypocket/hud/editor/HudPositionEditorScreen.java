@@ -510,10 +510,10 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         graphics.fill(0, cy - 1, width, cy + 1, axis);
     }
 
-    private boolean handlePointerDown(double mx, double my, int button) {
+    private boolean handlePointerDown(double mx, double my, int button, int modifiers) {
         ModConfig cfg = ConfigManager.get();
         Minecraft mc = Minecraft.getInstance();
-        if (settingsCard.mouseClicked(mx, my)) {
+        if (settingsCard.mouseClicked(mx, my, button, modifiers)) {
             return true;
         }
         if (button == PointerEvent.LEFT && settingsCard.isOpen()) {
@@ -651,8 +651,8 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         return false;
     }
 
-    private boolean handlePointerUp(double mx, double my) {
-        if (settingsCard.mouseReleased(mx, my)) {
+    private boolean handlePointerUp(double mx, double my, int button, int modifiers) {
+        if (settingsCard.mouseReleased(mx, my, button, modifiers)) {
             return true;
         }
         if (panelDragging) {
@@ -821,7 +821,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
 
         @Override
         public boolean pointerDown(float x, float y, int button, int modifiers) {
-            boolean used = handlePointerDown(x, y, button);
+            boolean used = handlePointerDown(x, y, button, modifiers);
             if (used) {
                 pointerCaptured = true;
             }
@@ -835,7 +835,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
 
         @Override
         public boolean pointerUp(float x, float y, int button, int modifiers) {
-            boolean used = handlePointerUp(x, y);
+            boolean used = handlePointerUp(x, y, button, modifiers);
             pointerCaptured = false;
             return used;
         }

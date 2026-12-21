@@ -9,12 +9,23 @@ import java.util.function.Predicate;
  * a feature page. Kept free of screen state so history transitions can be unit-tested.
  */
 final class PanelNavigator {
-    private final Deque<String> backStack = new ArrayDeque<>();
-    private final Deque<String> forwardStack = new ArrayDeque<>();
-    private String current = "";
+    private final Deque<Entry> backStack = new ArrayDeque<>();
+    private final Deque<Entry> forwardStack = new ArrayDeque<>();
+    /** Grid offsets are fractional rows, detail offsets are design units. */
+    record Entry(String id, Category category, String search, float offset) {}
+
+    private Entry current = new Entry("", null, "", 0);
+
+    void remember(Category category, String search, float offset) {
+        current = new Entry(current.id(), category, search, offset);
+    }
+
+    Entry entry() {
+        return current;
+    }
 
     String current() {
-        return current;
+        return current.id();
     }
 
     boolean canGoBack() {
@@ -31,12 +42,12 @@ final class PanelNavigator {
      */
     boolean navigate(String target, Predicate<String> allowed) {
         String next = target == null ? "" : target;
-        if (next.equals(current) || !allowed.test(next)) {
+        if (next.equals(current.id()) || !allowed.test(next)) {
             return false;
         }
         backStack.push(current);
         forwardStack.clear();
-        current = next;
+        current = new Entry(next, current.category(), current.search(), 0);
         return true;
     }
 
@@ -47,7 +58,7 @@ final class PanelNavigator {
         }
         forwardStack.push(current);
         current = backStack.pop();
-        return current;
+        return current.id();
     }
 
     /** Returns the next page, or {@code null} when there is no forward history. */
@@ -57,6 +68,6 @@ final class PanelNavigator {
         }
         backStack.push(current);
         current = forwardStack.pop();
-        return current;
+        return current.id();
     }
 }

@@ -59,8 +59,7 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> radar = new ArrayList<>();
         radar.add(new BooleanSetting("追踪 Yang Glyph",
                 () -> cfg.endermanSlayerHelperBlock.radarTrackYangGlyph,

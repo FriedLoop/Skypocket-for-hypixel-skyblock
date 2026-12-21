@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.WolfSlayerMarkerRenderer;
 
 import dev.skypocket.skyblock.slayer.WolfSlayerHelper;
@@ -63,8 +64,7 @@ public final class WolfSlayerHelperFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("召唤物",
                         "只对 Packmaster T5 生效；T1-T4 的召唤物结构不同"),

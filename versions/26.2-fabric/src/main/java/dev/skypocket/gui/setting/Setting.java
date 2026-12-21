@@ -1,6 +1,5 @@
 package dev.skypocket.gui.setting;
 
-import java.util.Locale;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.i18n.Localization;
@@ -86,6 +85,24 @@ public abstract class Setting {
     /** Vertical space (px) this setting occupies. */
     public abstract int height();
 
+    // The binding travels with the row when the HUD editor takes a subset of the page.
+    Runnable restore;
+    Object factoryValue;
+    BooleanSupplier modified;
+    boolean preserve;
+    boolean shared;
+
+    /** Layout fields can be edited here but belong to the HUD position editor. */
+    public final Setting preserveOnReset() {
+        preserve = true;
+        return this;
+    }
+
+    public final Setting sharedOnReset() {
+        shared = true;
+        return this;
+    }
+
     /**
      * Wraps a setting's write so the Click GUI panel cache notices it.
      *
@@ -120,11 +137,15 @@ public abstract class Setting {
     }
 
 
+    public boolean searchable() {
+        return label != null && !label.isBlank();
+    }
+
     /** Whether this setting matches the search query (case-insensitive, both languages). */
     public boolean matches(String q) {
-        if (label == null || label.isEmpty()) {
+        if (!searchable()) {
             return false;
         }
-        return label.toLowerCase(Locale.ROOT).contains(q) || Localization.tr(label).toLowerCase(Locale.ROOT).contains(q);
+        return Localization.matches(label, q);
     }
 }

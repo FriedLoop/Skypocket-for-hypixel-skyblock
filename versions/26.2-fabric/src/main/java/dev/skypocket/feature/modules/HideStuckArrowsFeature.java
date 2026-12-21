@@ -26,7 +26,7 @@ public final class HideStuckArrowsFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     /**

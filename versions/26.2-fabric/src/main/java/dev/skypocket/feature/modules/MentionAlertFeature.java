@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.ActionSetting;
 import dev.skypocket.gui.setting.DropdownSetting;
 import dev.skypocket.gui.setting.Header;
@@ -10,6 +11,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.feature.FeatureRuntime;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.chat.MentionAlert;
 import dev.skypocket.sound.MentionSoundManager;
@@ -17,6 +19,7 @@ import dev.skypocket.sound.SoundManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Alerts when someone mentions the player in chat, with a configurable sound. */
 public final class MentionAlertFeature implements FeatureModule {
@@ -32,8 +35,13 @@ public final class MentionAlertFeature implements FeatureModule {
     }
 
     @Override
+    public Set<FeatureTag> functionalTags() {
+        return Set.of(FeatureTag.NTF);
+    }
+
+    @Override
     public Category category() {
-        return Category.NOTIFICATION;
+        return Category.UTILITIES;
     }
 
     @Override
@@ -53,8 +61,7 @@ public final class MentionAlertFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new Header("提醒", "设置提及音效、文本与 ID 匹配长度"));
         settings.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,

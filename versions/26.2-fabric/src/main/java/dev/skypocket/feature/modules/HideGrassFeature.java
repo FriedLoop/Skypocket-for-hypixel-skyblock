@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.render.world.GrassHider;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -42,7 +43,7 @@ public final class HideGrassFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
 
@@ -67,8 +68,8 @@ public final class HideGrassFeature implements FeatureModule {
      * {@code visibleWhen} on the master would hide the category rows while they are being chosen.
      */
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get().hideGrassBlock;
+    public List<Setting> buildSettings(ModConfig config) {
+        var cfg = config.hideGrassBlock;
         return List.of(
                 new Header("隐藏范围", "选择要跳过绘制的植物，只影响本地画面"),
                 new BooleanSetting("草",

@@ -28,6 +28,11 @@ public final class InputKeys {
         return key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL;
     }
 
+    public static boolean isFind(KeyEvent event) {
+        return event.key() == InputConstants.KEY_F && event.hasControlDown()
+                && !event.hasAltDown() && !event.hasShiftDown();
+    }
+
     public static boolean isBackspace(KeyEvent event) {
         return event.key() == InputConstants.KEY_BACKSPACE;
     }

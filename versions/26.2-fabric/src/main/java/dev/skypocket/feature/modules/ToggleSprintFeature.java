@@ -4,6 +4,9 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.config.feature.ToggleSprintConfig;
 import dev.skypocket.gui.Category;
+import dev.skypocket.gui.FeatureTag;
+
+import java.util.Set;
 
 /**
  * Keeps the sprint key held, so the player does not have to hold it.
@@ -26,8 +29,13 @@ public final class ToggleSprintFeature implements FeatureModule {
     }
 
     @Override
+    public Set<FeatureTag> functionalTags() {
+        return Set.of(FeatureTag.MOV);
+    }
+
+    @Override
     public Category category() {
-        return Category.MOVEMENT;
+        return Category.UTILITIES;
     }
 
 

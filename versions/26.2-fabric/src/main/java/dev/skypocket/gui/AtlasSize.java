@@ -38,16 +38,8 @@ final class AtlasSize {
      */
     static final int SMALL_ICON = 72;
     static final int SMALL_COLUMNS = 6;
-    /**
-     * 21 icons over 6 columns: three full rows plus three.
-     *
-     * <p>Was 2 while the set held 12; later additions (Modrinth, loading spinner, navigation/search
-     * icons and the scrollbar's two end indicators) brought it to 19. The renderer derives rows the
-     * same way ({@code ceil(icons / columns)}), so growing the set past the next multiple of six
-     * needs this bumped with it - and the build fails loudly when the two disagree rather than
-     * sampling the wrong cells.
-     */
-    static final int SMALL_ROWS = 4;
+    /** Keep this in sync with SMALL in tools/render-icons.mjs. */
+    static final int SMALL_ROWS = 5;
 
     /** Large set: module cards. 186 = 62 x 3, for the reason above. */
     static final int LARGE_ICON = 186;

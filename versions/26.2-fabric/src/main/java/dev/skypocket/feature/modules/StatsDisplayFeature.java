@@ -79,8 +79,7 @@ public final class StatsDisplayFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("显示风格",
                         "经典沿用原版图标，现代改用条；切换后只显示对应风格的设置"),

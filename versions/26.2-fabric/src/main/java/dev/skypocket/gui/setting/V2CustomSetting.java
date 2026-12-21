@@ -71,6 +71,15 @@ public final class V2CustomSetting extends Setting {
         this.hostedLayout = layout;
     }
 
+    /** Custom content must opt in explicitly. Never execute its UI actions during reset. */
+    public V2CustomSetting onReset(Runnable reset) {
+        restore = () -> {
+            reset.run();
+            dev.skypocket.config.ConfigManager.touch();
+        };
+        return this;
+    }
+
     /** The host-aware layout, or {@code null} for a plain row. */
     public HostedLayout hostedLayout() {
         return hostedLayout;
@@ -86,7 +95,7 @@ public final class V2CustomSetting extends Setting {
     }
 
     @Override
-    public boolean matches(String q) {
+    public boolean searchable() {
         return false;
     }
 }

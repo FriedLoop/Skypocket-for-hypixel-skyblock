@@ -24,7 +24,7 @@ public final class HideLandedArrowsFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
 

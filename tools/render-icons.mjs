@@ -92,7 +92,7 @@ const BLUR = 1.0;
  * invalidates every v coordinate, and the only symptom is icons drawn squashed or from the wrong
  * cell. Failing the render is louder and happens once, at the change.
  */
-const SMALL_EXPECTED = '480x320';
+const SMALL_EXPECTED = '480x400';
 const LARGE_EXPECTED = '1552x970';
 /** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
 const MARKER_EXPECTED = '120x120';
@@ -118,10 +118,9 @@ const SMALL = {
     { name: 'PICKAXE', file: 'pickaxe' },
     { name: 'SWORDS', file: 'swords' },
     { name: 'FISH', file: 'fish' },
-    { name: 'RADAR', file: 'radar' },
+    { name: 'EYE', file: 'eye' },
     { name: 'WIRE_CUBE', file: 'box' },
-    { name: 'BELL', file: 'bell' },
-    { name: 'RUNNING', file: 'person-running' },
+    { name: 'TOOL_CASE', file: 'tool-case' },
     { name: 'MONITOR', file: 'monitor' },
     { name: 'LAYERS', file: 'layers' },
     { name: 'MOVE', file: 'move' },
@@ -143,6 +142,11 @@ const SMALL = {
     // Warning badge on a module card that needs a Hypixel widget enabled.
     { name: 'CIRCLE_EXCLAMATION', file: 'circle-exclamation-point' },
     { name: 'BADGE_EXCLAMATION', file: 'badge-exclamation-point' },
+    { name: 'CIRCLE_CHECK', file: 'circle-check' },
+    { name: 'LIST_CLOCK', file: 'list-clock' },
+    { name: 'CURSEFORGE', file: 'curseforge', source: 'simple-icons' },
+    { name: 'X', file: 'x' },
+    { name: 'LAYOUT_GRID', file: 'layout-grid' },
   ],
 };
 

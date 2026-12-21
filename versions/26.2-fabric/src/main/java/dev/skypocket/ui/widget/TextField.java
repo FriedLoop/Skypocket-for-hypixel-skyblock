@@ -20,6 +20,7 @@ public final class TextField extends Control {
     private boolean labelOutside;
     /** Horizontal space reserved at the start of the field for a caller-drawn leading icon. */
     private float leadingInset;
+    private float textOffset;
     private final StringBuilder value = new StringBuilder();
     private int cursor;
     private int anchor;
@@ -76,6 +77,13 @@ public final class TextField extends Control {
         return this;
     }
 
+    public boolean composing() { return !preedit.isEmpty(); }
+
+    public void selectAll() {
+        anchor = 0;
+        cursor = value.length();
+    }
+
     public int cursor() {
         return cursor;
     }
@@ -130,7 +138,7 @@ public final class TextField extends Control {
      * the caret off by however far that popup sat from the page origin.
      */
     private int indexAt(float designX) {
-        float localX = designX - ancestorOffsetX() - textStartX();
+        float localX = designX - ancestorOffsetX() - textStartX() + textOffset;
         int best = 0;
         float bestDistance = Math.abs(localX);
         for (int i = 1; i <= value.length(); i++) {
@@ -190,8 +198,7 @@ public final class TextField extends Control {
         if (control) {
             switch (key) {
                 case Keys.A -> {
-                    anchor = 0;
-                    cursor = value.length();
+                    selectAll();
                     return true;
                 }
                 case Keys.C -> {
@@ -353,7 +360,19 @@ public final class TextField extends Control {
             painter.text(label, textX, textY, palette.muted());
             textX += painter.textWidth(label) + 3f;
         }
-        painter.pushClip(field);
+        // A search field reserves its leading inset for the icon. Keep the caret and IME
+        // composition in view without scrolling text over that icon.
+        if (leadingInset > 0f) {
+            float room = Math.max(1f, field.right() - textX - 11f);
+            float end = painter.textWidth(shown) + painter.textWidth(preedit);
+            float caret = preedit.isEmpty() ? painter.textWidth(shown.substring(0, cursor)) : end;
+            float visibleStart = Math.clamp(textOffset, caret - room, caret);
+            textOffset = focused ? Math.clamp(visibleStart, 0f, Math.max(0f, end - room)) : 0f;
+            painter.pushClip(new Rect(textX, field.y(), room + 2f, field.height()));
+            textX -= textOffset;
+        } else {
+            painter.pushClip(field);
+        }
         if (focused && hasSelection()) {
             int from = Math.min(cursor, anchor);
             int to = Math.max(cursor, anchor);

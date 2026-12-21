@@ -5,6 +5,7 @@ import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.i18n.Localization;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -22,6 +23,7 @@ public final class Module implements Feature {
     private final String id;
     private final String name;
     private final Category category;
+    private final Set<FeatureTag> functionalTags;
     private final BooleanSupplier enabled;
     private final Consumer<Boolean> setEnabled;
     private final List<Setting> settings;
@@ -31,6 +33,12 @@ public final class Module implements Feature {
     private Supplier<String> warningTooltip = () -> null;
 
     public Module(String id, String name, Category category, BooleanSupplier enabled, Consumer<Boolean> setEnabled, List<Setting> settings) {
+        this(id, name, category, enabled, setEnabled, settings, Set.of());
+    }
+
+    public Module(String id, String name, Category category, BooleanSupplier enabled, Consumer<Boolean> setEnabled,
+                  List<Setting> settings, Set<FeatureTag> functionalTags) {
+        this.functionalTags = Set.copyOf(functionalTags);
         this.id = id;
         this.name = name;
         this.category = category;
@@ -54,6 +62,10 @@ public final class Module implements Feature {
 
     @Override public String rawName() {
         return name;
+    }
+
+    @Override public Set<FeatureTag> functionalTags() {
+        return functionalTags;
     }
 
     @Override public Category category() {

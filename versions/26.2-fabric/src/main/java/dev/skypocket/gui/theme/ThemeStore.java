@@ -37,8 +37,9 @@ import java.util.Map;
 public final class ThemeStore {
     private static final SkyPocketLog LOGGER = SkyPocketLog.of("theme");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path DIR =
-            FabricLoader.getInstance().getConfigDir().resolve("skypocket/themes");
+    private static Path directory() {
+        return FabricLoader.getInstance().getConfigDir().resolve("skypocket/themes");
+    }
 
     /** Themes that always exist, without a file. */
     private static final String DARK = "Dark";
@@ -50,7 +51,7 @@ public final class ThemeStore {
      */
     private static final Map<String, String[]> LEGACY_KEYS = Map.of(
             "window", new String[]{"panelRgb"},
-            "chrome", new String[]{"sidebarRgb", "tabBarRgb", "tab"},
+            "chrome", new String[]{"tabBarRgb", "tab", "sidebarRgb"},
             "surface", new String[]{"card", "cardFloat"},
             "control", new String[]{"cardSurface"},
             "primary", new String[]{"accent", "tabSelected", "sectionTitle"},
@@ -64,7 +65,8 @@ public final class ThemeStore {
     /** Studio explanations; the UI localises these strings. */
     private static final Map<String, String> DESCRIPTIONS = Map.ofEntries(
             Map.entry("window", "面板主体背景，透明度由“背景透明度”统一控制"),
-            Map.entry("chrome", "顶部栏、侧栏、footer 与 tab 的底色"),
+            Map.entry("chrome", "顶栏、底栏和标签页底色"),
+            Map.entry("sidebar", "侧栏背景，透明度由“背景透明度”统一控制"),
             Map.entry("surface", "卡片和页面主体表面"),
             Map.entry("control", "按钮、普通控件和列表行的底色"),
             Map.entry("field", "输入框、下拉框和搜索框"),
@@ -75,6 +77,7 @@ public final class ThemeStore {
             Map.entry("textPrimary", "主要文字"),
             Map.entry("textSecondary", "说明文字和次级信息"),
             Map.entry("textMuted", "弱化文字、禁用文字和占位符"),
+            Map.entry("functionalTag", "模块卡片上功能标签的文字和边框"),
             Map.entry("switchOn", "开关开启时的轨道颜色"),
             Map.entry("switchOff", "开关关闭时的轨道颜色")
     );
@@ -94,7 +97,7 @@ public final class ThemeStore {
         GuiTheme.use(colors);
         GuiMetrics.use(metrics);
         JsonObject root = read(name);
-        LOGGER.info("theme {} ({}): {} colours, cardRadius={} controlRadius={}",
+        LOGGER.info("theme {} ({}): {} colors, cardRadius={} controlRadius={}",
                 name, root == null ? "built-in" : "file",
                 GuiTheme.class.getRecordComponents().length,
                 metrics.cardRadius(), metrics.controlRadius());
@@ -105,8 +108,8 @@ public final class ThemeStore {
         List<String> names = new ArrayList<>();
         names.add(DARK);
         names.add(LIGHT);
-        if (Files.isDirectory(DIR)) {
-            try (var stream = Files.list(DIR)) {
+        if (Files.isDirectory(directory())) {
+            try (var stream = Files.list(directory())) {
                 stream.filter(p -> p.getFileName().toString().endsWith(".json"))
                         .map(p -> p.getFileName().toString().replace(".json", ""))
                         .filter(n -> !n.equalsIgnoreCase(DARK) && !n.equalsIgnoreCase(LIGHT))
@@ -135,7 +138,7 @@ public final class ThemeStore {
                 || !FileName.usable(name)) {
             return false;
         }
-        Path file = FileName.resolve(DIR, name, ".json");
+        Path file = FileName.resolve(directory(), name, ".json");
         if (file == null) {
             return false;
         }
@@ -148,13 +151,13 @@ public final class ThemeStore {
     }
 
     private static boolean write(String name, JsonObject root) {
-        Path file = FileName.resolve(DIR, name, ".json");
+        Path file = FileName.resolve(directory(), name, ".json");
         if (file == null) {
             LOGGER.warn("refusing theme with invalid name: {}", name);
             return false;
         }
         try {
-            Files.createDirectories(DIR);
+            Files.createDirectories(directory());
             try (Writer writer = Files.newBufferedWriter(file)) {
                 GSON.toJson(root, writer);
             }
@@ -171,7 +174,7 @@ public final class ThemeStore {
      * folder that does not exist yet, so they can be edited by hand instead of only living in code.
      */
     public static void seedDefaults() {
-        if (Files.exists(DIR)) {
+        if (Files.exists(directory())) {
             return;
         }
         GuiTheme previousTheme = GuiTheme.current();
@@ -335,7 +338,7 @@ public final class ThemeStore {
     // ---- reading --------------------------------------------------------------------------
 
     private static JsonObject read(String name) {
-        Path file = FileName.resolve(DIR, name, ".json");
+        Path file = FileName.resolve(directory(), name, ".json");
         if (file == null) {
             return null;
         }
@@ -355,7 +358,7 @@ public final class ThemeStore {
     }
 
     /** Reads the colour map, keeping the fallback for every entry the file does not mention. */
-    private static GuiTheme colors(JsonObject root, GuiTheme fallback) {
+    static GuiTheme colors(JsonObject root, GuiTheme fallback) {
         JsonObject colors = root == null ? null : root.getAsJsonObject("colors");
         if (colors == null) {
             return fallback;
@@ -366,6 +369,11 @@ public final class ThemeStore {
             for (int i = 0; i < components.length; i++) {
                 String name = components[i].getName();
                 int def = (Integer) components[i].getAccessor().invoke(fallback);
+                // Old files used chrome for both surfaces. Resolve it only on load so
+                // subsequent edits to either token remain independent.
+                if (name.equals("sidebar") && !colors.has(name)) {
+                    name = colors.has("sidebarRgb") ? "sidebarRgb" : "chrome";
+                }
                 JsonElement value = colors.get(name);
                 if (value == null) {
                     for (String legacy : LEGACY_KEYS.getOrDefault(name, new String[0])) {
@@ -414,7 +422,7 @@ public final class ThemeStore {
 
     // ---- writing --------------------------------------------------------------------------
 
-    private static JsonObject toJson(GuiTheme theme) {
+    static JsonObject toJson(GuiTheme theme) {
         JsonObject out = new JsonObject();
         for (RecordComponent component : GuiTheme.class.getRecordComponents()) {
             int value = (Integer) invoke(component.getAccessor(), theme, 0);

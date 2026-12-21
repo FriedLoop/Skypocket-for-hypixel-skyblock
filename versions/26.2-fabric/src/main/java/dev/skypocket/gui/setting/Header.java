@@ -37,7 +37,7 @@ public final class Header extends Setting {
     }
 
     /** A heading is not a setting: it never matches a search by itself. */
-    @Override public boolean matches(String q) {
+    @Override public boolean searchable() {
         return false;
     }
 }

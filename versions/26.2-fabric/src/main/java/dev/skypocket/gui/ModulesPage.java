@@ -1,5 +1,7 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.gui.theme.ClickGuiStyle;
+
 import dev.skypocket.util.Easing;
 import dev.skypocket.gui.PanelGeometry;
 import dev.skypocket.config.ConfigManager;
@@ -33,6 +35,7 @@ import java.util.List;
 /** The homepage's v2 element tree: the sidebar and the module cards. */
 final class ModulesPage implements PaneLayer.Pane {
     interface Host {
+        SearchResult.Index searchIndex();
         String search();
 
         void setSearch(String value);
@@ -48,10 +51,15 @@ final class ModulesPage implements PaneLayer.Pane {
         void goBack();
 
         void goForward();
+        void closePanel();
+        void toggleCardLayout();
 
         void open(Feature feature);
 
         void toggle(Feature feature);
+
+        default boolean searchOverlayOpen() { return false; }
+        void openSearchResult(SearchResult result);
     }
 
     private static final int SIDEBAR_TOP_LOCAL = PanelGeometry.SIDEBAR_TOP - PanelGeometry.TAB_BAR_H;
@@ -68,7 +76,7 @@ final class ModulesPage implements PaneLayer.Pane {
      * <p>Build-time only. The homepage draws sidebar and cards; while a module's settings are open
      * the same sidebar is shown alone beside the settings pane, so the second instance simply never
      * creates the grid and the scroll view. Nothing downstream has to ask: a tree without cards
-     * paints no cards, and {@link #refreshCards()} exits early on the missing grid.
+     * paints only the live sidebar and needs no card cache.
      *
      * <p>It used to be a paint-time switch as well, with the card-less instance bypassing the cache
      * because caching two pages in one frame was said to make them fight over a render target. That
@@ -82,6 +90,7 @@ final class ModulesPage implements PaneLayer.Pane {
     private Box root;
     private Box grid;
     private ScrollView scroll;
+    private CardLayout cardLayout = CardLayout.current();
     /**
      * The sidebar subtree, kept separately from {@link #root}.
      *
@@ -93,7 +102,6 @@ final class ModulesPage implements PaneLayer.Pane {
      */
     private Box sidebar;
     private InputRouter input;
-    private UiElement lastFocused;
     private long renderRevision;
     private float renderScaleX = 1f;
     private float renderScaleY = 1f;
@@ -103,6 +111,10 @@ final class ModulesPage implements PaneLayer.Pane {
     private float highlightToY;
     private long highlightStartMs;
     private boolean highlightInitialized;
+    private List<Feature> searchResults = List.of();
+    private long sidebarRevision;
+    private long sidebarConfig;
+    private boolean layoutDirty = true;
 
     ModulesPage(Host host, WidgetPalette palette, float width, float height) {
         this(host, palette, width, height, true);
@@ -116,6 +128,8 @@ final class ModulesPage implements PaneLayer.Pane {
         this.withCards = withCards;
         rebuild();
     }
+
+    void releaseCache() { pageCache.release(); }
 
     void rebuild() {
         Box page = new Box(Style.builder().width(width).height(height)
@@ -131,22 +145,43 @@ final class ModulesPage implements PaneLayer.Pane {
                 .build());
         rows.clear();
         highlightIndex = 0;
-        addSidebarRow(sidebar, Category.ALL, 0f, host.selected() == null,
-                () -> host.setSelected(null));
-        for (Category category : Category.topLevel()) {
-            boolean expanded = host.selected() != null && category.contains(host.selected());
-            boolean selected = category.isContainer() ? expanded : category == host.selected();
-            addSidebarRow(sidebar, category, 0f, selected,
-                    () -> host.setSelected(category));
-            if (expanded) {
-                for (Category child : category.children()) {
-                    addSidebarRow(sidebar, child, 28f, child == host.selected(),
-                            () -> host.setSelected(child));
+        Category current = host.selected() == null ? Category.ALL : host.selected();
+        for (Category.Section section : Category.SECTIONS) {
+            sidebar.add(new SidebarRow.Heading(section.title(), rows.isEmpty()));
+            for (Category category : section.categories()) {
+                Category filter = category == Category.ALL ? null : category;
+                boolean selected = category.contains(current);
+                addSidebarRow(sidebar, category, 0f, selected, () -> host.setSelected(filter));
+                if (selected && category.isContainer()) {
+                    for (Category child : category.children()) {
+                        addSidebarRow(sidebar, child, 28f, child == current,
+                                () -> host.setSelected(child));
+                    }
                 }
             }
         }
-        refreshSidebarCounts();
-        float targetHighlight = SIDEBAR_TOP_LOCAL + highlightIndex * PanelGeometry.SIDEBAR_ITEM_H;
+        this.sidebar = sidebar;
+        page.add(sidebar);
+
+        if (withCards) {
+            grid = new Box(Style.builder().width(PanelGeometry.contentWidth()).build());
+            scroll = new ScrollView(Style.builder()
+                    .position(Style.Position.ABSOLUTE)
+                    .left(PanelGeometry.SIDEBAR_W).top(CARDS_TOP)
+                    .width(PanelGeometry.contentWidth()).height(height - CARDS_TOP)
+                    .build(), grid, 53f, true, palette);
+            scroll.smoothWhen(() -> ConfigManager.get().clickGuiAnimDuration > 0);
+            page.add(scroll);
+        } else {
+            grid = null;
+            scroll = null;
+        }
+        layoutDirty = true;
+        root = page;
+        input = new InputRouter(root);
+        refreshSearch();
+        layoutTree(); // Sidebar-only pages do not run refreshCards().
+        float targetHighlight = rows.get(highlightIndex).bounds().y();
         if (!hadHighlight) {
             highlightY = targetHighlight;
             highlightFromY = targetHighlight;
@@ -158,26 +193,6 @@ final class ModulesPage implements PaneLayer.Pane {
             highlightStartMs = System.currentTimeMillis();
         }
         highlightInitialized = true;
-        this.sidebar = sidebar;
-        page.add(sidebar);
-
-        if (withCards) {
-            grid = new Box(Style.builder().width(PanelGeometry.contentWidth())
-                    .height(Math.max(1f, cardContentHeight())).build());
-            scroll = new ScrollView(Style.builder()
-                    .position(Style.Position.ABSOLUTE)
-                    .left(PanelGeometry.SIDEBAR_W).top(CARDS_TOP)
-                    .width(PanelGeometry.contentWidth()).height(height - CARDS_TOP)
-                    .build(), grid, 53f, true, palette);
-            page.add(scroll);
-        } else {
-            grid = null;
-            scroll = null;
-        }
-        root = page;
-        input = new InputRouter(root);
-        refreshCards();
-        renderRevision++;
     }
 
     private void addSidebarRow(Box sidebar, Category category, float indent, boolean selected,
@@ -190,30 +205,78 @@ final class ModulesPage implements PaneLayer.Pane {
         sidebar.add(row);
     }
 
-    /** Recomputes the sidebar count badges against the current search text. */
-    void refreshSidebarCounts() {
-        String query = host.search();
-        boolean searching = query != null && !query.trim().isEmpty();
-        List<Feature> features = ModuleRegistry.features();
+    float scrollOffset() {
+        return scroll == null ? 0 : scroll.scrollY();
+    }
+
+    // Store grid offsets in rows so a density change on a detail page also works on Back.
+    float scrollRows() {
+        return scrollOffset() / cardLayout.step;
+    }
+
+    void restoreRows(float rows) {
+        restoreScroll(rows * cardLayout.step);
+    }
+
+    void changeCardLayout() {
+        if (grid == null || cardLayout == CardLayout.current()) return;
+        float rows = scrollRows();
+        clearHover();
+        cardLayout = CardLayout.current();
+        refreshCards();
+        restoreRows(rows);
+    }
+
+    void restoreScroll(float offset) {
+        layout();
+        if (scroll != null) scroll.scrollTo(offset);
+    }
+
+    /** Both the cards and the counts must use the same search snapshot. */
+    void refreshSearch() {
+        refresh(true, false);
+    }
+
+    void syncDynamicCategories() {
+        boolean recentChanged = sidebarRevision != RecentFeatures.revision();
+        boolean configChanged = sidebarConfig != ConfigManager.revision();
+        if (!recentChanged && !configChanged) return;
+        boolean updateGrid = (recentChanged && host.selected() == Category.RECENT)
+                || (configChanged && (host.selected() == Category.ENABLED || !host.search().isBlank()));
+        refresh(updateGrid, true);
+    }
+
+    private void refresh(boolean updateGrid, boolean preserveScroll) {
+        sidebarRevision = RecentFeatures.revision();
+        sidebarConfig = ConfigManager.revision();
+        boolean searching = !host.search().isBlank();
+        List<Feature> features = host.searchIndex().matches();
         for (SidebarRow row : rows) {
-            row.setCount(PanelGeometry.countFeatures(row.category(), query, features), searching);
+            int count = PanelGeometry.countFeatures(row.category(), "", features);
+            row.setCount(count, searching);
+        }
+        if (grid != null && updateGrid) {
+            float offset = preserveScroll ? scroll.scrollY() : 0f;
+            List<Feature> next = PanelGeometry.visibleFeatures(new PanelView(null, host.selected(), "", features));
+            // Config changes can refresh counts without changing the cards. Keep an in-flight
+            // switch on its control unless the result set or its order actually changed.
+            if (preserveScroll && searchResults.equals(next)) return;
+            searchResults = next;
+            refreshCards();
+            scroll.scrollTo(offset);
         }
     }
 
     private float cardContentHeight() {
-        int count = visibleFeatures(host.search(), host.selected()).size();
-        int cols = PanelGeometry.columns();
-        int rows = (count + cols - 1) / cols;
-        return Math.max(1f, rows * (PanelGeometry.CARD_H + PanelGeometry.CARD_GAP));
+        return Math.max(1f, cardLayout.gridHeight(searchResults.size()));
     }
 
     /** Rebuilds only the card children. */
-    void refreshCards() {
-        if (grid == null) {
-            return;
-        }
+    private void refreshCards() {
+        layoutDirty = true;
+        renderRevision++;
         grid.clearChildren();
-        List<Feature> visible = visibleFeatures(host.search(), host.selected());
+        List<Feature> visible = searchResults;
         int cols = PanelGeometry.columns();
         for (int i = 0; i < visible.size(); i++) {
             Feature feature = visible.get(i);
@@ -222,31 +285,37 @@ final class ModulesPage implements PaneLayer.Pane {
             int rowCount = Math.min(cols, visible.size() - row * cols);
             float x = PanelGeometry.cardRowLeft(rowCount) - PanelGeometry.SIDEBAR_W
                     + col * (PanelGeometry.CARD_W + PanelGeometry.CARD_GAP);
-            float y = row * (PanelGeometry.CARD_H + PanelGeometry.CARD_GAP);
-            ModuleCard card = new ModuleCard(feature, () -> host.open(feature),
+            float y = row * cardLayout.step;
+            ModuleCard card = new ModuleCard(feature, cardLayout, () -> host.open(feature),
                     () -> host.toggle(feature), Style.builder()
                     .position(Style.Position.ABSOLUTE)
                     .left(x).top(y)
-                    .width(PanelGeometry.CARD_W).height(PanelGeometry.CARD_H).build(), palette);
+                    .width(PanelGeometry.CARD_W).height(cardLayout.height).build(), palette);
             grid.add(card);
         }
         grid.style(Style.builder().from(grid.style())
                 .height(Math.max(1f, cardContentHeight())).build());
-        layout();
-        if (scroll != null) {
-            scroll.scrollTo(0f);
-        }
+        layoutTree();
     }
 
-    private static List<Feature> visibleFeatures(String query, Category selected) {
-        return dev.skypocket.gui.PanelGeometry.visibleFeatures(
-                new PanelView(null, selected, 0, query, ModuleRegistry.features()));
+    List<Feature> visibleCards() { return searchResults; }
+
+    int sidebarCount(Category category) {
+        for (SidebarRow row : rows) if (row.category() == category) return row.count();
+        return 0;
     }
 
     void layout() {
+        syncDynamicCategories();
+        layoutTree();
+    }
+
+    private void layoutTree() {
+        if (!layoutDirty) return;
         TextMeasurer measurer = (text, maxWidth) ->
                 new Size(ClickGuiFonts.width(Localization.auto(text)), ClickGuiFonts.lineHeight());
         LayoutEngine.layout(root, width, height, measurer);
+        layoutDirty = false;
         if (scroll != null) {
             scroll.refresh();
         }
@@ -289,11 +358,6 @@ final class ModulesPage implements PaneLayer.Pane {
         if (scroll != null) {
             scroll.advance(System.nanoTime());
         }
-        UiElement focused = input.focused();
-        if (focused != lastFocused) {
-            lastFocused = focused;
-            renderRevision++;
-        }
         updateHighlight();
         McUiPainter painter = new McUiPainter(graphics);
         Matrix3x2fStack pose = graphics.pose();
@@ -303,7 +367,12 @@ final class ModulesPage implements PaneLayer.Pane {
         // the translucent count badge use different corner-mask textures and different scissors in
         // the cached path; sharing a stratum let those batches reorder at the mask seam.
         graphics.nextStratum();
-        boolean cached = pageCache.draw(graphics, pageCacheKey(),
+        // Sidebar rows always draw live. A sidebar-only page would cache a transparent texture.
+        // A rounded intermediate wheel position can last two frames. Recording that position
+        // would draw the grid twice, then discard the texture on the next scroll step.
+        long key = withCards ? pageCacheKey() : 0;
+        boolean cached = withCards && (!scroll.inMotion() || pageCache.isBakedFor(key))
+                && pageCache.draw(graphics, key,
                 Math.max(1, Math.round(width)), Math.max(1, Math.round(height)),
                 scaleX, scaleY, animating,
                 (pageGraphics, pageMouseX, pageMouseY, pageDelta) -> drawBase(pageGraphics),
@@ -351,6 +420,14 @@ final class ModulesPage implements PaneLayer.Pane {
                 }
             }
         }
+        if (withCards && !host.searchOverlayOpen() && searchResults.isEmpty()) {
+            EmptyState empty = emptyState(host.selected(), host.search());
+            if (empty != null) {
+                float x = PanelGeometry.SIDEBAR_W + 42f;
+                painter.text(Localization.tr(empty.title), x, CARDS_TOP + 80f, ClickGuiStyle.text());
+                painter.text(Localization.tr(empty.detail), x, CARDS_TOP + 108f, ClickGuiStyle.textDim());
+            }
+        }
         pose.popMatrix();
     }
 
@@ -372,6 +449,39 @@ final class ModulesPage implements PaneLayer.Pane {
         }
     }
 
+    enum EmptyState {
+        SEARCH("没有找到匹配的模块", "请清空搜索或切换分类"),
+        ENABLED("暂无已启用模块", "启用模块后将在此显示"),
+        RECENT("暂无使用记录", "打开模块设置后将在此显示");
+
+        final String title;
+        final String detail;
+
+        EmptyState(String title, String detail) {
+            this.title = title;
+            this.detail = detail;
+        }
+    }
+
+    static EmptyState emptyState(Category category, String query) {
+        if (!query.isBlank()) return EmptyState.SEARCH;
+        if (category == Category.ENABLED) return EmptyState.ENABLED;
+        if (category == Category.RECENT) return EmptyState.RECENT;
+        return null;
+    }
+
+    ModuleCard.Badge badgeAt(float x, float y) {
+        return input.hovered() instanceof ModuleCard card
+                ? card.badgeAt(x / renderScaleX, y / renderScaleY) : null;
+    }
+
+    ModuleCard warningAt(float x, float y) {
+        if (input.hovered() instanceof ModuleCard card && card.warningAt(x / renderScaleX, y / renderScaleY)) {
+            return card;
+        }
+        return null;
+    }
+
     private long pageCacheKey() {
         long hash = System.identityHashCode(this) * 1_000_003L;
         hash = hash * 31 + renderRevision;
@@ -379,12 +489,7 @@ final class ModulesPage implements PaneLayer.Pane {
         hash = hash * 31 + host.search().hashCode();
         hash = hash * 31 + (host.selected() == null ? 0 : host.selected().hashCode());
         hash = hash * 31 + ConfigManager.revision();
-        hash = hash * 31 + (host.canGoBack() ? 1 : 0);
-        hash = hash * 31 + (host.canGoForward() ? 1 : 0);
-        // highlightY is deliberately absent: the plate is painted live over the cache, so its
-        // animation must not invalidate the page. Including it meant the key differed every frame
-        // for the 160ms of the slide, re-baking the whole page each time.
-        hash = hash * 31 + (input.focused() == null ? 0 : input.focused().hashCode());
+        // Navigation, focus and sidebar highlights are drawn outside the card texture.
         return hash;
     }
 
@@ -393,7 +498,8 @@ final class ModulesPage implements PaneLayer.Pane {
             return;
         }
         long elapsed = System.currentTimeMillis() - highlightStartMs;
-        if (elapsed >= HIGHLIGHT_MS) {
+        if (elapsed >= HIGHLIGHT_MS || ConfigManager.get().clickGuiAnimDuration <= 0) {
+            highlightFromY = highlightToY;
             highlightY = highlightToY;
             return;
         }

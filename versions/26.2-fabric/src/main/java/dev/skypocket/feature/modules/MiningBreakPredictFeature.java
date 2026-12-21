@@ -68,8 +68,7 @@ public final class MiningBreakPredictFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        ModConfig cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         List<Setting> settings = new ArrayList<>();
         settings.add(new Header("提醒", "调整方块轮廓、提示偏移与提醒音效"));
         settings.add(new BooleanSetting("方块轮廓",

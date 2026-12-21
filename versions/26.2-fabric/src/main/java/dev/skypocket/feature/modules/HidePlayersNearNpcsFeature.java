@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.skyblock.SkyBlockNpcTracker;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -29,7 +30,7 @@ public final class HidePlayersNearNpcsFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.ESP;
+        return Category.VISIBILITY;
     }
 
     @Override
@@ -48,8 +49,7 @@ public final class HidePlayersNearNpcsFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "隐藏站在 SkyBlock NPC 附近的真实玩家"),
                 new SliderSetting("NPC 附近范围", 0.5, 8.0,

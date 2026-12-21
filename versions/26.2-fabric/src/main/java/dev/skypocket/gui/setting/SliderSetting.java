@@ -17,6 +17,7 @@ public final class SliderSetting extends Setting {
     private final double max;
     private final DoubleSupplier getter;
     private final DoubleConsumer setter;
+    private DoubleConsumer restoreSetter;
     private final String format;
     private final double step;
 
@@ -30,6 +31,7 @@ public final class SliderSetting extends Setting {
         this.max = max;
         this.getter = getter;
         this.setter = touch(setter);
+        this.restoreSetter = this.setter;
         this.format = format;
         this.step = step;
     }
@@ -49,6 +51,17 @@ public final class SliderSetting extends Setting {
     /** The row text, exactly as the widget composed it. */
     public String display() {
         return Localization.tr(label) + ": " + String.format(format, value());
+    }
+
+    /** A manual edit may have side effects on other controls that reset must skip. */
+    public SliderSetting restoreWith(DoubleConsumer setter) {
+        restoreSetter = touch(setter);
+        return this;
+    }
+
+    /** A factory value may be between UI steps. Preserve it exactly. */
+    void restoreValue(double value) {
+        restoreSetter.accept(value);
     }
 
     /** Clamps, snaps to the step and writes. */

@@ -54,8 +54,4 @@ public final class ChoiceSetting extends Setting {
         return rowHeight();
     }
 
-    @Override
-    public boolean matches(String q) {
-        return false;
-    }
 }

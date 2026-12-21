@@ -6,6 +6,7 @@ import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.Feature;
 import dev.skypocket.gui.SettingsPage;
+import dev.skypocket.gui.ClickGuiTooltip;
 import dev.skypocket.gui.Ui2Theme;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.gui.theme.ClickGuiStyle;
@@ -51,6 +52,7 @@ final class HudSettingsCard {
     private String title = "";
     private List<Setting> rows = List.of();
     private SettingsPage page;
+    private final ClickGuiTooltip tooltip = new ClickGuiTooltip();
     private int popupWidth = WIDTH;
     private int bodyH = 200;
 
@@ -69,6 +71,7 @@ final class HudSettingsCard {
 
     void open(String title, List<Setting> settings, String element, int nearX, int nearY,
               int screenW, int screenH) {
+        tooltip.clear();
         this.title = title;
         this.rows = filter(settings, element);
         this.popupWidth = Math.max(240, Math.min(WIDTH, screenW - 16));
@@ -122,7 +125,7 @@ final class HudSettingsCard {
         dragging = false;
     }
 
-    private static List<Setting> filter(List<Setting> source, String element) {
+    static List<Setting> filter(List<Setting> source, String element) {
         List<Setting> out = new ArrayList<>();
         for (Setting setting : source) {
             if (setting instanceof GroupSetting group) {
@@ -257,6 +260,8 @@ final class HudSettingsCard {
             // The page is drawn under the same CONTENT_SCALE pose; tell its cache the matching
             // design-to-GUI scale so the baked texture, blit and live overlay all agree.
             page.draw(graphics, CONTENT_SCALE, CONTENT_SCALE, false);
+            if (dragging) tooltip.clear();
+            else page.drawHint(graphics, tooltip, pageX(mouseX), pageY(mouseY));
             pose.popMatrix();
             graphics.disableScissor();
         });
@@ -264,7 +269,7 @@ final class HudSettingsCard {
 
     // ---- interaction ----------------------------------------------------------------------
 
-    boolean mouseClicked(double mx, double my) {
+    boolean mouseClicked(double mx, double my, int button, int modifiers) {
         if (!open || !inside(mx, my) || page == null) {
             return false;
         }
@@ -278,7 +283,7 @@ final class HudSettingsCard {
             grabY = my - y;
             return true;
         }
-        page.pointerDown(pageX(mx), pageY(my), 0, 0);
+        page.pointerDown(pageX(mx), pageY(my), button, modifiers);
         return true;
     }
 
@@ -298,11 +303,11 @@ final class HudSettingsCard {
         return true;
     }
 
-    boolean mouseReleased(double mx, double my) {
+    boolean mouseReleased(double mx, double my, int button, int modifiers) {
         if (!open || page == null) {
             return false;
         }
-        page.pointerUp(pageX(mx), pageY(my), 0, 0);
+        page.pointerUp(pageX(mx), pageY(my), button, modifiers);
         if (dragging) {
             dragging = false;
             return true;

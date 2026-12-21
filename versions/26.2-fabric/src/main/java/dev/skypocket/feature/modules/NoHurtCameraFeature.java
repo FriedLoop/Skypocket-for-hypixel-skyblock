@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
@@ -42,7 +43,7 @@ public final class NoHurtCameraFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of();
     }
 }

@@ -1,5 +1,6 @@
 package dev.skypocket.feature.modules;
 
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.tooltip.TooltipScroller;
 
 import dev.skypocket.feature.FeatureRuntime;
@@ -30,7 +31,7 @@ public final class ScrollableTooltipsFeature implements FeatureModule {
 
     @Override
     public Category category() {
-        return Category.RENDER;
+        return Category.UTILITIES;
     }
 
     @Override
@@ -44,8 +45,7 @@ public final class ScrollableTooltipsFeature implements FeatureModule {
     }
 
     @Override
-    public List<Setting> settings() {
-        var cfg = ConfigManager.get();
+    public List<Setting> buildSettings(ModConfig cfg) {
         return List.of(
                 new Header("行为", "设置提示框的滚动方式与灵敏度"),
                 new BooleanSetting("始终可滚动",

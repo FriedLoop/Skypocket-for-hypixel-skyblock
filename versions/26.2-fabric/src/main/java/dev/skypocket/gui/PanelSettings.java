@@ -1,5 +1,6 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.gui.setting.SettingDefaults;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.ActionSetting;
@@ -23,7 +24,10 @@ final class PanelSettings {
     }
 
     static List<Setting> build(Runnable toggleDevDrawer) {
-        ModConfig cfg = ConfigManager.get();
+        return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer));
+    }
+
+    static List<Setting> rows(ModConfig cfg, Runnable toggleDevDrawer) {
         return List.of(
                 new Header("外观", "调整主题、毛玻璃、透明度与字体"),
                 // Palette. The setter applies it immediately; Setting already wraps it with touch(), so
@@ -56,7 +60,8 @@ final class PanelSettings {
                         () -> cfg.clickGuiScale, v -> cfg.clickGuiScale = (float) v, "%.1f",
                         ModConfig.CLICK_GUI_SCALE_STEP),
                 new SliderSetting("动画时长", 0, 600, () -> cfg.clickGuiAnimDuration,
-                        v -> cfg.clickGuiAnimDuration = (int) Math.round(v), "%.0fms", 10),
+                        v -> cfg.clickGuiAnimDuration = (int) Math.round(v), "%.0fms", 10)
+                        .hint("调整面板打开和关闭的动画时长。设置为 0 时，同时关闭页面切换、侧栏移动和平滑滚动动画。"),
                 new DropdownSetting("缓动曲线", Easing::ids,
                         () -> cfg.clickGuiEasing, v -> cfg.clickGuiEasing = v),
 
@@ -65,7 +70,7 @@ final class PanelSettings {
                         v -> cfg.skyBlockModulesOnly = v),
                 new DropdownSetting("语言",
                         () -> List.of("跟随系统", "中文", "English"),
-                        Localization::displayName,
+                        () -> Localization.displayName(cfg.language),
                         value -> {
                             String code = switch (value) {
                                 case "中文" -> "zh_cn";
@@ -109,13 +114,5 @@ final class PanelSettings {
                                 v -> cfg.panelCacheStats = v)
                 )).subtitle("主题、日志与面板缓存调试选项")
         );
-    }
-
-    static int height(List<Setting> settings) {
-        int total = 0;
-        for (Setting setting : settings) {
-            total += setting.height();
-        }
-        return total;
     }
 }
