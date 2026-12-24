@@ -301,7 +301,7 @@ public final class Localization {
     EN.put("卡片和页面主体表面", "Card and page surfaces");
     EN.put("按钮、普通控件和列表行的底色", "Buttons, normal controls and list rows");
     EN.put("输入框、下拉框和搜索框", "Text fields, dropdowns and search boxes");
-    EN.put("输入框内部的数值框", "Value box inside a text field");
+    EN.put("滑杆数值框与拾色器 HEX/RGBA 输入框", "Slider values and color picker HEX/RGBA fields");
     EN.put("主色填充：选中、开启、滑块和重点元素",
             "Primary fill: selection, enabled states, sliders and emphasis");
     EN.put("主色填充的 hover 状态", "Primary fill hover state");
@@ -318,8 +318,8 @@ public final class Localization {
     EN.put("设置卡片标题上方的间距", "Gap above a card title");
     EN.put("设置卡片标题行的高度", "Height of the card title row");
     EN.put("卡片和控件圆角半径", "Card and control corner radius");
-    EN.put("卡片、面板和标签页的圆角半径",
-            "Corner radius for cards, panels and tabs");
+    EN.put("卡片、面板与浮层外框的圆角半径",
+            "Corner radius for cards, panels and popups");
     EN.put("按钮、输入框、下拉框和行高亮的圆角半径",
             "Corner radius for buttons, fields, dropdowns and row highlights");
     EN.put("开关轨道宽度", "Switch track width");

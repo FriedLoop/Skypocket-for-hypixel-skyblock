@@ -57,16 +57,16 @@ public final class Button extends Control {
     @Override
     public void paint(UiPainter painter) {
         if (surfaceMode == SurfaceMode.CARD) {
-            painter.surface(bounds(), palette.radius(), background(), 0);
+            painter.surface(bounds(), palette.controlRadius(), background(), 0);
             paintFocus(painter);
         } else {
             int fill = background();
             if (surfaceMode == SurfaceMode.MENU_ONLY) {
-                painter.fillRounded(bounds(), palette.radius(), fill);
+                painter.fillRounded(bounds(), palette.controlRadius(), fill);
             } else if (surfaceMode == SurfaceMode.MENU_TOP) {
-                painter.fillRoundedTop(bounds(), palette.radius(), fill);
+                painter.fillRoundedTop(bounds(), palette.controlRadius(), fill);
             } else if (surfaceMode == SurfaceMode.MENU_BOTTOM) {
-                painter.fillRoundedBottom(bounds(), palette.radius(), fill);
+                painter.fillRoundedBottom(bounds(), palette.controlRadius(), fill);
             } else {
                 painter.fill(bounds(), fill);
             }

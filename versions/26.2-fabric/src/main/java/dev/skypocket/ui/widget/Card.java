@@ -7,7 +7,7 @@ import dev.skypocket.ui.UiPainter;
 
 /** A rounded card that groups rows. The card itself is not interactive. */
 public final class Card extends Box implements Painted {
-    private final WidgetPalette palette;
+    private WidgetPalette palette;
     private final boolean elevated;
 
     public Card(Style style, WidgetPalette palette) {
@@ -20,14 +20,18 @@ public final class Card extends Box implements Painted {
         this.elevated = elevated;
     }
 
+    public void palette(WidgetPalette next) {
+        palette = next;
+    }
+
     @Override
     public void paint(UiPainter painter) {
         // A page-level card must stay inside the cache bounds. Its shadow would be drawn outside the
         // page rectangle, where the live and cached paths cannot agree (the cache clips it). Inner
         // cards keep their shadow because it stays inside the page.
         if (elevated) {
-            painter.shadow(bounds(), palette.radius());
+            painter.shadow(bounds(), palette.cardRadius());
         }
-        painter.surface(bounds(), palette.radius(), palette.background(), 0);
+        painter.surface(bounds(), palette.cardRadius(), palette.surface(), 0);
     }
 }

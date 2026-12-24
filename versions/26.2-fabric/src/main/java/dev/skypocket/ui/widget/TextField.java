@@ -21,6 +21,13 @@ public final class TextField extends Control {
     /** Horizontal space reserved at the start of the field for a caller-drawn leading icon. */
     private float leadingInset;
     private float textOffset;
+    private boolean innerValue;
+
+    /** Numeric subfield embedded in an editor. Ordinary input keeps the field surface. */
+    public TextField innerValue() {
+        innerValue = true;
+        return this;
+    }
     private final StringBuilder value = new StringBuilder();
     private int cursor;
     private int anchor;
@@ -347,7 +354,7 @@ public final class TextField extends Control {
         // corner arc per row, so it has no fractional coverage and showed visible staircases on the
         // rounded ends. Control draws its focus ring this same way, which is why the settings page
         // looked smooth while this field did not.
-        painter.surface(field, palette.radius(), palette.field(), border);
+        painter.surface(field, palette.controlRadius(), innerValue ? palette.fieldInner() : palette.field(), border);
         String shown = value.toString();
         float textY = field.y() + (field.height() - painter.lineHeight()) / 2f;
         float textX = field.x() + 11f + leadingInset;

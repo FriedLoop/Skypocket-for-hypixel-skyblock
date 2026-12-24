@@ -1,6 +1,7 @@
 package dev.skypocket.gui.theme;
 
 import com.google.gson.JsonObject;
+import dev.skypocket.util.GuiMetrics;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -70,5 +71,23 @@ class SidebarThemeTest {
         } finally {
             GuiTheme.use(saved);
         }
+    }
+
+    @Test void legacyHoverAndBothMetricsSurviveThemeEditing() {
+        var root = new JsonObject();
+        var colors = new JsonObject();
+        colors.addProperty("accentHover", "#FF761A8B");
+        root.add("colors", colors);
+        var loaded = ThemeStore.colors(root, GuiTheme.LIGHT);
+        assertEquals(0xFF761A8B, loaded.primaryHover());
+        assertEquals(GuiTheme.LIGHT.fieldInner(), loaded.fieldInner());
+        var edited = ThemeStore.withColor(loaded, "fieldInner", 0x80789123);
+        var metrics = new GuiMetrics(13, 2);
+        root.add("colors", ThemeStore.toJson(edited));
+        root.add("metrics", ThemeStore.toJson(metrics));
+        assertEquals(16, root.getAsJsonObject("colors").size());
+        assertEquals(2, root.getAsJsonObject("metrics").size());
+        assertEquals(edited, ThemeStore.colors(root, GuiTheme.DARK));
+        assertEquals(metrics, ThemeStore.metrics(root, GuiMetrics.DEFAULT));
     }
 }

@@ -211,7 +211,7 @@ public final class Slider extends Control {
         float trackWidth = trackWidth();
         float trackY = Math.round(bounds().y() + (bounds().height() - 6f) / 2f);
         float textY = textY(painter);
-        painter.pill(new Rect(trackX, trackY, trackWidth, 6f), palette.outline(), 0);
+        painter.pill(new Rect(trackX, trackY, trackWidth, 6f), palette.sliderTrack(), 0);
         double t = (value.getAsDouble() - min) / (max - min);
         float knobX = trackX + (float) t * trackWidth;
         float accentWidth = Math.max(0f, knobX - 4f - trackX);
@@ -222,12 +222,12 @@ public final class Slider extends Control {
         // show through as a few blue dots at integer knob positions.
         painter.fill(new Rect(knobX - 6f, trackY - 6f, 12f, 18f), background());
         painter.fillRounded(new Rect(knobX - 4f, trackY - 6f, 8f, 18f),
-                Math.max(1f, Math.min(palette.radius(), 4f)), palette.text());
+                Math.max(1f, Math.min(palette.controlRadius(), 4f)), palette.text());
         painter.text(label, bounds().x() + 11f, textY, palette.text());
 
         int border = editing && !Control.neutralPaint() ? palette.focus() : 0;
         painter.surface(new Rect(valueX(), valueY(), VALUE_BOX_W, VALUE_BOX_H),
-                palette.radius(), palette.field(), border);
+                palette.controlRadius(), palette.fieldInner(), border);
         String shown = editing ? editText : String.format(format, value.getAsDouble());
         float shownW = painter.textWidth(shown);
         float shownX = valueX() + (VALUE_BOX_W - shownW) / 2f;

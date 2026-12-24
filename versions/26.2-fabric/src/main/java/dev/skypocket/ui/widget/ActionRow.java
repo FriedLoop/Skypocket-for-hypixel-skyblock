@@ -28,7 +28,7 @@ public final class ActionRow extends Box implements Painted {
 
     @Override public void paint(UiPainter painter) {
         if (isHovered() && !Control.neutralPaint()) {
-            painter.surface(bounds(), palette.radius(), palette.background(), 0);
+            painter.surface(bounds(), palette.controlRadius(), palette.background(), 0);
             // The right-aligned button and row can have different corner masks. Keep the
             // row's corner blits behind the button's solid fill even when MC sorts batches.
             painter.nextLayer();

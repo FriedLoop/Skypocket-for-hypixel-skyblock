@@ -139,7 +139,7 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
         int argb = value.getAsInt();
         float sx = bounds().right() - 46f;
         float sy = bounds().y() + 8f;
-        painter.fillRounded(new Rect(sx, sy, 36f, bounds().height() - 16f), palette.radius(), argb);
+        painter.fillRounded(new Rect(sx, sy, 36f, bounds().height() - 16f), palette.controlRadius(), argb);
         String hexText = String.format("#%08X", argb);
         painter.text(hexText, sx - painter.textWidth(hexText) - 11f,
                 bounds().y() + (bounds().height() - painter.lineHeight()) / 2f, palette.muted());

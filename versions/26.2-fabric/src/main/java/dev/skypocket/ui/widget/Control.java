@@ -14,7 +14,7 @@ public abstract class Control extends Box implements Painted {
     private static boolean neutralPaint;
     private static boolean overlayPaint;
 
-    protected final WidgetPalette palette;
+    protected WidgetPalette palette;
     private boolean flat;
     protected boolean hovered;
     protected boolean focused;
@@ -24,6 +24,11 @@ public abstract class Control extends Box implements Painted {
     protected Control(Style style, WidgetPalette palette) {
         super(style);
         this.palette = palette;
+    }
+
+    /** Update the visual snapshot without replacing this control or its input state. */
+    public final void palette(WidgetPalette next) {
+        palette = next;
     }
 
     @Override
@@ -117,13 +122,13 @@ public abstract class Control extends Box implements Painted {
     /** Fields draw press and focus on the inset control, never across the label. */
     protected final void paintFieldRow(UiPainter painter) {
         if (liveHover() || overlayPaint) {
-            painter.surface(bounds(), palette.radius(), palette.background(), 0);
+            painter.surface(bounds(), palette.controlRadius(), palette.background(), 0);
         }
     }
 
     protected void paintRowBackground(UiPainter painter) {
         if (!flat || overlayPaint || liveHover() || (!neutralPaint && (pressed || flashActive()))) {
-            painter.surface(bounds(), palette.radius(), background(), 0);
+            painter.surface(bounds(), palette.controlRadius(), background(), 0);
         }
     }
 
@@ -162,7 +167,7 @@ public abstract class Control extends Box implements Painted {
         if (focused && !neutralPaint) {
             // Keep the button's own surface inside the ring; drawing only the stroke on a
             // transparent rect can make some painters fill the whole rounded area.
-            painter.surface(bounds(), palette.radius(), background(), palette.focus());
+            painter.surface(bounds(), palette.controlRadius(), background(), palette.focus());
         }
     }
 }

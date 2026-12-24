@@ -78,9 +78,9 @@ final class TokenRow extends Control {
             Rect surface = new Rect(bounds().x() + INSET_X, bounds().y(),
                     bounds().width() - INSET_X * 2f, bounds().height());
             if (selected) {
-                painter.fillRounded(surface, palette.radius(), ClickGuiStyle.listRowCurrent());
+                painter.fillRounded(surface, palette.controlRadius(), ClickGuiStyle.listRowCurrent());
             } else if (hovered && !pressed) {
-                painter.fillRounded(surface, palette.radius(), ClickGuiStyle.listRowHover());
+                painter.fillRounded(surface, palette.controlRadius(), ClickGuiStyle.listRowHover());
             }
         }
 

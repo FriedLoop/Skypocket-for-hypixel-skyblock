@@ -70,7 +70,7 @@ public final class ThemeStore {
             Map.entry("surface", "卡片和页面主体表面"),
             Map.entry("control", "按钮、普通控件和列表行的底色"),
             Map.entry("field", "输入框、下拉框和搜索框"),
-            Map.entry("fieldInner", "输入框内部的数值框"),
+            Map.entry("fieldInner", "滑杆数值框与拾色器 HEX/RGBA 输入框"),
             Map.entry("primary", "主色填充：选中、开启、滑块和重点元素"),
             Map.entry("primaryHover", "主色填充的 hover 状态"),
             Map.entry("onPrimary", "主色背景上的文字和开关滑块"),
@@ -83,7 +83,7 @@ public final class ThemeStore {
     );
 
     private static final Map<String, String> METRIC_DESCRIPTIONS = Map.of(
-            "cardRadius", "卡片、面板和标签页的圆角半径",
+            "cardRadius", "卡片、面板与浮层外框的圆角半径",
             "controlRadius", "按钮、输入框、下拉框和行高亮的圆角半径"
     );
 
@@ -394,7 +394,7 @@ public final class ThemeStore {
         }
     }
 
-    private static GuiMetrics metrics(JsonObject root, GuiMetrics fallback) {
+    static GuiMetrics metrics(JsonObject root, GuiMetrics fallback) {
         JsonObject metrics = root == null ? null : root.getAsJsonObject("metrics");
         if (metrics == null) {
             return fallback;
@@ -431,7 +431,7 @@ public final class ThemeStore {
         return out;
     }
 
-    private static JsonObject toJson(GuiMetrics metrics) {
+    static JsonObject toJson(GuiMetrics metrics) {
         JsonObject out = new JsonObject();
         for (RecordComponent component : GuiMetrics.class.getRecordComponents()) {
             Object value = invoke(component.getAccessor(), metrics, 0);

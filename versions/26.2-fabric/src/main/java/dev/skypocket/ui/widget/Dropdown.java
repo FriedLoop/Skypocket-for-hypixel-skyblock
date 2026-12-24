@@ -70,9 +70,7 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         this.options = List.copyOf(options);
         this.selected = Objects.requireNonNull(selected);
         this.onChange = Objects.requireNonNull(onChange);
-        popupPalette = new WidgetPalette(
-                palette.field(), palette.hover(), palette.pressed(), palette.outline(),
-                palette.focus(), palette.text(), palette.muted(), palette.accent());
+        popupPalette = palette.menuRows();
         boolean hasSearch = this.options.size() > MAX_VISIBLE_ROWS;
         float initialRows = Math.min(MAX_VISIBLE_ROWS, Math.max(1, this.options.size()));
         float initialHeight = PAD * 2 + (hasSearch ? SEARCH_H + GAP : 0) + initialRows * ROW_H;
@@ -262,7 +260,7 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         painter.text(caption, bounds().x() + 11f, centreY, palette.text());
         int border = focused && !neutralPaint() ? palette.focus() : 0;
         painter.surface(new dev.skypocket.ui.Rect(fieldX, fieldY, fieldW, fieldH),
-                palette.radius(), liveHover() ? palette.hover() : palette.field(), border);
+                palette.controlRadius(), liveHover() ? palette.hover() : palette.field(), border);
         // Centred in the space left of the arrow, not in the whole field: centring across the full
         // width pushed the text right and it read as off-centre against the symmetric padding.
         float valueLeft = fieldX + 8f;
@@ -320,11 +318,11 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
             float x = bounds().right() - 3f;
             float top = bounds().y() + 2f;
             float height = bounds().height() - 4f;
-            painter.fill(new dev.skypocket.ui.Rect(x, top, 2f, height), palette.outline());
+            painter.fill(new dev.skypocket.ui.Rect(x, top, 2f, height), palette.scrollbarTrack());
             int maxStart = Math.max(1, matches.size() - MAX_VISIBLE_ROWS);
             float thumbH = Math.max(23f, height * MAX_VISIBLE_ROWS / matches.size());
             float thumbY = top + (height - thumbH) * Math.min(scrollRow, maxStart) / maxStart;
-            painter.fill(new dev.skypocket.ui.Rect(x, thumbY, 2f, thumbH), palette.text());
+            painter.fill(new dev.skypocket.ui.Rect(x, thumbY, 2f, thumbH), palette.scrollbarThumb());
         }
     }
 }

@@ -87,7 +87,7 @@ public final class Segmented extends Control {
         advance();
 
         int surface = liveHover() || (focused && !neutralPaint()) ? palette.background() : palette.field();
-        painter.surface(bounds(), palette.radius(), surface, focused && !neutralPaint() ? palette.focus() : 0);
+        painter.surface(bounds(), palette.controlRadius(), surface, focused && !neutralPaint() ? palette.focus() : 0);
         int count = options.size();
         float innerW = bounds().width() - INNER * 2f - GAP * (count - 1);
         float segW = Math.max(1f, innerW / count);
@@ -95,7 +95,7 @@ public final class Segmented extends Control {
         // The accent is one continuous pill, so it can slide through the gap between segments.
         float accentX = bounds().x() + INNER + position * (segW + GAP);
         painter.fillRounded(new Rect(accentX, bounds().y() + INNER, segW, segH),
-                palette.radius(), palette.accent());
+                palette.controlRadius(), palette.accent());
 
         for (int i = 0; i < count; i++) {
             float x = bounds().x() + INNER + i * (segW + GAP);

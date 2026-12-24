@@ -32,6 +32,7 @@ import dev.skypocket.ui.mc.McUiPainter;
 import dev.skypocket.ui.widget.Button;
 import dev.skypocket.ui.widget.Card;
 import dev.skypocket.ui.widget.ColorEditor;
+import dev.skypocket.ui.widget.Control;
 import dev.skypocket.ui.widget.Slider;
 import dev.skypocket.ui.widget.TextField;
 import dev.skypocket.ui.widget.WidgetPalette;
@@ -76,16 +77,16 @@ final class DevDrawer {
     private static final TextMeasurer MEASURER = (text, maxWidth) ->
             new Size(UiPlatform.textWidth(Localization.auto(text)), UiPlatform.lineHeight());
 
-    // The floating palette, not the page one: a drawer has a single layer, so a button painted with
-    // the same colour as the surface under it would be invisible.
-    private final WidgetPalette palette = Ui2Theme.floatingPalette();
+    private WidgetPalette palette;
+    private int colorGeneration;
+    private int metricGeneration;
     private final List<String> tokens = new ArrayList<>();
     private final List<Boolean> isColor = new ArrayList<>();
     private final List<String> themes = new ArrayList<>();
 
     private boolean open;
     private String selected;
-    private String target;
+    private String target = "";
     private int themeIndex;
     private String status = "";
     private long statusUntil;
@@ -105,13 +106,13 @@ final class DevDrawer {
     private GuiMetrics snapshotMetrics;
     private String snapshotName;
 
-    // The retained tree. Rebuilt when the selection, the theme list or the status line changes.
+    // The retained tree. Rebuilt when the selection, theme or modal changes.
     private Box root;
     /** The token list's scroll view, kept so its wheel animation can be advanced before painting. */
     private ScrollView tokenScroll;
     private InputRouter input;
     private boolean treeDirty = true;
-    private boolean showingStatus;
+    private Text statusText;
     private int layoutHeight = -1;
     private float layoutScale;
     private Text metricsText;
@@ -369,6 +370,8 @@ final class DevDrawer {
         tokens.clear();
         isColor.clear();
         for (String name : ThemeStore.colorNames()) {
+            // Preserve the JSON token for legacy themes until a primary hover surface uses it.
+            if ("primaryHover".equals(name)) continue;
             tokens.add(name);
             isColor.add(true);
         }
@@ -383,20 +386,40 @@ final class DevDrawer {
         treeDirty = true;
     }
 
-    private void ensureLayout(int height) {
-        boolean live = !status.isEmpty() && System.currentTimeMillis() <= statusUntil;
-        if (treeDirty || showingStatus != live) {
+    /** Recolor attached drawer widgets in place so pointer capture, focus and drafts survive. */
+    private void applyPalette(UiElement node) {
+        if (node instanceof Control control) control.palette(palette);
+        if (node instanceof Card card) card.palette(palette);
+        if (node instanceof Text label) label.color(palette.text());
+        for (UiElement child : node.children()) applyPalette(child);
+    }
+
+    Box ensureLayout(int height) {
+        boolean changed = palette == null || colorGeneration != GuiTheme.generation()
+                || metricGeneration != GuiMetrics.generation();
+        if (changed) {
+            palette = Ui2Theme.floatingPalette();
+            colorGeneration = GuiTheme.generation();
+            metricGeneration = GuiMetrics.generation();
+        }
+        boolean rebuild = treeDirty;
+        float previousScroll = rebuild && tokenScroll != null ? tokenScroll.scrollY() : 0f;
+        if (rebuild) {
             build();
             treeDirty = false;
-            showingStatus = live;
             layoutHeight = -1;
         }
+        if (changed || rebuild) applyPalette(root);
+        statusText.value(System.currentTimeMillis() <= statusUntil ? status : "");
         float currentScale = scale();
-        if (layoutHeight == height && layoutScale == currentScale) return;
-        LayoutEngine.layout(root, WIDTH, height, MEASURER);
-        tokenScroll.refresh();
-        layoutHeight = height;
-        layoutScale = currentScale;
+        if (layoutHeight != height || layoutScale != currentScale) {
+            LayoutEngine.layout(root, WIDTH, height, MEASURER);
+            tokenScroll.refresh();
+            if (rebuild) tokenScroll.scrollTo(previousScroll);
+            layoutHeight = height;
+            layoutScale = currentScale;
+        }
+        return root;
     }
 
     private void build() {
@@ -448,15 +471,11 @@ final class DevDrawer {
 
         shell.add(tokenList());
 
-        if (!status.isEmpty() && System.currentTimeMillis() <= statusUntil) {
-            // Absolute so it does not disturb the list, pinned just above the bottom padding.
-            shell.add(new Text(status,
-                    Style.builder()
-                            .position(Style.Position.ABSOLUTE)
-                            .left(PAD).bottom(PAD)
-                            .build(),
-                    0.65f, TextWeight.REGULAR));
-        }
+        // Expiry changes only this label, never the field currently receiving input.
+        statusText = new Text("", Style.builder().position(Style.Position.ABSOLUTE)
+                .left(PAD).bottom(PAD).width(WIDTH - 2f * PAD).height(18f).build(),
+                0.65f, TextWeight.REGULAR);
+        shell.add(statusText);
 
         if (modal != MODAL_NONE) {
             page.add(modalLayer());
@@ -663,6 +682,7 @@ final class DevDrawer {
     private void switchTo(String name) {
         // Loading from disk discards unsaved edits, which is the point of switching.
         ThemeStore.apply(name);
+        invalidate();
         target = name;
         ConfigManager.get().clickGuiTheme = name;
         ConfigManager.touch();
@@ -689,6 +709,7 @@ final class DevDrawer {
     }
 
     private void confirmCreate() {
+        invalidate();
         String name = nameDraft == null ? "" : nameDraft.trim();
         modal = MODAL_NONE;
         if (name.isEmpty()) {
@@ -724,6 +745,7 @@ final class DevDrawer {
     }
 
     private void confirmDelete() {
+        invalidate();
         modal = MODAL_NONE;
         if (ThemeStore.delete(target)) {
             themes.clear();
@@ -772,8 +794,6 @@ final class DevDrawer {
     private void hint(String text) {
         status = text;
         statusUntil = System.currentTimeMillis() + 3000;
-        // The message lives in the tree; rebuilding is what puts it on screen.
-        invalidate();
     }
 
     // ---- coordinate conversion ----------------------------------------------------------

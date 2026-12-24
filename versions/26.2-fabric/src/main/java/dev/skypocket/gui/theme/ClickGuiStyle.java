@@ -92,10 +92,6 @@ public final class ClickGuiStyle {
         return GuiTheme.current().primary();
     }
 
-    public static int accentHover() {
-        return GuiTheme.current().primaryHover();
-    }
-
     /** A surface with nothing to configure. */
     public static int disabled() {
         return mix(GuiTheme.current().surface(), GuiTheme.current().window(), 0.45f);
@@ -110,11 +106,18 @@ public final class ClickGuiStyle {
         return GuiTheme.current().field();
     }
 
-    public static int fieldHover() {
-        return hover(GuiTheme.current().field());
+    /** Neutral geometry stays independent of switch states. Keep the original built-in tones. */
+    public static int outline() {
+        int base = button();
+        return mix(base, base & 0xFF000000, luminance(base) < 0.45f ? 0.39f : 0.115f);
     }
 
-    /** The value box inside a labelled text field. */
+    public static int sliderTrack() {
+        int base = field();
+        return mix(base, text(), luminance(base) < 0.45f ? 0.032f : 0.19f);
+    }
+
+    /** Numeric editors inside sliders and color pickers. */
     public static int fieldInner() {
         return GuiTheme.current().fieldInner();
     }
@@ -224,48 +227,12 @@ public final class ClickGuiStyle {
     }
 
     /**
-     * Rounded surface with a border ring of uniform width (the cards' structure). The ring is built in
-     * device pixels by {@code fillRoundedBorderedRect}: drawing it as "outer rect, then the same rect
-     * inset by one design unit" makes the four sides snap independently and come out uneven - a button
-     * whose right border is thinner than its left is exactly that bug.
-     */
-    public static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int border) {
-        GuiPixels.fillRoundedBorderedRect(g, x, y, w, h, controlRadius(), fill, border);
-    }
-
-    /**
      * A drop shadow behind a rounded surface. The soft edge is two stacked translucent layers nudged
      * down by a pixel; the alpha is deliberately not themed, so a theme cannot make cards glow.
      */
     public static void shadow(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius) {
         GuiPixels.fillRoundedRect(g, x - 2, y + 2, w + 4, h + 2, radius + 2, 0x26000000);
         GuiPixels.fillRoundedRect(g, x - 1, y + 1, w + 2, h + 1, radius + 1, 0x33000000);
-    }
-
-    /** A neutral or primary button in its hovered/plain state. */
-    public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hovered,
-                              boolean accent) {
-        surface(g, x, y, w, h, fillFor(hovered, accent), 0);
-    }
-
-    /** Text field / dropdown / search box. */
-    public static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hovered,
-                             boolean focused) {
-        // No outline: focus is shown by the caret and the primary colour, not by a stroke.
-        surface(g, x, y, w, h, hovered ? fieldHover() : field(), focused ? accent() : 0);
-    }
-
-    /** Rounded pill (slider track): a 4px band has no room for a border ring. */
-    public static void pill(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        GuiPixels.fillRoundedRect(g, x, y, w, h, Math.min(PILL, Math.max(1, h / 2)), color);
-    }
-
-    /** The fill colour of a neutral/primary button in the given state. */
-    public static int fillFor(boolean hovered, boolean accent) {
-        if (accent) {
-            return hovered ? accentHover() : accent();
-        }
-        return hovered ? buttonHover() : button();
     }
 
     /** A state that moves away from the base surface: lighter in dark themes, darker in light ones. */

@@ -616,7 +616,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                 // made settings cards indistinguishable from the buttons resting on them. Card
                 // widgets keep the palette passed in for their children; only this surface colour
                 // is swapped for the theme's card token.
-                .build(), palette.withBackground(ClickGuiStyle.card()));
+                .build(), palette);
     }
 
     private Card newCard(String title, String description) {

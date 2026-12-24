@@ -42,6 +42,7 @@ public final class ColorEditor extends Box {
             fields[i] = new TextField("", LABELS[i], Style.builder()
                     .position(Style.Position.ABSOLUTE).left(FIELD_X).top(PAD + i * CHANNEL_STEP)
                     .width(FIELD_W).height(FIELD_H).build(), palette)
+                    .innerValue()
                     .onChange(text -> edit(index, text.trim()));
             add(fields[i]);
             displayed[i] = -1;
