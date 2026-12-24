@@ -42,7 +42,7 @@ public final class CommissionHudElement {
     private static final List<String> SAMPLE = List.of(HEADER, "Glacite Collector: 1.5%", "Maniac Slayer: DONE");
 
     /** One rendered line. */
-    private record Line(String text, int color) {
+    record Line(String text, int color) {
     }
 
     private CommissionHudElement() {
@@ -67,50 +67,46 @@ public final class CommissionHudElement {
         pose.pushMatrix();
         pose.translate(cfg.commissionsBlock.commissionsX, cfg.commissionsBlock.commissionsY);
         pose.scale(cfg.commissionsBlock.commissionsScale, cfg.commissionsBlock.commissionsScale);
-        int lineH = lineHeight(mc);
+        draw(graphics, cfg, lines);
+        pose.popMatrix();
+    }
+
+    private static void draw(GuiGraphicsExtractor graphics, ModConfig cfg, List<Line> lines) {
+        int lineH = lineHeight(cfg);
         int y = 0;
         for (Line line : lines) {
             HudText.draw(graphics, cfg, line.text(), 0, y, line.color(), true, cfg.commissionsBlock.commissionsScale);
             y += lineH;
         }
-        pose.popMatrix();
     }
 
     /** Line spacing in unscaled units, so the position editor can size the box. */
-    public static int lineHeight(Minecraft mc) {
-        // The parameter stays because the position editor sizes its box through this method; the font
-        // itself is chosen centrally (see HudText) so measuring and drawing cannot disagree.
-        return HudText.lineHeight(ConfigManager.get()) + LINE_GAP;
+    public static int lineHeight(ModConfig cfg) {
+        return HudText.lineHeight(cfg) + LINE_GAP;
     }
 
-    /**
-     * The block to draw: the header plus one line per commission, or an empty list when there is
-     * nothing to show (not in a commission area, or everything is done and completed ones are
-     * hidden).
-     */
     private static List<Line> lines(ModConfig cfg) {
-        List<Line> tasks = new ArrayList<>();
-        for (CommissionTracker.Entry entry : ordered(cfg)) {
-            if (cfg.commissionsBlock.commissionsHideDone && entry.done()) {
-                continue;
-            }
-            tasks.add(new Line(entry.name() + ": " + entry.value(), progressColor(cfg, entry)));
-        }
-        if (tasks.isEmpty()) {
-            return List.of();
-        }
-        List<Line> out = new ArrayList<>(tasks.size() + 1);
+        List<CommissionTracker.Entry> entries = visibleEntries(cfg);
+        if (entries.isEmpty()) return List.of();
+        List<Line> out = new ArrayList<>(entries.size() + 1);
         out.add(new Line(HEADER, cfg.commissionsBlock.commissionsHeaderColor));
-        out.addAll(tasks);
+        for (CommissionTracker.Entry entry : entries) {
+            out.add(new Line(label(entry), progressColor(cfg, entry.progress())));
+        }
         return out;
     }
 
-    /** Tab order by default; with "pending first" the finished ones sink to the bottom (stable). */
-    private static List<CommissionTracker.Entry> ordered(ModConfig cfg) {
+    private static String label(CommissionTracker.Entry entry) {
+        return entry.name() + ": " + entry.value();
+    }
+
+    /** Measurement and drawing must use the same filtering and stable ordering. */
+    private static List<CommissionTracker.Entry> visibleEntries(ModConfig cfg) {
         List<CommissionTracker.Entry> entries = CommissionTracker.entries();
-        if (!cfg.commissionsBlock.commissionsPendingFirst || entries.size() < 2) {
-            return entries;
+        if (cfg.commissionsBlock.commissionsHideDone) {
+            return entries.stream().filter(entry -> !entry.done()).toList();
         }
+        if (!cfg.commissionsBlock.commissionsPendingFirst || entries.size() < 2) return entries;
         List<CommissionTracker.Entry> sorted = new ArrayList<>(entries);
         sorted.sort(Comparator.comparing(CommissionTracker.Entry::done));
         return sorted;
@@ -128,11 +124,11 @@ public final class CommissionHudElement {
      *
      * <p>A value that is neither a percentage nor DONE stays white.
      */
-    private static int progressColor(ModConfig cfg, CommissionTracker.Entry entry) {
-        if (entry.progress() < 0f) {
+    private static int progressColor(ModConfig cfg, float progress) {
+        if (progress < 0f) {
             return 0xFFFFFFFF;
         }
-        float t = ColorUtil.clamp(entry.progress(), 0f, 1f);
+        float t = ColorUtil.clamp(progress, 0f, 1f);
         int from = cfg.commissionsBlock.commissionsStartColor;
         int to = cfg.commissionsBlock.commissionsDoneColor;
         float[] a = ColorUtil.rgbToHsv(ColorUtil.red(from), ColorUtil.green(from), ColorUtil.blue(from));
@@ -160,12 +156,24 @@ public final class CommissionHudElement {
         return Math.round(from + (to - from) * t);
     }
 
-    /** Current text (or a sample) for the HUD position editor preview. */
+    /** Measurement only needs labels. Avoid computing HSV gradients again for the same frame. */
     public static List<String> previewLines() {
-        List<Line> live = lines(ConfigManager.get());
-        if (!live.isEmpty()) {
-            return live.stream().map(Line::text).toList();
-        }
-        return SAMPLE;
+        List<CommissionTracker.Entry> entries = visibleEntries(ConfigManager.get());
+        if (entries.isEmpty()) return SAMPLE;
+        List<String> labels = new ArrayList<>(entries.size() + 1);
+        labels.add(HEADER);
+        for (CommissionTracker.Entry entry : entries) labels.add(label(entry));
+        return labels;
+    }
+
+    static List<Line> previewRows(ModConfig cfg) {
+        List<Line> live = lines(cfg);
+        return live.isEmpty() ? List.of(new Line(HEADER, cfg.commissionsBlock.commissionsHeaderColor),
+                new Line(SAMPLE.get(1), progressColor(cfg, 0.015f)),
+                new Line(SAMPLE.get(2), progressColor(cfg, 1f))) : live;
+    }
+
+    public static void preview(GuiGraphicsExtractor graphics, ModConfig cfg) {
+        draw(graphics, cfg, previewRows(cfg));
     }
 }

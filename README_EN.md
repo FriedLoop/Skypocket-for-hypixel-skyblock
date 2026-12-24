@@ -20,6 +20,12 @@ Search for features in the settings panel, drag HUD elements into place, and cus
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and get SkyPocket from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) or [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases). Choose the files for your Minecraft version and place both JARs in your instance’s `mods` folder. For 26.3, choose the file starting with `skypocket-26.3-fabric-`. Skip files ending in `-sources.jar`.
 3. In game, press **Right Shift** by default or type `/skypocket` to open settings. You can also open them through [Mod Menu](https://modrinth.com/mod/modmenu) if installed.
 
+### Adjusting the HUD
+
+Select **Edit HUD** on a module page to jump to its visible HUD element. If several are visible, choose one from the list. You can also open **HUD Positions** from the bottom of the panel. Drag an element to move it and use the scroll wheel to resize the selected element.
+
+Each module groups controls, sizes, and colors by function on one page. Right-click a HUD element in the editor to see just its settings. **Reset to Defaults** restores eligible options for the whole module on the module page or just the selected element in the pop-up. Both keep the module’s on/off state and HUD positions. Changing or resetting the radar’s appearance affects all Slayer modules that share it.
+
 ## Features
 
 ### Mining

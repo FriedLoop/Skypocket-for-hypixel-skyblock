@@ -94,7 +94,10 @@ public final class BlazeSlayerRenderer {
     }
 
     public static int pillarColor(Pillar p, int normal) {
-        float t = p.remaining();
+        return pillarColor(p.remaining(), normal);
+    }
+
+    public static int pillarColor(float t, int normal) {
         if (t <= 1.5f && System.currentTimeMillis() / 180 % 2 == 0) return 0xffffffff;
         return t <= 3 ? 0xffff4848 : t <= 5 ? normal : 0xffffda48;
     }

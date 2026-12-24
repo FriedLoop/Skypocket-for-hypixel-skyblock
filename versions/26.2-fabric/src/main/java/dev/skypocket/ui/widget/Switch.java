@@ -50,6 +50,6 @@ public final class Switch extends Control {
                 54f, on, neutralPaint(), motion.getAsBoolean());
         painter.text(label, bounds().x() + 11f,
                 bounds().y() + (bounds().height() - painter.lineHeight()) / 2f,
-                on ? palette.text() : palette.muted());
+                on || liveHover() ? palette.text() : palette.muted());
     }
 }

@@ -31,6 +31,7 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     private static final float PAD = 4f;
 
     private final String label;
+    private String placeholder;
     private final List<String> options;
     private final IntSupplier selected;
     private final IntConsumer onChange;
@@ -94,6 +95,12 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         optionList = new OptionsList();
         popup.add(optionList);
         filter("");
+    }
+
+    /** A menu that triggers an action can leave the selected index unset. */
+    public Dropdown placeholder(String text) {
+        placeholder = text;
+        return this;
     }
 
     public Box popup() {
@@ -226,7 +233,8 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     @Override
     public void paint(UiPainter painter) {
         int index = selected.getAsInt();
-        String value = index >= 0 && index < options.size() ? options.get(index) : label;
+        String value = index >= 0 && index < options.size() ? options.get(index)
+                : placeholder == null ? label : placeholder;
         String caption = label == null ? "" : label;
         String arrow = open ? "▲" : "▼";
 
@@ -243,21 +251,22 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         // (or the widest option while open) does not fit.
         float minFieldW = bounds().width() / 5f;
         float available = Math.max(minFieldW, bounds().width() - labelW - 28f);
-        float contentW = maxOptionWidth + arrowW + 24f;
+        float valueW = painter.textWidth(value);
+        float contentW = Math.max(maxOptionWidth, valueW) + arrowW + 24f;
         float fieldW = Math.min(available, Math.max(minFieldW, contentW));
         float fieldX = bounds().right() - 10f - fieldW;
         float fieldY = bounds().y() + (bounds().height() - fieldH) / 2f;
         float centreY = bounds().y() + (bounds().height() - painter.lineHeight()) / 2f;
 
+        paintFieldRow(painter);
         painter.text(caption, bounds().x() + 11f, centreY, palette.text());
         int border = focused && !neutralPaint() ? palette.focus() : 0;
         painter.surface(new dev.skypocket.ui.Rect(fieldX, fieldY, fieldW, fieldH),
-                palette.radius(), palette.field(), border);
+                palette.radius(), liveHover() ? palette.hover() : palette.field(), border);
         // Centred in the space left of the arrow, not in the whole field: centring across the full
         // width pushed the text right and it read as off-centre against the symmetric padding.
         float valueLeft = fieldX + 8f;
         float valueRight = fieldX + fieldW - 8f - arrowW;
-        float valueW = painter.textWidth(value);
         float valueX = valueLeft + Math.max(0f, (valueRight - valueLeft - valueW) / 2f);
         painter.text(value, valueX,
                 fieldY + (fieldH - painter.lineHeight()) / 2f, palette.text());

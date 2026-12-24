@@ -1,26 +1,17 @@
 package dev.skypocket.hud.editor;
 
-import dev.skypocket.gui.setting.GroupSetting;
-import dev.skypocket.gui.setting.Header;
-
-import dev.skypocket.gui.Category;
 import dev.skypocket.gui.Feature;
 import dev.skypocket.gui.SettingsPage;
 import dev.skypocket.gui.ClickGuiTooltip;
-import dev.skypocket.gui.Ui2Theme;
-import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.render.gui.ClickGuiMetrics;
 import dev.skypocket.render.gui.GuiPixels;
 import dev.skypocket.ui.input.KeyEvent;
-import dev.skypocket.ui.input.Keys;
 import dev.skypocket.ui.input.PreeditEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The settings card of the HUD position editor: right-clicking an element opens the module settings
@@ -31,7 +22,8 @@ final class HudSettingsCard {
     private static final int WIDTH = 380;
     private static final int TITLE_H = 22;
     private static final int PAD = 6;
-    private static final int MIN_BODY_H = 80;
+    private static final int HEIGHT = 280;
+    private static final int MARGIN = 8;
 
     /**
      * Scale the card's contents are drawn at.
@@ -50,16 +42,18 @@ final class HudSettingsCard {
     private static final float CONTENT_SCALE = 0.5f;
 
     private String title = "";
-    private List<Setting> rows = List.of();
     private SettingsPage page;
     private final ClickGuiTooltip tooltip = new ClickGuiTooltip();
     private int popupWidth = WIDTH;
-    private int bodyH = 200;
+    private int bodyH = HEIGHT - TITLE_H - PAD;
+    private int screenWidth;
+    private int screenHeight;
 
     private boolean open;
     private int x;
     private int y;
     private boolean dragging;
+    private boolean refreshHover;
     private double grabX;
     private double grabY;
 
@@ -69,109 +63,50 @@ final class HudSettingsCard {
 
     // ---- opening --------------------------------------------------------------------------
 
-    void open(String title, List<Setting> settings, String element, int nearX, int nearY,
+    void open(String title, Feature feature, String element, int left, int right, int nearY,
               int screenW, int screenH) {
         tooltip.clear();
         this.title = title;
-        this.rows = filter(settings, element);
-        this.popupWidth = Math.max(240, Math.min(WIDTH, screenW - 16));
-
-        // Two unit systems meet here. The shell is in screen pixels - it is positioned against the
-        // window - while the page is in design units and scaled by CONTENT_SCALE when drawn. So the
-        // page is built at screen size / CONTENT_SCALE, and bodyH (a shell measurement) comes back
-        // through the same factor.
-        int pageW = Math.round((popupWidth - PAD * 2) / CONTENT_SCALE);
-        int bodyMax = Math.round(Math.max(MIN_BODY_H, screenH - TITLE_H - 40) / CONTENT_SCALE);
-
-        // Two passes: build at the maximum, measure what the rows actually need, then rebuild at that
-        // height so the scroll view is sized to the content rather than to the window.
-        page = buildPage(pageW, bodyMax);
+        close();
+        resize(screenW, screenH);
+        page = SettingsPage.hud(feature, element, designWidth(), bodyH / CONTENT_SCALE);
         page.layout();
-        int bodyDesign = Math.max(Math.round(MIN_BODY_H / CONTENT_SCALE),
-                Math.min(bodyMax, (int) Math.ceil(page.contentHeight())));
-        if (bodyDesign < bodyMax) {
-            page = buildPage(pageW, bodyDesign);
-            page.layout();
-        }
-        bodyH = Math.round(bodyDesign * CONTENT_SCALE);
 
         this.open = true;
+        refreshHover = true;
         this.dragging = false;
-        int preferX = nearX + 24;
-        this.x = preferX + width() <= screenW - 8 ? preferX : Math.max(8, nearX - width() - 24);
+        int preferX = right + 24;
+        this.x = preferX + width() <= screenW - MARGIN || screenW - right >= left
+                ? preferX : left - width() - 24;
         this.y = nearY;
         clampPosition();
     }
 
-    private SettingsPage buildPage(int pageW, int pageH) {
-        Feature popupFeature = new Feature() {
-            @Override public String id() { return "hud_settings_popup"; }
-            @Override public String name() { return title; }
-            @Override public String rawName() { return title; }
-            @Override public Category category() { return Category.RENDER; }
-            @Override public boolean isEnabled() { return true; }
-            @Override public void setEnabled(boolean value) { }
-            @Override public List<Setting> settings() { return rows; }
-        };
-        return new SettingsPage(popupFeature, Ui2Theme.palette(), pageW, pageH,
-                Math.max(180f, pageW - 30f));
+    private float designWidth() {
+        return Math.max(1, popupWidth - PAD * 2) / CONTENT_SCALE;
+    }
+
+    void resize(int screenW, int screenH) {
+        screenWidth = screenW;
+        screenHeight = screenH;
+        popupWidth = Math.max(1, Math.min(WIDTH, screenW - MARGIN * 2));
+        bodyH = Math.max(1, Math.min(HEIGHT, screenH - MARGIN * 2) - TITLE_H - PAD);
+        if (page != null) {
+            refreshHover = true;
+            page.resizeHud(designWidth(), bodyH / CONTENT_SCALE);
+            page.layout();
+            clampPosition();
+        }
     }
 
     void close() {
         if (page != null) {
             page.closePopups();
+            page.releaseCache();
+            page = null;
         }
         open = false;
         dragging = false;
-    }
-
-    static List<Setting> filter(List<Setting> source, String element) {
-        List<Setting> out = new ArrayList<>();
-        for (Setting setting : source) {
-            if (setting instanceof GroupSetting group) {
-                List<Setting> children = filter(group.children(), element);
-                if (!children.isEmpty()) {
-                    out.add(new Header(group.label(), group.subtitle()));
-                    out.addAll(children);
-                }
-            } else if (setting instanceof Header) {
-                out.add(setting);
-            } else if (belongs(setting.label(), element)) {
-                out.add(setting);
-            }
-        }
-        return out;
-    }
-
-    /** Element keywords, one per HUD element - see {@link #belongs}. */
-    private static final String[][] ELEMENT_KEYS = {
-            {"BAR_HEALTH", "生命"}, {"BAR_MANA", "法力"}, {"BAR_AIR", "空气"},
-            {"BAR_DEFENSE", "防御"}, {"BAR_SPEED", "速度"}, {"BAR_VITALITY", "活力"},
-            {"STAT_HEALTH", "生命"}, {"STAT_MANA", "法力"}, {"STAT_DEFENSE", "防御"},
-            {"STAT_SPEED", "速度"}, {"STAT_VITALITY", "活力"},
-            {"MINING_ABILITY", "冷却"}, {"MINING_ABILITY_SUBTITLE", "提醒"},
-    };
-
-    private static String keyword(String element) {
-        for (String[] pair : ELEMENT_KEYS) {
-            if (pair[0].equals(element)) {
-                return pair[1];
-            }
-        }
-        return null;
-    }
-
-    private static boolean belongs(String label, String element) {
-        String own = keyword(element);
-        if (own == null || label == null) {
-            return true;
-        }
-        for (String[] pair : ELEMENT_KEYS) {
-            if (label.contains(pair[1]) && !pair[1].equals(own)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     // ---- geometry -------------------------------------------------------------------------
@@ -197,11 +132,8 @@ final class HudSettingsCard {
     }
 
     private void clampPosition() {
-        var window = net.minecraft.client.Minecraft.getInstance().getWindow();
-        int screenW = window.getGuiScaledWidth();
-        int screenH = window.getGuiScaledHeight();
-        x = Math.max(4, Math.min(screenW - width() - 4, x));
-        y = Math.max(4, Math.min(screenH - height() - 4, y));
+        x = Math.max(MARGIN, Math.min(screenWidth - width() - MARGIN, x));
+        y = Math.max(MARGIN, Math.min(screenHeight - height() - MARGIN, y));
     }
 
     // ---- drawing --------------------------------------------------------------------------
@@ -252,6 +184,10 @@ final class HudSettingsCard {
             int clipBottom = y + TITLE_H + bodyH;
             graphics.enableScissor(x, clipTop, x + w, clipBottom);
             page.layout();
+            if (refreshHover && !dragging && !page.hasPointerCapture()) {
+                mouseMoved(mouseX, mouseY);
+                refreshHover = false;
+            }
             pose.pushMatrix();
             pose.translate(pageX(), pageY());
             // Design units -> screen: the page is laid out at CONTENT_SCALE of its authored size, so
@@ -269,6 +205,15 @@ final class HudSettingsCard {
 
     // ---- interaction ----------------------------------------------------------------------
 
+    boolean mouseMoved(double mx, double my) {
+        if (!open || page == null || dragging || page.hasPointerCapture()) return false;
+        boolean body = mx >= pageX() && mx < x + width() - PAD
+                && my >= pageY() && my < pageY() + bodyH;
+        if (body) page.mouseMoved(pageX(mx), pageY(my));
+        else page.mouseMoved(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
+        return inside(mx, my);
+    }
+
     boolean mouseClicked(double mx, double my, int button, int modifiers) {
         if (!open || !inside(mx, my) || page == null) {
             return false;
@@ -278,6 +223,7 @@ final class HudSettingsCard {
                 close();
                 return true;
             }
+            mouseMoved(mx, my);
             dragging = true;
             grabX = mx - x;
             grabY = my - y;
@@ -307,11 +253,9 @@ final class HudSettingsCard {
         if (!open || page == null) {
             return false;
         }
-        page.pointerUp(pageX(mx), pageY(my), button, modifiers);
-        if (dragging) {
-            dragging = false;
-            return true;
-        }
+        if (!dragging) page.pointerUp(pageX(mx), pageY(my), button, modifiers);
+        dragging = false;
+        refreshHover = true;
         return true;
     }
 
@@ -328,10 +272,8 @@ final class HudSettingsCard {
         if (!open || page == null) {
             return false;
         }
-        if (key == Keys.ESCAPE && page.hasOpenPopup()) {
-            page.closePopups();
-            return true;
-        }
+        // SettingsPage consumes ESC for an inner popup. Only an unclaimed ESC closes the card.
+        refreshHover = true;
         // Shared modifier bitfield: the ad-hoc version here was the same shape as the theme
         // drawer's, and that one forgot Ctrl entirely. One definition keeps them from drifting.
         return page.keyDown(new KeyEvent(key, 0,
@@ -354,6 +296,7 @@ final class HudSettingsCard {
         if (!open || !inside(mx, my) || page == null) {
             return false;
         }
+        refreshHover = true;
         page.wheel(pageX(mx), pageY(my), (float) amount, 0);
         return true;
     }

@@ -1,25 +1,10 @@
 package dev.skypocket.feature.modules;
 
 import dev.skypocket.config.ConfigManager;
-import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
-import dev.skypocket.gui.setting.Setting;
 
-import java.util.List;
-
-/**
- * Third-person camera can see through blocks.
- *
- * <p>Phase 1 migration: this is one of the three simplest features (no settings, one boolean). It
- * exists to prove the registry can produce the same {@code Module} the hand-written
- * {@code FeatureCatalog} now produces through {@code ModuleAdapter}.
- *
- * <p>The config field stays on {@link ModConfig} for now rather than moving into a dedicated block.
- * {@code ThirdPersonCamera} reads it directly, and moving it would mean touching the render path in
- * the same step that changes how features are registered - two changes at once, with a test between
- * them impossible. Block extraction is Phase 3.
- */
+/** Third-person camera can see through blocks. */
 public final class ThirdPersonFeature implements FeatureModule {
 
     @Override
@@ -45,10 +30,5 @@ public final class ThirdPersonFeature implements FeatureModule {
     @Override
     public void setEnabled(boolean value) {
         ConfigManager.get().thirdPersonBlock.thirdPersonThroughWalls = value;
-    }
-
-    @Override
-    public List<Setting> buildSettings(ModConfig cfg) {
-        return List.of();
     }
 }

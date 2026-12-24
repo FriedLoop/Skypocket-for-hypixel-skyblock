@@ -1,5 +1,7 @@
 package dev.skypocket.ui;
 
+import java.util.function.UnaryOperator;
+
 /**
  * The platform services the kernel needs but cannot implement.
  *
@@ -12,6 +14,7 @@ package dev.skypocket.ui;
  */
 public final class UiPlatform {
     private static volatile TextMeasurer text = (value, maxWidth) -> Size.ZERO;
+    private static volatile UnaryOperator<String> localize = UnaryOperator.identity();
     private static volatile GuiScale guiScale = GuiScale.ONE;
     private static volatile Clipboard clipboard = Clipboard.NONE;
 
@@ -19,6 +22,13 @@ public final class UiPlatform {
     }
 
     public static void install(TextMeasurer measurer, GuiScale scale, Clipboard text) {
+        install(measurer, UnaryOperator.identity(), scale, text);
+    }
+
+    /** The measurer receives literal glyphs. Translate UI labels only. */
+    public static void install(TextMeasurer measurer, UnaryOperator<String> translator,
+                               GuiScale scale, Clipboard text) {
+        localize = translator;
         UiPlatform.text = measurer == null ? (v, w) -> Size.ZERO : measurer;
         UiPlatform.guiScale = scale == null ? GuiScale.ONE : scale;
         UiPlatform.clipboard = text == null ? Clipboard.NONE : text;
@@ -26,6 +36,11 @@ public final class UiPlatform {
 
     /** Width of the text at the current font, in design units. */
     public static float textWidth(String value) {
+        return value == null || value.isEmpty() ? 0f : textWidthRaw(localize.apply(value));
+    }
+
+    /** Editable text must hit the same glyph boundaries as UiPainter.textRaw. */
+    public static float textWidthRaw(String value) {
         if (value == null || value.isEmpty()) {
             return 0f;
         }

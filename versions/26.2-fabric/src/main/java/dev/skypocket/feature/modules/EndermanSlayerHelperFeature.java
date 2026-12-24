@@ -70,10 +70,10 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
                 .hint("仅追踪可唯一匹配到自己 Voidgloom 的头颅"));
         radar.addAll(SlayerRadarSettings.appearance(cfg.slayerRadarBlock));
         return List.of(
-                new Header("Voidgloom 激光", "隐藏其他玩家的 Boss 激光"),
+                new Header("Voidgloom 激光", "隐藏其他玩家的 Boss 激光").moduleOnly(),
                 new BooleanSetting("隐藏其他玩家的激光",
                         () -> cfg.endermanSlayerHelperBlock.endermanHelperHideOtherLasers,
-                        v -> cfg.endermanSlayerHelperBlock.endermanHelperHideOtherLasers = v)
+                        v -> cfg.endermanSlayerHelperBlock.endermanHelperHideOtherLasers = v).moduleOnly()
                         .hint("通过 Boss 名牌上的玩家名判断归属；自己的激光保持可见"),
                 new GroupSetting("零延迟激光预测",
                         () -> cfg.endermanSlayerHelperBlock.endermanHelperZeroPingLaser,
@@ -90,16 +90,16 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
                                 new ColorSetting("预测面颜色",
                                         () -> cfg.endermanSlayerHelperBlock.endermanHelperZeroPingColor,
                                         v -> cfg.endermanSlayerHelperBlock.endermanHelperZeroPingColor = v)))
-                        .subtitle("按当前延迟预测 Voidgloom 激光的真实旋转位置"),
+                        .subtitle("按当前延迟预测 Voidgloom 激光的真实旋转位置").moduleOnly(),
                 new BooleanSetting("Yang Glyph 投掷提示",
                         () -> cfg.endermanSlayerHelperBlock.yangGlyphAlert,
-                        v -> cfg.endermanSlayerHelperBlock.yangGlyphAlert = v)
+                        v -> cfg.endermanSlayerHelperBlock.yangGlyphAlert = v).hudTargets("YANG_GLYPH_ALERT")
                         .hint("自己的 Voidgloom 扔出信标时显示 HUD 提示，无需开启雷达"),
                 new GroupSetting("Boss 雷达",
                         () -> cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled,
                         v -> cfg.endermanSlayerHelperBlock.endermanHelperRadarEnabled = v,
                         radar)
-                        .subtitle("显示自己的 Voidgloom 方位，外观与位置由所有猎手雷达共享"));
+                        .subtitle("显示自己的 Voidgloom 方位，外观与位置由所有猎手雷达共享").hudTargets(SlayerRadarSettings.TARGET));
     }
 
     @Override
@@ -109,6 +109,7 @@ public final class EndermanSlayerHelperFeature implements FeatureModule {
                 .moduleId(id())
                 .target("YANG_GLYPH_ALERT")
                 .lines(YangGlyphAlertHudElement::previewLines)
+                .previewColor(c -> YangGlyphAlertHudElement.COLOR)
                 .x(c -> helper(c).yangGlyphAlertX, (c, v) -> helper(c).yangGlyphAlertX = v)
                 .y(c -> helper(c).yangGlyphAlertY, (c, v) -> helper(c).yangGlyphAlertY = v)
                 .scale(c -> helper(c).yangGlyphAlertScale,

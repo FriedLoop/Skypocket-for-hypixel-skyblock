@@ -63,8 +63,9 @@ public final class BlazeCombatHud {
     private static void draw(GuiGraphicsExtractor g, ModConfig c, boolean preview) {
         var b = c.blazeSlayerHelperBlock;
         var pillar = BlazeSlayerHelper.urgent();
-        if (preview && b.pillar && b.pillarTimer) line(g, c, "PILLAR  4.2s · 6 hits  8m", 0, GOLD);
-        else if (b.pillar && pillar != null && (b.pillarTimer || b.urgent && pillar.remaining() <= 3)) {
+        if (preview && b.pillar && b.pillarTimer) {
+            line(g, c, "PILLAR  4.2s · 6 hits  8m", 0, BlazeSlayerRenderer.pillarColor(4.2f, b.pillarColor));
+        } else if (b.pillar && pillar != null && (b.pillarTimer || b.urgent && pillar.remaining() <= 3)) {
             String distance = Math.round(pillar.label().distanceTo(Minecraft.getInstance().player)) + "m";
             String alert = b.urgent && pillar.remaining() <= 3 ? "! " : "";
             line(g, c, alert + "PILLAR  " + BlazeSlayerRenderer.pillarText(pillar, b.pillarHits) + "  " + distance,

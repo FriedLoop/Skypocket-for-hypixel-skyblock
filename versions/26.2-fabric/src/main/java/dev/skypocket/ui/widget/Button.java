@@ -47,13 +47,20 @@ public final class Button extends Control {
     }
 
     @Override
+    protected int background() {
+        if (neutralPaint() || pressed || flashActive()) return super.background();
+        if (liveHover()) return palette.hover();
+        // Keep the target distinct when the row behind it takes the control colour.
+        return parent() instanceof ActionRow row && row.isHovered() ? palette.field() : palette.background();
+    }
+
+    @Override
     public void paint(UiPainter painter) {
         if (surfaceMode == SurfaceMode.CARD) {
             painter.surface(bounds(), palette.radius(), background(), 0);
             paintFocus(painter);
         } else {
-            // Menu rows need a hover state; the normal card button deliberately keeps hover flat.
-            int fill = hovered && !pressed && !neutralPaint() ? palette.hover() : background();
+            int fill = background();
             if (surfaceMode == SurfaceMode.MENU_ONLY) {
                 painter.fillRounded(bounds(), palette.radius(), fill);
             } else if (surfaceMode == SurfaceMode.MENU_TOP) {

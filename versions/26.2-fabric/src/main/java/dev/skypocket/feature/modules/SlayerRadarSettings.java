@@ -9,6 +9,8 @@ import dev.skypocket.gui.setting.SliderSetting;
 import java.util.List;
 
 final class SlayerRadarSettings {
+    static final String TARGET = "ENDERMAN_SLAYER_RADAR";
+
     private SlayerRadarSettings() {
     }
 

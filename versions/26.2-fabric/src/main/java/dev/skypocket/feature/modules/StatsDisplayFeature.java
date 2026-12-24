@@ -91,97 +91,97 @@ public final class StatsDisplayFeature implements FeatureModule {
                             // so it is rebuilt. The revision bump comes from ChoiceSetting's setter
                             // wrapper, not from here.
                             rebuildPanelAfterStyleChange();
-                        }, true),
+                        }, true).moduleOnly(),
 
                 // The vanilla HUD is its own card: the style switch above only chooses this module's
                 // presentation and must not visually own the vanilla-element toggles.
                 new Header("原版元素", "隐藏原版元素，避免和本模块重复绘制"),
                 new BooleanSetting("隐藏原版生命条",
-                        () -> cfg.statsDisplayBlock.statsHideVanillaHealth, v -> cfg.statsDisplayBlock.statsHideVanillaHealth = v)
+                        () -> cfg.statsDisplayBlock.statsHideVanillaHealth, v -> cfg.statsDisplayBlock.statsHideVanillaHealth = v).moduleOnly()
                         .hint("本模块会自己画血量，留着会两层叠在一起"),
                 new BooleanSetting("隐藏原版饥饿条",
-                        () -> cfg.statsDisplayBlock.statsHideVanillaFood, v -> cfg.statsDisplayBlock.statsHideVanillaFood = v)
+                        () -> cfg.statsDisplayBlock.statsHideVanillaFood, v -> cfg.statsDisplayBlock.statsHideVanillaFood = v).moduleOnly()
                         .hint("饥饿那一行被法力占用"),
                 new BooleanSetting("隐藏原版空气泡",
-                        () -> cfg.statsDisplayBlock.statsHideVanillaAir, v -> cfg.statsDisplayBlock.statsHideVanillaAir = v)
+                        () -> cfg.statsDisplayBlock.statsHideVanillaAir, v -> cfg.statsDisplayBlock.statsHideVanillaAir = v).moduleOnly()
                         .hint("它会正好落在法力的第二行上"),
                 new BooleanSetting("隐藏原版盔甲条",
-                        () -> cfg.statsDisplayBlock.statsHideVanillaArmor, v -> cfg.statsDisplayBlock.statsHideVanillaArmor = v)
+                        () -> cfg.statsDisplayBlock.statsHideVanillaArmor, v -> cfg.statsDisplayBlock.statsHideVanillaArmor = v).moduleOnly()
                         .hint("它和本模块的布局不冲突，所以默认留着"),
                 // The action bar has no switch: hiding it wholesale lost the fields this module does
                 // not replace (Soulflow armour, bow tiers, secrets). It is now rewritten per field, so
                 // a header explains that instead of offering a toggle that cannot express it.
                 new Header("动作栏",
                         "本模块接管了哪个数值，动作栏里对应的那一段就自动隐去；"
-                                + "没接管的（净魂护甲、弓 T1-T3、秘密数）照常显示"),
+                                + "没接管的（净魂护甲、弓 T1-T3、秘密数）照常显示").moduleOnly(),
 
                 // Style-independent rows first, style-specific blocks last.
                 new Header("颜色", "现代风格的条与经典风格的数值文字共用同一套"),
                 new ColorSetting("生命颜色",
-                        () -> cfg.statsDisplayBlock.statsHealthColor, v -> cfg.statsDisplayBlock.statsHealthColor = v),
+                        () -> cfg.statsDisplayBlock.statsHealthColor, v -> cfg.statsDisplayBlock.statsHealthColor = v).hudTargets("BAR_HEALTH", "STAT_HEALTH"),
                 new ColorSetting("吸收颜色",
-                        () -> cfg.statsDisplayBlock.statsAbsorptionColor, v -> cfg.statsDisplayBlock.statsAbsorptionColor = v),
+                        () -> cfg.statsDisplayBlock.statsAbsorptionColor, v -> cfg.statsDisplayBlock.statsAbsorptionColor = v).hudTargets("BAR_HEALTH", "STAT_HEALTH"),
                 new ColorSetting("法力颜色",
-                        () -> cfg.statsDisplayBlock.statsManaColor, v -> cfg.statsDisplayBlock.statsManaColor = v),
+                        () -> cfg.statsDisplayBlock.statsManaColor, v -> cfg.statsDisplayBlock.statsManaColor = v).hudTargets("BAR_MANA", "STAT_MANA"),
                 new ColorSetting("溢出法力颜色",
-                        () -> cfg.statsDisplayBlock.statsOverflowColor, v -> cfg.statsDisplayBlock.statsOverflowColor = v),
+                        () -> cfg.statsDisplayBlock.statsOverflowColor, v -> cfg.statsDisplayBlock.statsOverflowColor = v).hudTargets("BAR_MANA", "STAT_MANA"),
                 new ColorSetting("空气颜色",
-                        () -> cfg.statsDisplayBlock.statsAirColor, v -> cfg.statsDisplayBlock.statsAirColor = v),
+                        () -> cfg.statsDisplayBlock.statsAirColor, v -> cfg.statsDisplayBlock.statsAirColor = v).hudTargets("BAR_AIR"),
                 new ColorSetting("防御颜色",
-                        () -> cfg.statsDisplayBlock.statsDefenseColor, v -> cfg.statsDisplayBlock.statsDefenseColor = v),
+                        () -> cfg.statsDisplayBlock.statsDefenseColor, v -> cfg.statsDisplayBlock.statsDefenseColor = v).hudTargets("BAR_DEFENSE", "STAT_DEFENSE"),
                 new ColorSetting("速度颜色",
-                        () -> cfg.statsDisplayBlock.statsSpeedColor, v -> cfg.statsDisplayBlock.statsSpeedColor = v),
+                        () -> cfg.statsDisplayBlock.statsSpeedColor, v -> cfg.statsDisplayBlock.statsSpeedColor = v).hudTargets("BAR_SPEED", "STAT_SPEED"),
                 new ColorSetting("活力颜色",
-                        () -> cfg.statsDisplayBlock.statsVitalityColor, v -> cfg.statsDisplayBlock.statsVitalityColor = v),
+                        () -> cfg.statsDisplayBlock.statsVitalityColor, v -> cfg.statsDisplayBlock.statsVitalityColor = v).hudTargets("BAR_VITALITY", "STAT_VITALITY"),
 
                 // Classic-only: the modern style renders these values inside its bars, so separate
                 // text rows would duplicate the same responsibility.
                 new Header("经典文字行", "仅经典风格；现代风格的条已经直接显示这些数值")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("防御文字",
-                        () -> cfg.statsDisplayBlock.statsDefenseEnabled, v -> cfg.statsDisplayBlock.statsDefenseEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsDefenseEnabled, v -> cfg.statsDisplayBlock.statsDefenseEnabled = v).hudTargets("STAT_DEFENSE")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("速度文字",
-                        () -> cfg.statsDisplayBlock.statsSpeedEnabled, v -> cfg.statsDisplayBlock.statsSpeedEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsSpeedEnabled, v -> cfg.statsDisplayBlock.statsSpeedEnabled = v).hudTargets("STAT_SPEED")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("活力文字",
-                        () -> cfg.statsDisplayBlock.statsVitalityEnabled, v -> cfg.statsDisplayBlock.statsVitalityEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsVitalityEnabled, v -> cfg.statsDisplayBlock.statsVitalityEnabled = v).hudTargets("STAT_VITALITY")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("防御文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsDefenseScale,
-                        v -> cfg.statsDisplayBlock.statsDefenseScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsDefenseScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("STAT_DEFENSE")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("速度文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsSpeedScale,
-                        v -> cfg.statsDisplayBlock.statsSpeedScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsSpeedScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("STAT_SPEED")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("活力文字大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsVitalityScale,
-                        v -> cfg.statsDisplayBlock.statsVitalityScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsVitalityScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("STAT_VITALITY")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
 
                 new Header("经典布局",
                         "原版图标 + 精确数值；两行文字的位置在「HUD 位置调整」页里拖")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("法力不足时闪烁",
-                        () -> cfg.statsDisplayBlock.statsManaBlink, v -> cfg.statsDisplayBlock.statsManaBlink = v)
+                        () -> cfg.statsDisplayBlock.statsManaBlink, v -> cfg.statsDisplayBlock.statsManaBlink = v).hudTargets("STAT_MANA")
                         .hint("剩余不足两格时按原版节奏闪烁")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("生命数值",
-                        () -> cfg.statsDisplayBlock.statsHealthTextEnabled, v -> cfg.statsDisplayBlock.statsHealthTextEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsHealthTextEnabled, v -> cfg.statsDisplayBlock.statsHealthTextEnabled = v).hudTargets("STAT_HEALTH")
                         .hint("20 格图标表达不了一个点；这里给出精确值与吸收量")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("生命数值大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsHealthTextScale,
-                        v -> cfg.statsDisplayBlock.statsHealthTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsHealthTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("STAT_HEALTH")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("法力数值",
-                        () -> cfg.statsDisplayBlock.statsManaTextEnabled, v -> cfg.statsDisplayBlock.statsManaTextEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsManaTextEnabled, v -> cfg.statsDisplayBlock.statsManaTextEnabled = v).hudTargets("STAT_MANA")
                         .hint("精确值与溢出法力")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("法力数值大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsManaTextScale,
-                        v -> cfg.statsDisplayBlock.statsManaTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsManaTextScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("STAT_MANA")
                         .visibleWhen(() -> !cfg.statsDisplayBlock.statsModernStyle),
 
                 // Modern-only: the geometry all six bars share, then a switch and a size for each.
@@ -190,57 +190,57 @@ public final class StatsDisplayFeature implements FeatureModule {
                         "位置在「HUD 位置调整」页里逐条拖拽与缩放，这里只管粗细与开关")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("条上显示数值",
-                        () -> cfg.statsDisplayBlock.statsBarShowValues, v -> cfg.statsDisplayBlock.statsBarShowValues = v)
+                        () -> cfg.statsDisplayBlock.statsBarShowValues, v -> cfg.statsDisplayBlock.statsBarShowValues = v).moduleOnly()
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("生命条",
-                        () -> cfg.statsDisplayBlock.statsHealthBarEnabled, v -> cfg.statsDisplayBlock.statsHealthBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsHealthBarEnabled, v -> cfg.statsDisplayBlock.statsHealthBarEnabled = v).hudTargets("BAR_HEALTH")
                         .hint("吸收血量作为第二层叠在它上面")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("生命条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsHealthBarScale,
-                        v -> cfg.statsDisplayBlock.statsHealthBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsHealthBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_HEALTH")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("法力条",
-                        () -> cfg.statsDisplayBlock.statsManaBarEnabled, v -> cfg.statsDisplayBlock.statsManaBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsManaBarEnabled, v -> cfg.statsDisplayBlock.statsManaBarEnabled = v).hudTargets("BAR_MANA")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("法力条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsManaBarScale,
-                        v -> cfg.statsDisplayBlock.statsManaBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsManaBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_MANA")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("防御条",
-                        () -> cfg.statsDisplayBlock.statsDefenseBarEnabled, v -> cfg.statsDisplayBlock.statsDefenseBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsDefenseBarEnabled, v -> cfg.statsDisplayBlock.statsDefenseBarEnabled = v).hudTargets("BAR_DEFENSE")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("防御条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsDefenseBarScale,
-                        v -> cfg.statsDisplayBlock.statsDefenseBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsDefenseBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_DEFENSE")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("速度条",
-                        () -> cfg.statsDisplayBlock.statsSpeedBarEnabled, v -> cfg.statsDisplayBlock.statsSpeedBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsSpeedBarEnabled, v -> cfg.statsDisplayBlock.statsSpeedBarEnabled = v).hudTargets("BAR_SPEED")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("速度条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsSpeedBarScale,
-                        v -> cfg.statsDisplayBlock.statsSpeedBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsSpeedBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_SPEED")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("活力条",
-                        () -> cfg.statsDisplayBlock.statsVitalityBarEnabled, v -> cfg.statsDisplayBlock.statsVitalityBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsVitalityBarEnabled, v -> cfg.statsDisplayBlock.statsVitalityBarEnabled = v).hudTargets("BAR_VITALITY")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("活力条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsVitalityBarScale,
-                        v -> cfg.statsDisplayBlock.statsVitalityBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsVitalityBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_VITALITY")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new BooleanSetting("空气条",
-                        () -> cfg.statsDisplayBlock.statsAirBarEnabled, v -> cfg.statsDisplayBlock.statsAirBarEnabled = v)
+                        () -> cfg.statsDisplayBlock.statsAirBarEnabled, v -> cfg.statsDisplayBlock.statsAirBarEnabled = v).hudTargets("BAR_AIR")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new SliderSetting("空气条大小", 0.25, 6.0,
                         () -> cfg.statsDisplayBlock.statsAirBarScale,
-                        v -> cfg.statsDisplayBlock.statsAirBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID)
+                        v -> cfg.statsDisplayBlock.statsAirBarScale = (float) v, "%.2f", ModConfig.SCALE_GRID).hudTargets("BAR_AIR")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
 
                 // Advanced is its own card: a different kind of operation from the bar switches above.
                 new Header("重置与恢复", "重置条位置与恢复默认颜色")
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new ActionSetting("条位置", "重置",
-                        () -> StatsBarHudElement.resetToDefaults(cfg))
+                        () -> StatsBarHudElement.resetToDefaults(cfg)).moduleOnly()
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle),
                 new ActionSetting("颜色设置", "恢复默认",
                         () -> {
@@ -253,7 +253,7 @@ public final class StatsDisplayFeature implements FeatureModule {
                             cfg.statsDisplayBlock.statsSpeedColor = ColorDefaults.STATS_SPEED;
                             cfg.statsDisplayBlock.statsVitalityColor = ColorDefaults.STATS_VITALITY;
                             rebuildPanelAfterStyleChange();
-                        })
+                        }).moduleOnly()
                         .visibleWhen(() -> cfg.statsDisplayBlock.statsModernStyle));
     }
 
@@ -264,18 +264,16 @@ public final class StatsDisplayFeature implements FeatureModule {
      * is a separate entry in the position editor - independently draggable and scalable - while they
      * share this module's toggle and its colour settings.
      *
-     * <p>Health and mana have a dual nature worth keeping in the visibility predicates: their text
-     * rows belong to the classic style only, because the modern style's bars print the same two
-     * numbers themselves. Exactly one of each pair is on screen at a time, which is also what stops
-     * them overlapping in the editor.
+     * <p>Only the active style contributes targets, even when the inactive style's individual
+     * toggles are still enabled. An element can still be edited before server data arrives.
      */
     @Override
     public List<HudSpec> hud() {
         return List.of(
                 statRow("STAT_HEALTH", StatTextHudElement.Kind.HEALTH, "生命数值", 100, 221,
-                        c -> !cfg(c).statsModernStyle && cfg(c).statsHealthTextEnabled),
+                        c -> cfg(c).statsHealthTextEnabled),
                 statRow("STAT_MANA", StatTextHudElement.Kind.MANA, "法力数值", 335, 221,
-                        c -> !cfg(c).statsModernStyle && cfg(c).statsManaTextEnabled),
+                        c -> cfg(c).statsManaTextEnabled),
                 statRow("STAT_DEFENSE", StatTextHudElement.Kind.DEFENSE, "防御", 10, 70,
                         c -> cfg(c).statsDefenseEnabled),
                 statRow("STAT_SPEED", StatTextHudElement.Kind.SPEED, "速度", 10, 90,
@@ -314,8 +312,8 @@ public final class StatsDisplayFeature implements FeatureModule {
                         (c, v) -> StatsBarHudElement.setScale(ConfigManager.get(), kind, (float) v))
                 // The bars keep the editor's own defaults table; these are the fallbacks it uses.
                 .defaults(0, 0)
-                .visibleWhen(c -> cfg(c).statsModernStyle && StatsBarHudElement.enabled(
-                        ConfigManager.get(), kind))
+                .visibleWhen(c -> cfg(c).statsEnabled && cfg(c).statsModernStyle
+                        && StatsBarHudElement.enabled((ModConfig) c, kind))
                 .bounds((c, ox, oy, lines, scale, out) -> {
                     ModConfig cfg = ConfigManager.get();
                     // The icon sits to the left of the bar and belongs to the element's box, so the
@@ -380,13 +378,13 @@ public final class StatsDisplayFeature implements FeatureModule {
                         (c, v) -> StatTextHudElement.setScale(ConfigManager.get(), kind, (float) v))
                 .defaults(defaultX, defaultY)
                 .previewColor(c -> StatTextHudElement.color(ConfigManager.get(), kind))
-                .visibleWhen(visible)
+                .visibleWhen(c -> cfg(c).statsEnabled && !cfg(c).statsModernStyle && visible.isVisible(c))
                 .build();
     }
 
     /** The config block the spec accessors receive. */
-    private static StatsDisplayConfig cfg(Object ignored) {
-        return ConfigManager.get().statsDisplayBlock;
+    private static StatsDisplayConfig cfg(Object config) {
+        return ((ModConfig) config).statsDisplayBlock;
     }
 
     /**

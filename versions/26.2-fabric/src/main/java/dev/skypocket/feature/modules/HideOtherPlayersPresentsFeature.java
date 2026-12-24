@@ -1,14 +1,8 @@
 package dev.skypocket.feature.modules;
 
-import dev.skypocket.config.ModConfig;
-import dev.skypocket.gui.setting.Header;
-
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
-import dev.skypocket.gui.setting.Setting;
-
-import java.util.List;
 
 /** Hides Jerry presents that are neither addressed to nor sent by the player. SkyBlock-only. */
 public final class HideOtherPlayersPresentsFeature implements FeatureModule {
@@ -41,11 +35,5 @@ public final class HideOtherPlayersPresentsFeature implements FeatureModule {
     @Override
     public void setEnabled(boolean value) {
         ConfigManager.get().hideOtherPlayersPresentsBlock.hideOtherPlayersPresents = value;
-    }
-
-    @Override
-    public List<Setting> buildSettings(ModConfig cfg) {
-        return List.of(
-                new Header("行为", "隐藏既不是给你的、也不是你送出的 Jerry 礼物"));
     }
 }

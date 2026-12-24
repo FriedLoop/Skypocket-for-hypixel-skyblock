@@ -5,6 +5,9 @@ package dev.skypocket.ui;
  * font renderer, colours, rounded-rect implementation and clip implementation.
  */
 public interface UiPainter {
+    /** Keep subsequent draws above earlier batches. Immediate-mode painters already preserve order. */
+    default void nextLayer() {}
+
     void fill(Rect rect, int color);
 
     default void fillRounded(Rect rect, float radius, int color) {
@@ -83,6 +86,11 @@ public interface UiPainter {
     }
 
     float textWidth(String text);
+
+    /** Literal width paired with textRaw. Localizing painters must override both. */
+    default float textWidthRaw(String text) {
+        return textWidth(text);
+    }
 
     float lineHeight();
 

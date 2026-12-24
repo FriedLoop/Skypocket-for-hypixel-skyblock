@@ -85,6 +85,26 @@ public abstract class Setting {
     /** Vertical space (px) this setting occupies. */
     public abstract int height();
 
+    private java.util.Set<String> targets;
+
+    /** Restrict the row (or whole group) to specific HUDs. No arguments means module only. */
+    public final Setting hudTargets(String... ids) {
+        targets = java.util.Set.of(ids);
+        return this;
+    }
+
+    public final Setting moduleOnly() {
+        return hudTargets();
+    }
+
+    final boolean appliesTo(String target) {
+        return target == null || targets == null || targets.contains(target);
+    }
+
+    public final boolean explicitlyTargets(String target) {
+        return targets != null && targets.contains(target);
+    }
+
     // The binding travels with the row when the HUD editor takes a subset of the page.
     Runnable restore;
     Object factoryValue;

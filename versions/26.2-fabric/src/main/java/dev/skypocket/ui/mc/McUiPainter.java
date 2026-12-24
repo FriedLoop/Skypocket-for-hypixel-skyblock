@@ -24,6 +24,11 @@ public final class McUiPainter implements UiPainter {
     }
 
     @Override
+    public void nextLayer() {
+        graphics.nextStratum();
+    }
+
+    @Override
     public void fill(Rect rect, int color) {
         int x0 = Math.round(rect.x());
         int y0 = Math.round(rect.y());
@@ -185,8 +190,12 @@ public final class McUiPainter implements UiPainter {
     public float textWidth(String text) {
         // text() draws Medium; measuring Regular made centred labels drift right by the
         // difference between the two faces.
-        return ClickGuiFonts.widthWeighted(dev.skypocket.i18n.Localization.auto(text),
-                dev.skypocket.render.font.FontWeight.MEDIUM);
+        return textWidthRaw(dev.skypocket.i18n.Localization.auto(text));
+    }
+
+    @Override
+    public float textWidthRaw(String text) {
+        return ClickGuiFonts.widthWeighted(text, dev.skypocket.render.font.FontWeight.MEDIUM);
     }
 
     @Override

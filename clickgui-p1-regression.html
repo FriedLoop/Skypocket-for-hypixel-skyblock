@@ -139,13 +139,59 @@ const groups=[
 ["开发抽屉切换", "在临时主题中交替选择两个不同颜色令牌，分别拖动和输入，切回时各自数值正确。保存后重新载入，确认颜色与透明度保留。"],
 ["缩放与命中", "调整窗口和 GUI 缩放，在设置页底部和 HUD 设置卡打开拾色器。确认浮层可见，点 HEX 末尾及最右列预设能准确命中。抽屉打开后检查滚动、保存和关闭操作。"]
 ]]
+,['HUD 单页设置 · 元素过滤与恢复',[
+["双入口单页", "开启挖矿委托，分别从模块页和编辑器右键进入。两处都能在同一页调整隐藏已完成、排序、缩放和颜色，没有设置或外观分页，弹窗顶部不留按钮空位。"],
+["定位与返回", "在委托模块滚动后点 HUD 调整。自动选中委托并打开设置卡。调整颜色，依次用 Esc 关闭拾色器、设置卡和编辑器。返回原模块，颜色和滚动位置正确。"],
+["多目标与隐藏", "玩家数值显示切到现代风格，开启多个条，从标题行右侧的 HUD 调整下拉框选择法力条。关闭法力条后检查列表更新。关闭模块后同一行出现 HUD 未显示提示，首张卡片不下移，仍可调色。"],
+["元素过滤", "右键生命条，同页可调开关、大小、生命与吸收颜色，不出现法力或全局选项。换到法力条只显示对应项。经典布局的生命数值共享生命颜色，缩放独立。"],
+["挖矿双元素", "右键技能提醒，同组显示开关、颜色、缩放和音效。右键冷却显示不混入提醒选项。修改并恢复提醒，冷却开关与缩放保持不变。"],
+["共享雷达与战斗提示", "从狼、末影、烈焰人模块分别进入 Boss 雷达。追踪开关按来源显示，轨道半径共享。恢复前提示共享范围。烈焰人战斗提示中不混入雷达和世界渲染项。"],
+["恢复范围", "委托模块页二次确认恢复，同时还原排序、颜色与缩放。生命条弹窗恢复只影响生命相关项。确认模块总开关、手动坐标、自动居中与其他 HUD 的独立设置均不变。"],
+["搜索与历史", "搜索挖矿委托的完成颜色和未完成的置顶，点击后在同一页准确定位高亮。再从玩家数值显示滚动到中部，进入其他模块后返回，检查滚动位置。"],
+["简单模块与非 HUD 模块", "世界天数、物品拾取记录无空白工具栏。方块描边、后处理、准星保持原分组和中英文标题，无 HUD 调整按钮。底栏仍可进入编辑器。"],
+["交互与绘制", "切换中英文和深浅主题，检查 HUD 调整、即时悬停、颜色预览及滚动。空间足够时设置卡保持 380 × 280，小窗口适配。开关面板缓存后恢复按钮均无接缝，悬停字重稳定。"]
+]]
+,["HUD 弹窗与设置行 · Hover 和颜色预览",[
+["HUD 调整按钮", "在时钟模块检查 HUD 调整与模块名同一行，右侧按钮和标题垂直居中，首张卡片紧接标题。悬停按钮高亮，移开恢复。切换深浅主题，检查点击、Tab 焦点和键盘激活。"],
+["设置行一致性", "悬停开关、滑块、颜色、下拉框、带标签文本框和排版分段选项。整行圆角底色高亮，弱化文字提亮，字重不变，移开后悬停消失，分段选中标记保留。检查准星预设下拉菜单和操作按钮。"],
+["操作行与误触", "移入恢复默认值行的文字和空白，整行高亮，点击不进入确认。移到右侧按钮，按钮额外高亮，点一次进入确认。等确认过期，检查反馈文字更新。"],
+["多 HUD 与悬停层级", "同时显示生命和法力 HUD，在模块页悬停 HUD 调整下拉入口。展开后逐项移动鼠标，仅当前选项高亮，选择后定位正确。"],
+["弹窗即时响应", "右键 HUD 后不点击、不滚动，仅移动鼠标经过控件、间隙、标题栏和弹窗外。高亮即时跟随且不残留。切换目标、滚动、开关浮层后检查静止光标下的控件。"],
+["拖动与拾色器", "拖动弹窗标题栏越过控件，再拖动滑块和色板直到指针越出弹窗。拖动不串到其他控件或 HUD，松开后普通悬停恢复。检查 HEX 输入框和预设色块悬停。"],
+["固定尺寸与窗口缩放", "比较世界天数、挖矿委托和较长的设置页。空间足够时弹窗外框保持 380 × 280 GUI 单位，滚动时外框位置不变，短页留白、长页内部滚动。调小窗口及改变 GUI 缩放时自动收窄，恢复后回到原尺寸。"],
+["逐层 ESC", "分别打开下拉菜单和拾色器，按一次 ESC 只关内层，能再次打开。第二次 ESC 关设置弹窗，第三次退出 HUD 位置调整并回到原入口。"],
+["委托颜色与范围", "调整挖矿委托标题、未完成、完成颜色和透明度。示例和实际任务均实时更新，进度渐变正确，改变排序和隐藏已完成后选框贴合文字。"],
+["技能与战斗颜色", "分别修改挖矿技能名和可用提示颜色，检查预览分段显示且不淡出。冷却示例为红色，实况跟随红、橙、绿状态。检查 Yang Glyph 红色和烈焰人火柱 4.2 秒示例使用配置色。"],
+["中英文操作提示", "选中普通 HUD 和自动居中的锁定 HUD，分别切换中英文。两者均显示右键打开设置和 ESC 退出，普通 HUD 还提示移动、微调和滚轮缩放，锁定 HUD 不提示移动。"]
+]]
+,["ActionSetting 接缝与悬停字重",[
+["缓存开启","启用面板缓存，进入设置页底部的恢复默认值行。鼠标停在左侧文字、行内空白和 Restore 按钮上，检查按钮右上部与下缘，均无 1 px 缺口或竖线。移出后再移入数次。"],
+["缓存关闭","关闭面板缓存，在相同位置重复测试。按钮从顶部到底部都应连续，无行背景色穿透。重新开启缓存后结果一致。"],
+["其他操作按钮","在主题工作室入口、聊天提及提醒的上传行和挖矿技能的 /widgets 行检查不同宽度按钮。悬停标签有行底色，移到按钮上有独立高亮。点击标签或空白不触发操作。"],
+["字重与颜色","在中英文下反复移入移出 Phase Marker Color 等颜色行、滑块、下拉框、文本框和分段选项。标签字重、宽度和基线不变，整行仍高亮。关闭状态的开关文字和未选中的分段文字仍会提亮。"],
+["两处入口与缩放","分别在 ClickGUI 和 HUD 位置调整的右键弹窗查看恢复行。切换深浅主题，改变 GUI 缩放与面板缩放后滚动再悬停。按钮边缘连续，文字位置稳定。点一次恢复出现确认，等待超时后提示复原。"]
+]]
+,["无设置模块 · 入口与开关",[
+["标准布局", "切到 Visibility，检查掉落物发光和隐藏其他玩家礼物。中英文分别显示禁用的“无设置”和“No Settings”。点击按钮、标题和卡片空白不进入详情、不切换模块，状态按钮正常启停。"],
+["紧凑布局", "两张卡片均无齿轮。点击原齿轮位置和模块名无动作，点击右侧开关只切换一次，动画与其他纯开关模块一致。"],
+["搜索与快捷分类", "分别搜索两个模块的中英文名称并选中结果，只定位卡片，不打开设置或改变启用状态。检查已启用和最近使用中的对应卡片，入口行为与原分类一致。"],
+["标签与对照", "掉落物发光保留 SKB、VIS、ESP，隐藏其他玩家礼物保留 SKB、VIS。对照第三人称穿墙的禁用入口。玩家发光、末影龙发光仍能进入设置调整颜色。"]
+]]
+,["搜索回填与输入框原文测量",[
+["英文回填", "在 English 下分别搜索 dropped 和“掉落物发光”，用 Enter 和鼠标确认。两次均回填 Dropped Item Glow，只定位卡片，不打开详情或切换开关。"],
+["中文回填", "在简体中文下搜索 Hide Other Players，再用中文搜索同一模块。分别点击和按 Enter，均回填“隐藏其他玩家礼物”。切换布局检查同一行为。"],
+["光标与选区", "在英文环境手动输入“掉落物发光”，先不确认。光标贴在最后一个字后。全选、拖选中间几个字，检查高亮边界。逐个点击字符间隙并插入或删除字符，位置应与点击一致。"],
+["横向滚动与输入法", "英文环境下在搜索框输入足够长的中英混排文字，按住左右方向键将光标移到文本两端。光标始终可见，文字不盖住搜索图标。若输入法提供预编辑文字，检查下划线跟随原文长度，提交后没有异常空隙。"],
+["其他输入框与标签", "在下拉搜索框或准星预设名中输入“设置”，确认仍显示中文原文，选区宽度正确。英文标签和占位符仍正常翻译。无需保存预设。"],
+["有设置模块", "搜索 Clock 并确认，正常进入时钟设置并清空搜索。再搜索 Clock Scale，检查定位高亮。返回后模块开关和配置保持不变。"]
+]]
 ];
 let filter='all', state=JSON.parse(localStorage.getItem('skypocket-p1-check')||'{}');
-function key(g,i){return g+'-'+i} function save(){localStorage.setItem('skypocket-p1-check',JSON.stringify(state));update()}
+function key(g,i){return (groups[g][0]==='HUD 单页设置 · 元素过滤与恢复'?'hud-single':g)+'-'+i} function save(){localStorage.setItem('skypocket-p1-check',JSON.stringify(state));update()}
 function render(){let html='';groups.forEach(([title,items],gi)=>{let rows=items.map((x,i)=>({x,i})).filter(o=>filter==='all'||!state[key(gi,o.i)]);if(!rows.length)return;html+=`<section class="section"><h2>${title}</h2>`;rows.forEach(({x,i})=>{let k=key(gi,i),done=!!state[k];html+=`<div class="item ${done?'done':''}"><input type="checkbox" ${done?'checked':''} onchange="state['${k}']=this.checked;save();render()"><label><b>${x[0]}</b><br><span class="meta">${x[1]}</span><textarea class="note" placeholder="测试备注（可选）" onchange="state['${k}-note']=this.value;save()">${state[k+'-note']||''}</textarea></label></div>`});html+='</section>'});document.querySelector('#list').innerHTML=html;update()}
-function update(){let total=groups.reduce((n,g)=>n+g[1].length,0),done=Object.keys(state).filter(k=>!k.includes('-note')&&state[k]).length;document.querySelector('#progress').textContent=`${done} / ${total}`;document.querySelector('#percent').textContent=`(${Math.round(done/total*100)}%)`;document.querySelector('#fill').style.width=(done/total*100)+'%';localStorage.setItem('skypocket-p1-check',JSON.stringify(state))}
+function update(){let total=groups.reduce((n,g)=>n+g[1].length,0),done=groups.reduce((n,[,items],g)=>n+items.filter((_,i)=>state[key(g,i)]).length,0);document.querySelector('#progress').textContent=`${done} / ${total}`;document.querySelector('#percent').textContent=`(${Math.round(done/total*100)}%)`;document.querySelector('#fill').style.width=(done/total*100)+'%';localStorage.setItem('skypocket-p1-check',JSON.stringify(state))}
 function resetAll(){if(confirm('确定清空所有勾选和备注吗？')){state={};render()}}['version','environment','overall'].forEach(id=>{let e=document.getElementById(id);e.value=localStorage.getItem('skypocket-'+id)||'';e.onchange=()=>localStorage.setItem('skypocket-'+id,e.value)});render();
-function exportResults(){let payload={exportedAt:new Date().toISOString(),version:localStorage.getItem('skypocket-version')||'',environment:localStorage.getItem('skypocket-environment')||'',overall:localStorage.getItem('skypocket-overall')||'',items:state};let text=JSON.stringify(payload,null,2);navigator.clipboard?.writeText(text);let blob=new Blob([text],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='skypocket-p1-regression-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);alert('结果已复制到剪贴板，并下载为 JSON 文件');}
+function exportResults(){let payload={exportedAt:new Date().toISOString(),version:localStorage.getItem('skypocket-version')||'',environment:localStorage.getItem('skypocket-environment')||'',overall:localStorage.getItem('skypocket-overall')||'',items:Object.fromEntries(groups.flatMap(([,items],g)=>items.flatMap((_,i)=>{let k=key(g,i);return [[k,state[k]],[k+"-note",state[k+"-note"]]]})))};let text=JSON.stringify(payload,null,2);navigator.clipboard?.writeText(text);let blob=new Blob([text],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='skypocket-p1-regression-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);alert('结果已复制到剪贴板，并下载为 JSON 文件');}
 </script>
 </body>
 </html>

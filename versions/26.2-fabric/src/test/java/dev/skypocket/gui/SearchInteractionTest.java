@@ -194,6 +194,33 @@ class SearchInteractionTest implements ModulesPage.Host {
         }
     }
 
+    @Test void enterRevealsToggleOnlyCardInEnglishEvenWithChineseQuery() {
+        ConfigManager.get().language = "en_us";
+        features = List.of(feature("掉落物发光", List.of()));
+        for (String input : List.of("dropped", "掉落物发光")) {
+            query = "";
+            var bar = type(input);
+            assertTrue(bar.keyDown(new KeyEvent(Keys.ENTER, 0, 0, true)));
+            assertEquals("Dropped Item Glow", query);
+            assertFalse(bar.overlayOpen());
+            assertNull(selected);
+            assertNull(opened);
+            assertNull(toggledCard);
+        }
+    }
+
+    @Test void clickRevealsToggleOnlyCardInChineseEvenWithEnglishQuery() {
+        features = List.of(feature("隐藏其他玩家礼物", List.of()));
+        var bar = type("Hide Other Players");
+        Rect box = bar.overlayBounds();
+        bar.pointerDown(box.x() + 20, box.y() + 16, 0, 0);
+        bar.pointerUp(box.x() + 20, box.y() + 16, 0, 0);
+        assertEquals("隐藏其他玩家礼物", query);
+        assertFalse(bar.overlayOpen());
+        assertNull(opened);
+        assertNull(toggledCard);
+    }
+
     @Test void centeredSearchAndCloseButtonUseSeparateHitAreas() {
         var bar = type("sample");
         Rect box = bar.overlayBounds();

@@ -186,9 +186,12 @@ public final class MiningAbilityTracker implements ClientSession.SessionScoped {
     }
 
     public static int hudColor() {
+        long now = System.currentTimeMillis();
+        // A hidden, expired ready state must not turn the editor's 60s cooldown sample green.
+        if (COOLDOWN.visibleAbility(now) == null) return 0xFFFF5555;
         if (COOLDOWN.state() == MiningAbilityCooldown.State.AVAILABLE) return 0xFF55FF55;
         long duration = COOLDOWN.learnedDurationMs();
-        int remaining = COOLDOWN.remainingSeconds(System.currentTimeMillis());
+        int remaining = COOLDOWN.remainingSeconds(now);
         return duration > 0 && remaining >= 0 && remaining * 2000L <= duration ? 0xFFFFAA00 : 0xFFFF5555;
     }
 }

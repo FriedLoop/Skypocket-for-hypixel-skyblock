@@ -3,6 +3,7 @@ package dev.skypocket.hud.editor;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.modules.StatsDisplayFeature;
 import dev.skypocket.gui.setting.SettingDefaults;
+import dev.skypocket.gui.setting.HudSettingsFilter;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,7 +23,7 @@ class HudSettingsResetTest {
         stats.statsManaBarScale = 2f;
         stats.statsManaColor = 456;
         var page = SettingDefaults.build(live, new StatsDisplayFeature()::buildSettings);
-        var health = HudSettingsCard.filter(page, "BAR_HEALTH");
+        var health = HudSettingsFilter.forTarget(page, "BAR_HEALTH");
         new SettingDefaults(health).restore();
 
         var defaults = new ModConfig().statsDisplayBlock;

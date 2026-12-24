@@ -23,6 +23,12 @@ SkyPocket 是为 **Hypixel SkyBlock** 玩家开发的 Fabric 客户端模组。�
 2. 下载对应游戏版本的 [Fabric API](https://modrinth.com/mod/fabric-api)，再从 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) 或 [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) 下载 SkyPocket。把两个 JAR 放进当前游戏实例的 `mods` 文件夹。以 26.3 为例，选择文件名以 `skypocket-26.3-fabric-` 开头的文件，跳过 `-sources.jar` 源码包。
 3. 进入游戏后，按 **右 Shift**（默认快捷键）或输入 `/skypocket` 打开设置面板。装有 [Mod Menu](https://modrinth.com/mod/modmenu) 时，也可以从模组列表进入设置。
 
+### 调整 HUD
+
+在模块页点 **HUD 调整** 直接定位已显示的元素。有多个元素时，先从列表中选一个。也可以从面板底栏打开 **HUD 位置调整**，拖动元素调整位置，用滚轮缩放选中的元素。
+
+模块页按功能把开关、大小和颜色放在同一页。右键编辑器中的元素，只显示与它相关的设置。页底的 **恢复默认值** 在模块页恢复该模块的可重置选项，在右键弹窗中只恢复当前元素的相关选项。两处都会保留模块总开关和 HUD 位置。多个猎手模块共用雷达外观，修改或恢复这些选项会同时影响它们。
+
 ## 功能一览
 
 ### 挖矿

@@ -2,6 +2,7 @@ package dev.skypocket.hud.editor;
 
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.gui.Feature;
+import dev.skypocket.gui.HudEditorLauncher;
 import dev.skypocket.gui.ModuleRegistry;
 import dev.skypocket.gui.WarningToast;
 import dev.skypocket.sound.SoundManager;
@@ -90,8 +91,8 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
      * used to use, which is why the layout numbers below did not have to change.
      */
     private static final float CARD_TEXT_SCALE = 0.5f;
-    /** Rows of text inside the panel: selection, position, size, two hint rows. */
-    private static final int PANEL_ROWS = 5;
+    /** Selection, position, size, then two or three context-sensitive hints. */
+    private int panelRowsCount = 6;
     /** Grid spacing in GUI pixels, and the colour of a normal line. */
     private static final int GRID = 20;
     private static final int GRID_COLOR = 0x14FFFFFF;
@@ -150,9 +151,27 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     private final Map<HudSpec, int[]> boundsCache = new HashMap<>();
     private boolean renderPass;
 
-    public HudPositionEditorScreen(Screen parent) {
+    private String pendingTarget;
+    private final String sourceModule;
+
+    /** A shared HUD can be opened from any contributing module, even if the live owner differs. */
+    public static List<HudEditorLauncher.Target> targets(Feature module) {
+        return targets(module, HudSpecRegistry.all(), ConfigManager.get());
+    }
+
+    static List<HudEditorLauncher.Target> targets(Feature module, List<HudSpec> specs, ModConfig cfg) {
+        return specs.stream().filter(spec -> module.id().equals(spec.moduleId())
+                        || module.settings().stream().anyMatch(row -> row.explicitlyTargets(spec.targetName())))
+                .map(spec -> new HudEditorLauncher.Target(spec.targetName(),
+                        Localization.tr(spec.label()), spec.visible(cfg)))
+                .toList();
+    }
+
+    public HudPositionEditorScreen(Screen parent, String moduleId, String target) {
         super(Component.literal(Localization.tr("HUD 位置调整")));
         this.parent = parent;
+        sourceModule = moduleId;
+        pendingTarget = target;
     }
 
     @Override
@@ -163,6 +182,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         // key event; only the character stream is gated by this registration, which is what made the
         // symptom look like "the field is half working" rather than "this screen cannot type".
         registerTextInput();
+        settingsCard.resize(width, height);
         StatsBarHudElement.setEditorPreview(true);
         clampPanel();
         if (HudSpecRegistry.count() == 0) {
@@ -313,6 +333,15 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         // A switched-off feature has no HUD element, so it must not appear here either - and the card
         // must not describe one. Keeping the selection on a visible target also keeps the wheel and the
         // arrow keys from editing something the player cannot see.
+        if (pendingTarget != null) {
+            HudSpec target = HudSpecRegistry.byTarget(pendingTarget);
+            pendingTarget = null;
+            if (target != null && visible(target, cfg)) {
+                selected = target;
+                openSettingsCard(target, sourceModule);
+            }
+        }
+        if (selected != null && !visible(selected, cfg)) settingsCard.close();
         if (selected == null || !visible(selected, cfg)) {
             selected = firstVisible(cfg);
         }
@@ -377,7 +406,9 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     private void drawPanelContents(GuiGraphicsExtractor graphics, ModConfig cfg) {
-        updatePanelSize(cfg);
+        List<String> rows = panelRows(cfg);
+        panelRowsCount = rows.size();
+        updatePanelSize(rows);
         ensurePanelPlaced();
         int x = panelX;
         int y = panelY;
@@ -396,12 +427,11 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         ClickGuiFonts.drawText(graphics, title, x + panelW / 2 - ClickGuiFonts.width(title) / 2f,
                 y + (PANEL_TITLE_H - ClickGuiFonts.lineHeight()) / 2f, ClickGuiStyle.text(), false);
 
-        List<String> rows = panelRows(cfg);
         int tx = x + PANEL_PAD;
         int ty = y + PANEL_TITLE_H + PANEL_PAD;
         for (int i = 0; i < rows.size(); i++) {
             // One colour for the whole card. It used to fade (EE -> BB -> 9A) to mark the hints as
-            // secondary, but five lines in a row read as a vertical gradient rather than as emphasis.
+            // secondary, but consecutive lines read as a vertical gradient rather than as emphasis.
             // Trimmed rather than allowed to run past the card: the width is measured from these very
             // rows, so the only case that can overflow is a label longer than the screen.
             row(graphics, fit(rows.get(i), panelW - PANEL_PAD * 2), tx, ty, ClickGuiStyle.cardText());
@@ -411,7 +441,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     /** The card's rows; also what its width is measured from. */
     private List<String> panelRows(ModConfig cfg) {
-        List<String> rows = new ArrayList<>(PANEL_ROWS);
+        List<String> rows = new ArrayList<>(6);
         rows.add(Localization.tr("当前: ") + label(selected));
         boolean locked = selected.positionLocked(cfg);
         rows.add(locked ? Localization.tr("位置已锁定（自动居中）")
@@ -424,16 +454,21 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         } else {
             rows.add(String.format(Localization.tr("缩放 %.2f"), scale(selected, cfg)));
         }
-        rows.add(locked ? Localization.tr("滚轮或把手调整缩放") : Localization.tr("拖动移动 · 把手改尺寸"));
-        rows.add(locked ? Localization.tr("右键设置 · ESC 退出") : Localization.tr("方向键微调 · ESC 退出"));
+        if (locked) {
+            rows.add(Localization.tr("滚轮或把手调整缩放"));
+        } else {
+            rows.add(Localization.tr("拖动移动 · 把手改尺寸"));
+            rows.add(Localization.tr("方向键微调 · 滚轮缩放"));
+        }
+        rows.add(Localization.tr("右键打开设置 · ESC 退出"));
         return rows;
     }
 
     /** Sizes the card to its widest row, so nothing is ever clipped by a fixed width. */
-    private void updatePanelSize(ModConfig cfg) {
+    private void updatePanelSize(List<String> rows) {
         // The title counts too, otherwise a long one would stick out of the card.
         int widest = ClickGuiFonts.width(Localization.tr("HUD 位置调整"));
-        for (String row : panelRows(cfg)) {
+        for (String row : rows) {
             widest = Math.max(widest, ClickGuiFonts.width(row));
         }
         panelW = Math.max(PANEL_MIN_W,
@@ -463,8 +498,8 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         return out + "…";
     }
 
-    private static int panelHeight() {
-        return PANEL_TITLE_H + PANEL_PAD * 2 + PANEL_ROWS * PANEL_LINE_H;
+    private int panelHeight() {
+        return PANEL_TITLE_H + PANEL_PAD * 2 + panelRowsCount * PANEL_LINE_H;
     }
 
     private void ensurePanelPlaced() {
@@ -554,7 +589,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (button == PointerEvent.RIGHT) {
             if (best != null && bestDistance <= GRAB_SLACK) {
                 selected = best;
-                openSettingsCard(best);
+                openSettingsCard(best, best.moduleId());
             } else {
                 settingsCard.close();
             }
@@ -595,7 +630,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     private boolean handlePointerMove(double mx, double my) {
         if (!pointerCaptured && !panelDragging && !dragging) {
-            return false;
+            return settingsCard.mouseMoved(mx, my);
         }
         if (settingsCard.mouseDragged(mx, my)) {
             return true;
@@ -714,15 +749,15 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     }
 
     /** Opens the settings card for an element, anchored on its right edge. */
-    private void openSettingsCard(HudSpec t) {
-        Feature feature = ModuleRegistry.byId(t.moduleId());
+    private void openSettingsCard(HudSpec t, String moduleId) {
+        Feature feature = ModuleRegistry.byId(moduleId);
         if (feature == null) {
             settingsCard.close();
             return;
         }
         int[] b = new int[4];
         bounds(t, Minecraft.getInstance(), ConfigManager.get(), b);
-        settingsCard.open(label(t), feature.settings(), t.targetName(), b[0] + b[2], b[1], width, height);
+        settingsCard.open(label(t), feature, t.targetName(), b[0], b[0] + b[2], b[1], width, height);
     }
 
     /**
@@ -882,6 +917,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void removed() {
+        settingsCard.close();
         StatsBarHudElement.setEditorPreview(false);
         super.removed();
     }

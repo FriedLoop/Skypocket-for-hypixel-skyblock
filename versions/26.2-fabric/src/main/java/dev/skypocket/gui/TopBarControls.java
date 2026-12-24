@@ -228,7 +228,13 @@ final class TopBarControls implements PaneLayer.Pane {
         } else if (index >= 0 && index < hits.size()) {
             SearchResult result = hits.get(index);
             clearFocus();
-            host.openSearchResult(result);
+            if (result.feature().hasSettings()) {
+                host.openSearchResult(result);
+            } else {
+                // Reveal the card using the same localized name as the result, without toggling it.
+                host.setSelected(null);
+                host.setSearch(result.feature().name());
+            }
             sync();
         }
         hits = List.of();

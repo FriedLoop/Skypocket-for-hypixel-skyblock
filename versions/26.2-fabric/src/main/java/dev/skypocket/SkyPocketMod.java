@@ -75,9 +75,9 @@ public final class SkyPocketMod implements ClientModInitializer {
         dev.skypocket.ui.UiPlatform.install(
                 (text, maxWidth) -> new dev.skypocket.ui.Size(
                         dev.skypocket.render.font.ClickGuiFonts.widthWeighted(
-                                dev.skypocket.i18n.Localization.auto(text),
-                                dev.skypocket.render.font.FontWeight.MEDIUM),
+                                text, dev.skypocket.render.font.FontWeight.MEDIUM),
                         dev.skypocket.render.font.ClickGuiFonts.lineHeight()),
+                dev.skypocket.i18n.Localization::auto,
                 () -> net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale(),
                 new dev.skypocket.ui.Clipboard() {
                     @Override
@@ -115,7 +115,8 @@ public final class SkyPocketMod implements ClientModInitializer {
         // disconnecting - see ClientSession.
         dev.skypocket.diagnostics.BlazeCapture.init();
         dev.skypocket.net.ClientSession.init();
-        dev.skypocket.gui.HudEditorLauncher.install(dev.skypocket.hud.editor.HudPositionEditorScreen::new);
+        dev.skypocket.gui.HudEditorLauncher.install(dev.skypocket.hud.editor.HudPositionEditorScreen::new,
+                dev.skypocket.hud.editor.HudPositionEditorScreen::targets);
         // Arms the one-per-launch ClickGUI loading animation; later joins stay silent.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
                 (handler, sender, client) -> dev.skypocket.gui.ClickGuiStartup.onWorldJoin());

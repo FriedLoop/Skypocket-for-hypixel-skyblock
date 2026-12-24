@@ -25,7 +25,7 @@ class HudPositionEditorRightClickTest {
 
         String source = Files.readString(sourceRoot.resolve("hud/editor/HudPositionEditorScreen.java"));
         int right = source.indexOf("button == PointerEvent.RIGHT");
-        int open = source.indexOf("openSettingsCard(best)", right);
+        int open = source.indexOf("openSettingsCard(best, best.moduleId())", right);
         assertTrue(right >= 0, "editor must test the mapped right button");
         assertTrue(open > right && open - right < 600,
                 "mapped right click must open the selected element's settings card");

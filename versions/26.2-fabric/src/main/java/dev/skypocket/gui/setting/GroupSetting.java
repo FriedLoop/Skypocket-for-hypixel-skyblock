@@ -23,6 +23,28 @@ public final class GroupSetting extends Setting {
     private final BooleanSupplier getter;
     private final Consumer<Boolean> setter;
     private final List<Setting> children;
+    private GroupSetting source;
+
+    /** Project a group without wrapping its setter again or resetting excluded children. */
+    private GroupSetting(GroupSetting group, List<Setting> rows) {
+        super(group.label());
+        source = group;
+        subtitle = group.subtitle;
+        children = List.copyOf(rows);
+        getter = group.getter;
+        setter = group.setter;
+        restore = group.restore;
+        preserve = group.preserve;
+        shared = group.shared;
+        visibleWhen(group::isVisible);
+    }
+
+    GroupSetting project(List<Setting> rows) {
+        return new GroupSetting(this, rows);
+    }
+
+    public GroupSetting source() { return source == null ? this : source; }
+
     private String subtitle = "";
 
     /** A section without a switch. */

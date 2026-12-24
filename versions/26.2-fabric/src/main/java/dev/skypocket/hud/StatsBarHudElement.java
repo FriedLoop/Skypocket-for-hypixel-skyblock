@@ -674,15 +674,15 @@ public final class StatsBarHudElement {
         FIELDS.get(kind).setScale().accept(cfg, value);
     }
 
-    /** The bar's name, for the position editor's click targets and the settings rows. */
+    /** Keep the key untranslated until the editor or target selector draws it. */
     public static String label(Kind kind) {
         return switch (kind) {
-            case HEALTH -> dev.skypocket.i18n.Localization.tr("生命条");
-            case MANA -> dev.skypocket.i18n.Localization.tr("法力条");
-            case DEFENSE -> dev.skypocket.i18n.Localization.tr("防御条");
-            case SPEED -> dev.skypocket.i18n.Localization.tr("速度条");
-            case VITALITY -> dev.skypocket.i18n.Localization.tr("活力条");
-            case AIR -> dev.skypocket.i18n.Localization.tr("空气条");
+            case HEALTH -> "生命条";
+            case MANA -> "法力条";
+            case DEFENSE -> "防御条";
+            case SPEED -> "速度条";
+            case VITALITY -> "活力条";
+            case AIR -> "空气条";
         };
     }
 

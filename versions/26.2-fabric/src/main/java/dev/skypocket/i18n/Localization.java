@@ -443,7 +443,7 @@ public final class Localization {
     // made it wider than necessary. Keep these keys and the strings in HudPositionEditorScreen#panelRows
     // in step - changing one without the other is what left these two rows in Chinese.
     EN.put("拖动移动 · 把手改尺寸", "Drag to move · handles to resize");
-    EN.put("方向键微调 · ESC 退出", "Arrows to nudge · ESC to exit");
+    EN.put("方向键微调 · 滚轮缩放", "Arrows to nudge · Scroll to scale");
         // modules
         EN.put("自定义准星", "Crosshair");
         EN.put("方块描边", "Block Outline");
@@ -461,16 +461,12 @@ public final class Localization {
         EN.put("(留空则用游戏ID)", "(empty = game ID)");
         EN.put("人物发光", "Player Glow");
         EN.put("掉落物发光", "Dropped Item Glow");
-        EN.put("按物品稀有度给掉落物添加发光轮廓",
-                "Outline dropped items using their SkyBlock rarity color");
         EN.put("末影龙发光", "Ender Dragon Glow");
         EN.put("发光颜色", "Glow Color");
         EN.put("隐藏附近玩家", "Hide Nearby Players");
         EN.put("隐藏出生点玩家", "Hide Spawn Point Players");
         EN.put("隐藏 NPC 附近玩家", "Hide Players Near NPCs");
         EN.put("隐藏其他玩家礼物", "Hide Other Players' Presents");
-        EN.put("隐藏既不是给你的、也不是你送出的 Jerry 礼物",
-                "Hide Jerry presents that are neither addressed to you nor sent by you");
         EN.put("出生点范围", "Spawn Point Radius");
         EN.put("NPC 附近范围", "NPC Radius");
         EN.put("隐藏站在 Hub 出生点的真实玩家", "Hide real players standing at the Hub spawn point");
@@ -506,7 +502,6 @@ public final class Localization {
         EN.put("显示护盾层数", "Show Shield Hits");
         EN.put("只有 Voidgloom 会有，护盾开启时顶替倒计时那一行",
                 "Voidgloom only; while the shield is up it takes the countdown's line");
-        EN.put("外观", "Appearance");
         EN.put("行间距跟随缩放，不单独设置",
                 "Line spacing follows the scale and is not set separately");
         EN.put("缩放", "Scale");
@@ -670,9 +665,13 @@ public final class Localization {
         EN.put("设置", "Settings");
         EN.put("无设置", "No Settings");
         EN.put("HUD 位置调整", "HUD Positions");
+        EN.put("选择 HUD 元素", "Choose HUD element");
+        EN.put("HUD 调整", "Edit HUD");
+        EN.put("HUD 未显示", "HUD not visible");
+        EN.put("此处的雷达外观由所有猎手模块共享", "All Slayer helpers share these radar appearance settings.");
         EN.put("位置已锁定（自动居中）", "Position locked (Auto Center)");
         EN.put("滚轮或把手调整缩放", "Scroll or drag the handle to scale");
-        EN.put("右键设置 · ESC 退出", "Right-click for settings · ESC to exit");
+        EN.put("右键打开设置 · ESC 退出", "Right-click for settings · ESC to exit");
         EN.put("已开启自动居中，请先关闭自动居中再调整 HUD 位置。",
                 "Auto Center is enabled. Disable it before moving this HUD element.");
         EN.put("返回", "Back");

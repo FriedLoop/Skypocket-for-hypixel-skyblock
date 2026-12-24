@@ -110,8 +110,19 @@ public abstract class Control extends Box implements Painted {
         return this;
     }
 
+    protected final boolean liveHover() {
+        return isHovered() && !neutralPaint;
+    }
+
+    /** Fields draw press and focus on the inset control, never across the label. */
+    protected final void paintFieldRow(UiPainter painter) {
+        if (liveHover() || overlayPaint) {
+            painter.surface(bounds(), palette.radius(), palette.background(), 0);
+        }
+    }
+
     protected void paintRowBackground(UiPainter painter) {
-        if (!flat || overlayPaint || pressed || System.nanoTime() < keyFlashUntil) {
+        if (!flat || overlayPaint || liveHover() || (!neutralPaint && (pressed || flashActive()))) {
             painter.surface(bounds(), palette.radius(), background(), 0);
         }
     }
@@ -139,8 +150,7 @@ public abstract class Control extends Box implements Painted {
     public abstract void paint(UiPainter painter);
 
     protected int background() {
-        // Hover deliberately does not paint a fill: after activation the only persistent state is the
-        // focus outline, so mouse and keyboard activation end in the same visual state.
+        // A flat row reveals the control surface over its card. Buttons use their own hover tint.
         if (neutralPaint) {
             return palette.background();
         }

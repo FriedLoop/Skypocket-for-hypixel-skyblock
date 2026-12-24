@@ -1,6 +1,7 @@
 package dev.skypocket.ui;
 
 import dev.skypocket.ui.mc.McUiPainter;
+import dev.skypocket.ui.widget.ActionRow;
 import dev.skypocket.ui.widget.Control;
 
 import java.util.HashSet;
@@ -93,6 +94,11 @@ public final class PaintPass {
         if (!element.visible()) {
             return false;
         }
+        if (element instanceof ActionRow && dynamic.contains(element)) {
+            // The row surface covers the cached button. Repaint both together exactly once.
+            paintStatic(painter, element);
+            return true;
+        }
         boolean any = dynamic.contains(element);
         for (UiElement child : element.children()) {
             any |= containsDynamic(child, dynamic);
@@ -135,6 +141,7 @@ public final class PaintPass {
     }
 
     private static void collectDynamic(UiElement element, Set<UiElement> dynamic) {
+        if (element instanceof ActionRow row && row.isHovered()) dynamic.add(row);
         if (element instanceof Control control
                 && (control.dynamicOverlay() || control.isFocused() || control.isPressed()
                 || control.flashActive()

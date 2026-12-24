@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import java.util.List;
 
 public final class YangGlyphAlertHudElement {
+    public static final int COLOR = 0xFFFF5555;
     private static final String TEXT = "Yang Glyph!";
 
     private YangGlyphAlertHudElement() {
@@ -35,7 +36,7 @@ public final class YangGlyphAlertHudElement {
                     pose.pushMatrix();
                     pose.translate(helper.yangGlyphAlertX, helper.yangGlyphAlertY);
                     pose.scale(scale, scale);
-                    HudText.draw(graphics, config, TEXT, 0, 0, (alpha << 24) | 0xFF5555, true, scale);
+                    HudText.draw(graphics, config, TEXT, 0, 0, (alpha << 24) | (COLOR & 0xFFFFFF), true, scale);
                     pose.popMatrix();
                 });
     }

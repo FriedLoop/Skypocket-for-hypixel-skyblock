@@ -2,6 +2,8 @@ package dev.skypocket.gui;
 
 import dev.skypocket.gui.setting.ActionSetting;
 import dev.skypocket.gui.setting.SettingDefaults;
+import dev.skypocket.gui.setting.HudSettingsFilter;
+import java.util.function.Consumer;
 import dev.skypocket.gui.setting.BooleanSetting;
 import dev.skypocket.gui.setting.ChoiceSetting;
 import dev.skypocket.gui.setting.ColorSetting;
@@ -30,6 +32,7 @@ import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.mc.McUiPainter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.skypocket.ui.input.KeyEvent;
+import dev.skypocket.ui.widget.ActionRow;
 import dev.skypocket.ui.widget.Button;
 import dev.skypocket.ui.widget.Card;
 import dev.skypocket.ui.widget.ColorField;
@@ -51,11 +54,17 @@ import java.util.Set;
  */
 public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     private final PageReset reset;
-    private Text resetLabel;
+    private final List<Setting> rows;
+    private final Consumer<String> openHud;
+    private List<HudEditorLauncher.Target> targets = List.of();
+    private long targetRevision;
+    static final int HEADER_HEIGHT = 40;
+    private final float toolbarHeight;
+    private String resetLabel;
     private long feedbackRevision;
     private final Feature feature;
     private final WidgetPalette palette;
-    private final float columnWidth;
+    private float columnWidth;
     private final List<ColorField> colorFields = new ArrayList<>();
     private final List<Dropdown> dropdowns = new ArrayList<>();
     /**
@@ -108,9 +117,27 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     SettingsPage(Feature feature, WidgetPalette palette, float width, float height,
                  float columnWidth, TextMeasurer measurer) {
+        this(feature, palette, width, height, columnWidth, measurer, null, null);
+    }
+
+    static SettingsPage module(Feature feature, WidgetPalette palette, float width, float height,
+                               float columnWidth, Consumer<String> openHud) {
+        return new SettingsPage(feature, palette, width, height, columnWidth, MEASURER, null, openHud);
+    }
+
+    public static SettingsPage hud(Feature feature, String target, float width, float height) {
+        return new SettingsPage(feature, Ui2Theme.palette(), width, height, width - 30f,
+                MEASURER, target, null);
+    }
+
+    SettingsPage(Feature feature, WidgetPalette palette, float width, float height, float columnWidth,
+                 TextMeasurer measurer, String hudTarget, Consumer<String> openHud) {
         this.measurer = measurer;
         this.feature = feature;
-        SettingDefaults defaults = new SettingDefaults(feature == null ? List.of() : feature.settings());
+        this.openHud = openHud;
+        toolbarHeight = openHud == null ? 0 : HEADER_HEIGHT;
+        rows = HudSettingsFilter.forTarget(feature == null ? List.of() : feature.settings(), hudTarget);
+        SettingDefaults defaults = new SettingDefaults(rows);
         reset = defaults.available() ? new PageReset(defaults) : null;
         this.palette = palette;
         // The column is centred in the page, so it can never be wider than the page itself - a
@@ -122,9 +149,50 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         float available = Math.max(0f, width - 58f);
         float floor = Math.min(386f, available);
         this.columnWidth = Math.max(floor, Math.min(columnWidth, available));
-        // The page's size is fixed at construction; UiPage keeps it and the cache key uses it.
         bounds(width, height);
         rebuild();
+    }
+
+    /** Keep the same target and scroll state across a change of GUI scale. */
+    public void resizeHud(float width, float height) {
+        if (width == width() && height == height()) return;
+        closePopups();
+        bounds(width, height);
+        columnWidth = Math.max(0f, width - 58f);
+        rebuild();
+    }
+
+    /** Keep the toolbar outside the scroll viewport, including during search navigation. */
+    private void toolbar(Box page, float left) {
+        if (openHud == null) return; // The HUD pop-up supplies its own title.
+        targets = HudEditorLauncher.targets(feature);
+        targetRevision = ConfigManager.revision();
+        var visible = targets.stream().filter(HudEditorLauncher.Target::visible).toList();
+        float actionW = targets.isEmpty() ? 0 : visible.size() > 1 ? 350 : 200;
+        float x = left + columnWidth - actionW - 4;
+        page.add(headerText(feature.name(), 35f, x - 35f - 12f, palette.text(), TextWeight.MEDIUM));
+        if (targets.isEmpty()) return;
+        Style style = Style.builder().position(Style.Position.ABSOLUTE).left(x).top(0)
+                .width(actionW).height(HEADER_HEIGHT).build();
+        String label = Localization.tr("HUD 调整");
+        if (visible.isEmpty()) {
+            page.add(headerText(Localization.tr("HUD 未显示"), x + 14, actionW - 14,
+                    palette.muted(), TextWeight.REGULAR));
+        } else if (visible.size() == 1) {
+            page.add(new Button(label, () -> openHud.accept(visible.getFirst().id()), style, palette));
+        } else {
+            Dropdown picker = new Dropdown(label, visible.stream().map(HudEditorLauncher.Target::label).toList(),
+                    () -> -1, i -> openHud.accept(visible.get(i).id()), style, palette, Localization.tr("搜索..."))
+                    .placeholder(Localization.tr("选择 HUD 元素"));
+            dropdowns.add(picker);
+            page.add(picker);
+        }
+    }
+
+    private static Text headerText(String label, float x, float width, int color, TextWeight weight) {
+        float line = ClickGuiFonts.lineHeight();
+        return new Text(label, Style.builder().position(Style.Position.ABSOLUTE).left(x)
+                .top((HEADER_HEIGHT - line) / 2f).width(width).height(line).build(), 1f, weight).color(color);
     }
 
     public boolean isFocused() {
@@ -169,14 +237,15 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                     .direction(Style.Direction.COLUMN)
                     .gap(8f)
                     .build());
-            buildSettings(content, feature.settings());
             float columnLeft = (width() - columnWidth) / 2f;
+            toolbar(page, columnLeft);
+            buildSettings(content, rows);
             scroll = new ScrollView(Style.builder()
                     .position(Style.Position.ABSOLUTE)
                     .left(columnLeft)
-                    .top(0f)
+                    .top(toolbarHeight)
                     .width(columnWidth)
-                    .height(height())
+                    .height(Math.max(1, height() - toolbarHeight))
                     .padding(4f)
                     .build(), content, 53f, false, palette);
             scroll.smoothWhen(() -> ConfigManager.get().clickGuiAnimDuration > 0);
@@ -185,7 +254,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             bar.style(Style.builder()
                     .position(Style.Position.ABSOLUTE)
                     .left(columnLeft + columnWidth + 10f)
-                    .top(8f)
+                    .top(toolbarHeight + 8f)
                     .bottom(8f)
                     .width(12f)
                     .build());
@@ -219,11 +288,15 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     /** Keep popup placement live even when the underlying layout is unchanged. */
     @Override
     public void layout(TextMeasurer measurer) {
+        if (!targets.isEmpty() && targetRevision != ConfigManager.revision()) {
+            targetRevision = ConfigManager.revision();
+            if (!targets.equals(HudEditorLauncher.targets(feature))) rebuild();
+        }
         // Expire the message without replacing the input router or disturbing scroll/focus.
         if (resetLabel != null) {
             String label = reset.label();
-            if (!resetLabel.value().equals(label)) {
-                resetLabel.value(label);
+            if (!resetLabel.equals(label)) {
+                resetLabel = label;
                 feedbackRevision++;
             }
         }
@@ -254,11 +327,6 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         }
     }
 
-    /** Height of the laid-out scroll content, used when a host wants a content-sized popup. */
-    public float contentHeight() {
-        return scroll == null ? 0f : scroll.content().bounds().height();
-    }
-
     private final java.util.Map<Setting, UiElement> anchors = new java.util.IdentityHashMap<>();
 
     private final List<Setting> hints = new ArrayList<>();
@@ -273,7 +341,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     Setting hintAt(float x, float y) {
         if (hints.isEmpty() || hasPointerCapture() || hasOpenPopup()
-                || x < 0 || x >= width() || y < 0 || y >= height()) return null;
+                || x < 0 || x >= width() || y < toolbarHeight || y >= height()) return null;
         for (Setting setting : hints) {
             UiElement row = anchors.get(setting);
             float dx = x - row.visualX(), dy = y - row.visualY();
@@ -312,12 +380,12 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         if (animating || hasOpenPopup()) return;
         float x = highlighted.visualX(), y = highlighted.visualY();
         Rect bounds = highlighted.bounds();
-        if (y >= height() || y + bounds.height() <= 0) return;
+        if (y >= height() || y + bounds.height() <= toolbarHeight) return;
         graphics.nextStratum();
         var painter = new McUiPainter(graphics);
         graphics.pose().pushMatrix();
         graphics.pose().scale(renderScaleX(), renderScaleY());
-        painter.pushClip(new Rect(0, 0, width(), height()));
+        painter.pushClip(new Rect(0, toolbarHeight, width(), height() - toolbarHeight));
         try {
             painter.surface(new Rect(x, y, bounds.width(), bounds.height()), ClickGuiStyle.controlRadius(),
                     ClickGuiStyle.alpha(ClickGuiStyle.accent(), alpha), 0);
@@ -504,7 +572,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                         addSetting(groupCard, child);
                     }
                 }
-                anchor(group, groupCard.children().getFirst());
+                anchor(group.source(), groupCard.children().getFirst());
                 content.add(groupCard);
                 continue;
             }
@@ -519,9 +587,8 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         }
         if (reset != null) {
             Card resetCard = newCard(Localization.tr("恢复默认值"), Localization.tr("保留模块开关和 HUD 位置"));
-            ActionSetting action = new ActionSetting(reset::label, "恢复", () -> reset.click(System.nanoTime()));
-            resetLabel = new Text(action.labelText());
-            resetCard.add(actionRow(action, resetLabel));
+            resetLabel = reset.label();
+            resetCard.add(actionRow(new ActionSetting(() -> resetLabel, "恢复", () -> reset.click(System.nanoTime()))));
             content.add(resetCard);
         }
     }
@@ -702,33 +769,20 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
      * other rows keeps labels and controls on the same columns instead of every action taking a
      * full-width bar of its own.
      */
-    private Box actionRow(ActionSetting action) {
-        return actionRow(action, new Text(action.labelText()));
-    }
-
-    private Box actionRow(ActionSetting action, Text label) {
+    private ActionRow actionRow(ActionSetting action) {
         String caption = action.text();
-        float line = Math.max(18f, ClickGuiFonts.lineHeight());
         float rowH = action.height();
         float buttonH = 32f;
         float buttonW = Math.max(64f, Math.min(200f,
                 measurer.measure(caption, columnWidth).width() + 24f));
-        Box row = new Box(Style.builder()
-                .width(Dimension.percent(100f))
-                .height(rowH)
-                .build());
-        label.style(Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(11f).right(buttonW + 12f)
-                .top((rowH - line) / 2f).height(line).build());
-        row.add(label.color(palette.text()));
-        row.add(new Button(caption, () -> {
+        Button button = new Button(caption, () -> {
             action.run();
             rebuild();
         }, Style.builder()
                 .position(Style.Position.ABSOLUTE)
                 .right(0f).top((rowH - buttonH) / 2f)
-                .width(buttonW).height(buttonH).build(), palette));
-        return row;
+                .width(buttonW).height(buttonH).build(), palette);
+        return new ActionRow(action::labelText, button, Style.builder()
+                .width(Dimension.percent(100f)).height(rowH).build(), palette);
     }
 }

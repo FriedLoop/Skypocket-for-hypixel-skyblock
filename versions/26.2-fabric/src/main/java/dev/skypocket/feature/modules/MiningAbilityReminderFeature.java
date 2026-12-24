@@ -108,12 +108,12 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                 () -> cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityCooldownEnabled = v,
                 cooldown)
-                .subtitle("倒计时功能需要 /widgets 中的 Pickaxe Ability widget 为开启状态"));
+                .subtitle("倒计时功能需要 /widgets 中的 Pickaxe Ability widget 为开启状态").hudTargets("MINING_ABILITY"));
         settings.add(new GroupSetting("技能提醒",
                 () -> cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled,
                 v -> cfg.miningAbilityReminderBlock.miningAbilityAlertEnabled = v,
                 alert)
-                .subtitle("调整技能名与可用颜色、缩放和提醒音效"));
+                .subtitle("调整技能名与可用颜色、缩放和提醒音效").hudTargets("MINING_ABILITY_SUBTITLE"));
         return settings;
     }
 
@@ -149,6 +149,7 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                         .moduleId(id())
                         .target("MINING_ABILITY")
                         .lines(MiningAbilityHudElement::previewLines)
+                        .previewColor(c -> MiningAbilityTracker.hudColor())
                         .x(c -> cfg(c).miningAbilityX, (c, v) -> cfg(c).miningAbilityX = v)
                         .y(c -> cfg(c).miningAbilityY, (c, v) -> cfg(c).miningAbilityY = v)
                         .scale(c -> cfg(c).miningAbilityScale,
@@ -162,6 +163,7 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
                         .moduleId(id())
                         .target("MINING_ABILITY_SUBTITLE")
                         .lines(MiningAbilityHudElement::subtitlePreviewLines)
+                        .preview((g, c) -> MiningAbilityHudElement.previewReminder(g, (ModConfig) c))
                         .x(c -> cfg(c).miningAbilitySubtitleX,
                                 (c, v) -> cfg(c).miningAbilitySubtitleX = v)
                         .y(c -> cfg(c).miningAbilitySubtitleY,

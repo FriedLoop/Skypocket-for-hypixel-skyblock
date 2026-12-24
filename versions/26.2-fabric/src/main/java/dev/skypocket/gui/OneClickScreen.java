@@ -279,12 +279,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         @Override public boolean searchOverlayOpen() { return topBar.overlayOpen(); }
         @Override public void openSearchResult(SearchResult result) {
             Feature target = result.feature();
-            if (!target.hasSettings()) {
-                // A toggle-only module has no page. Reveal its card without toggling it.
-                setSelected(null);
-                setSearch(target.rawName());
-                return;
-            }
             navigate(target.id());
             setSearch("");
             // Same-page navigation is intentionally a no-op in PanelNavigator.
@@ -368,8 +362,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         page.draw(((dev.skypocket.ui.mc.McUiPainter) painter).graphics(), scaleX, scaleY, false);
     }
 
-    private float statsPageTop() {
-        return PanelGeometry.CONTENT_TOP + 32f;
+    private int statsPageTop() {
+        // Keep the original first-card position on pages without HUD controls.
+        return PanelGeometry.CONTENT_TOP + 32 - SettingsPage.HEADER_HEIGHT;
     }
 
     private float statsPageWidth() {
@@ -421,10 +416,21 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                     ? pageWidth - 30f
                     : Math.min(1002f, pageWidth - 58f);
             if (statsPage != null && statsPage != transitionPage) statsPage.releaseCache();
-            statsPage = new SettingsPage(target, Ui2Theme.palette(),
-                    pageWidth, height, columnWidth);
+            statsPage = SettingsPage.module(target, Ui2Theme.palette(),
+                    pageWidth, height, columnWidth, id -> openHud(target, id));
             statsPageFeature = target;
             statsPageHeight = height;
+        }
+    }
+
+    private void openHud(Feature module, String target) {
+        if (HudEditorLauncher.targets(module).stream()
+                .noneMatch(item -> item.visible() && item.id().equals(target))) return;
+        Screen editor = HudEditorLauncher.open(this, module.id(), target);
+        if (editor != null) {
+            statsPage.closePopups();
+            statsPage.clearFocus();
+            minecraft.gui.setScreen(editor);
         }
     }
 
@@ -646,9 +652,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             }
         } else {
             pose.translate(dx, 0);
-            ClickGuiFonts.drawText(graphics, feature.name(), SIDEBAR_W + 35,
-                    PanelGeometry.CONTENT_TOP + 4,
-                    dev.skypocket.gui.theme.ClickGuiStyle.text(), true);
             SettingsPage page = feature == transitionPageFeature && transitionPage != null
                     ? transitionPage
                     : statsPageFeature == feature ? statsPage : null;
@@ -798,7 +801,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         // needed a stratum to begin with: the panel now paints back to front and needs none.
         PanelRenderer.drawFooter(graphics, lmx, lmy);
 
-        int top = PanelGeometry.CONTENT_TOP;
         if (transitionProgress() < 1f) {
             // The outgoing/incoming panes slide; the homepage page carries its own sidebar.
             //
@@ -836,14 +838,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 // The module page's sidebar/search/navigation are the same v2 chrome as the homepage.
                 paintPaneLayer(graphics, moduleChromeLayer);
             }
-            // Settings tab spans the panel; a module's settings stay inside the card pane.
-            scissorContentArea(graphics, SIDEBAR_W, top, PANEL_W);
-            if (viewingFeature != null) {
-                dev.skypocket.ui.mc.McUiPainter titlePainter =
-                        new dev.skypocket.ui.mc.McUiPainter(graphics);
-                titlePainter.text(viewingFeature.name(), SIDEBAR_W + 35,
-                        top + 4, dev.skypocket.gui.theme.ClickGuiStyle.text());
-            }
+            scissorContentArea(graphics, SIDEBAR_W, statsPageTop(), PANEL_W);
             paintPaneLayer(graphics, statsLayer);
             graphics.disableScissor();
         }

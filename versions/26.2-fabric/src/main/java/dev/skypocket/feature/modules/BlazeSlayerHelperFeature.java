@@ -36,7 +36,7 @@ public final class BlazeSlayerHelperFeature implements FeatureModule {
         radar.add(new BooleanSetting("追踪火柱", () -> b.pillarRadar, v -> b.pillarRadar = v));
         radar.addAll(SlayerRadarSettings.appearance(cfg.slayerRadarBlock));
         return List.of(
-                new BooleanSetting("战斗提示自动居中", () -> b.center, v -> b.center = v).preserveOnReset()
+                new BooleanSetting("战斗提示自动居中", () -> b.center, v -> b.center = v).hudTargets("BLAZE_COMBAT").preserveOnReset()
                         .hint("关闭后可在 HUD 编辑器中移动战斗提示"),
                 new GroupSetting("匕首提示", () -> b.dagger, v -> b.dagger = v, List.of(
                         new BooleanSetting("切换武器提示", () -> b.switchWeapon, v -> b.switchWeapon = v),
@@ -46,33 +46,34 @@ public final class BlazeSlayerHelperFeature implements FeatureModule {
                         new BooleanSetting("剩余攻击次数", () -> b.hits, v -> b.hits = v),
                         new BooleanSetting("八格次数条", () -> b.hitBar, v -> b.hitBar = v),
                         new BooleanSetting("正确时隐藏操作提示", () -> b.hideCorrect, v -> b.hideCorrect = v),
-                        new BooleanSetting("切换提示音", () -> b.switchSound, v -> b.switchSound = v))),
+                        new BooleanSetting("切换提示音", () -> b.switchSound, v -> b.switchSound = v))).hudTargets("BLAZE_COMBAT"),
                 new GroupSetting("攻击目标", List.of(
                         new BooleanSetting("头顶指示标记", () -> b.marker, v -> b.marker = v),
                         new BooleanSetting("标记显示武器模式", () -> b.markerMode, v -> b.markerMode = v),
                         new BooleanSetting("标记穿墙显示", () -> b.throughWalls, v -> b.throughWalls = v),
                         new ColorSetting("目标标记颜色", () -> b.markerColor, v -> b.markerColor = v),
-                        new BooleanSetting("误击免疫分身提醒", () -> b.immuneWarning, v -> b.immuneWarning = v))),
+                        new BooleanSetting("误击免疫分身提醒", () -> b.immuneWarning, v -> b.immuneWarning = v))).moduleOnly(),
                 new GroupSetting("Quazii 零延迟激光预测", () -> b.quaziiLaser, v -> b.quaziiLaser = v, List.of(
                         new BooleanSetting("隐藏 Quazii 原版激光", () -> b.hideQuaziiBeam, v -> b.hideQuaziiBeam = v)
                                 .hint("仅在预测面可见时隐藏已匹配的光束与粒子"),
                         new ColorSetting("预测面颜色", () -> b.quaziiLaserColor, v -> b.quaziiLaserColor = v)))
-                        .subtitle("按当前延迟预测自己 Quazii 的单向激光，免疫期间继续显示"),
-                new GroupSetting("Boss 雷达", () -> b.radar, v -> b.radar = v, radar),
+                        .subtitle("按当前延迟预测自己 Quazii 的单向激光，免疫期间继续显示").moduleOnly(),
+                new GroupSetting("Boss 雷达", () -> b.radar, v -> b.radar = v, radar)
+                        .subtitle("此处的雷达外观由所有猎手模块共享").hudTargets(SlayerRadarSettings.TARGET),
                 new GroupSetting("火柱", () -> b.pillar, v -> b.pillar = v, List.of(
                         new BooleanSetting("火柱范围高亮", () -> b.pillarBox, v -> b.pillarBox = v),
                         new BooleanSetting("火柱倒计时", () -> b.pillarTimer, v -> b.pillarTimer = v),
                         new BooleanSetting("火柱剩余次数", () -> b.pillarHits, v -> b.pillarHits = v),
                         new BooleanSetting("最后三秒提醒", () -> b.urgent, v -> b.urgent = v),
                         new BooleanSetting("火柱提示音", () -> b.pillarSound, v -> b.pillarSound = v),
-                        new ColorSetting("火柱颜色", () -> b.pillarColor, v -> b.pillarColor = v))),
+                        new ColorSetting("火柱颜色", () -> b.pillarColor, v -> b.pillarColor = v))).moduleOnly(),
                 new GroupSetting("火坑", () -> b.pits, v -> b.pits = v, List.of(
                         new BooleanSetting("预测后续火坑", () -> b.predict, v -> b.predict = v),
                         new BooleanSetting("点燃倒计时", () -> b.pitTimer, v -> b.pitTimer = v),
                         new BooleanSetting("脚下危险提醒", () -> b.underfoot, v -> b.underfoot = v),
                         new BooleanSetting("火坑提示音", () -> b.pitSound, v -> b.pitSound = v),
                         new ColorSetting("火坑预警颜色", () -> b.warningColor, v -> b.warningColor = v),
-                        new ColorSetting("火坑危险颜色", () -> b.dangerColor, v -> b.dangerColor = v))));
+                        new ColorSetting("火坑危险颜色", () -> b.dangerColor, v -> b.dangerColor = v))).moduleOnly());
     }
 
     @Override public void register(FeatureRuntime runtime) {

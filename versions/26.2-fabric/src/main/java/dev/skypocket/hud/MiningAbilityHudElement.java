@@ -67,22 +67,34 @@ public final class MiningAbilityHudElement {
             return;
         }
         int fade = remaining < 500 ? (int) (255 * remaining / 500) : 255;
-        int nameAlpha = (cfg.miningAbilityReminderBlock.miningAbilityNameColor >>> 24) * fade / 255;
-        int availAlpha = (cfg.miningAbilityReminderBlock.miningAbilityAvailableColor >>> 24) * fade / 255;
-        String name = ability.matchName + " ";
-        String avail = Localization.tr("可用!");
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(cfg.miningAbilityReminderBlock.miningAbilitySubtitleX, cfg.miningAbilityReminderBlock.miningAbilitySubtitleY);
         pose.scale(cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale, cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale);
-        HudText.draw(graphics, cfg, name, 0, 0,
-                (nameAlpha << 24) | (cfg.miningAbilityReminderBlock.miningAbilityNameColor & 0xFFFFFF), true,
-                cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale);
-        HudText.draw(graphics, cfg, avail,
-                HudText.width(cfg, name, cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale), 0,
-                (availAlpha << 24) | (cfg.miningAbilityReminderBlock.miningAbilityAvailableColor & 0xFFFFFF), true,
-                cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale);
+        drawReminder(graphics, cfg, ability, fade);
         pose.popMatrix();
+    }
+
+    public static void previewReminder(GuiGraphicsExtractor graphics, ModConfig cfg) {
+        drawReminder(graphics, cfg, previewAbility(), 255);
+    }
+
+    private static void drawReminder(GuiGraphicsExtractor graphics, ModConfig cfg, MiningAbility ability, int fade) {
+        var settings = cfg.miningAbilityReminderBlock;
+        float scale = settings.miningAbilitySubtitleScale;
+        String name = ability.matchName + " ";
+        HudText.draw(graphics, cfg, name, 0, 0, faded(settings.miningAbilityNameColor, fade), true, scale);
+        HudText.draw(graphics, cfg, Localization.tr("可用!"), HudText.width(cfg, name, scale), 0,
+                faded(settings.miningAbilityAvailableColor, fade), true, scale);
+    }
+
+    static int faded(int color, int fade) {
+        return ((color >>> 24) * fade / 255 << 24) | (color & 0xFFFFFF);
+    }
+
+    private static MiningAbility previewAbility() {
+        MiningAbility ability = MiningAbilityTracker.reminderAbility();
+        return ability != null ? ability : MiningAbility.MINING_SPEED_BOOST;
     }
 
     /** Current HUD text (or a sample) for the HUD position editor preview. */
@@ -96,8 +108,6 @@ public final class MiningAbilityHudElement {
 
     /** Reminder text (or a sample) for the HUD position editor preview. */
     public static List<String> subtitlePreviewLines() {
-        MiningAbility ability = MiningAbilityTracker.reminderAbility();
-        String name = (ability != null ? ability : MiningAbility.MINING_SPEED_BOOST).matchName;
-        return List.of(name + " " + Localization.tr("可用!"));
+        return List.of(previewAbility().matchName + " " + Localization.tr("可用!"));
     }
 }

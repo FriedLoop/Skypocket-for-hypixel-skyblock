@@ -17,7 +17,6 @@ import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.CommissionHudElement;
 import dev.skypocket.hud.HudSpec;
-import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,11 +81,12 @@ public final class CommissionsFeature implements FeatureModule {
                 .moduleId(id())
                 .target("COMMISSION")
                 .lines(CommissionHudElement::previewLines)
+                .preview((g, c) -> CommissionHudElement.preview(g, (ModConfig) c))
                 .x(c -> cfg(c).commissionsX, (c, v) -> cfg(c).commissionsX = v)
                 .y(c -> cfg(c).commissionsY, (c, v) -> cfg(c).commissionsY = v)
                 .scale(c -> cfg(c).commissionsScale, (c, v) -> cfg(c).commissionsScale = (float) v)
                 .defaults(10, 120)
-                .lineHeight(c -> CommissionHudElement.lineHeight(Minecraft.getInstance()))
+                .lineHeight(c -> CommissionHudElement.lineHeight((ModConfig) c))
                 .visibleWhen(c -> cfg(c).commissionsEnabled)
                 .build());
     }

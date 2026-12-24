@@ -142,7 +142,7 @@ public final class TextField extends Control {
         int best = 0;
         float bestDistance = Math.abs(localX);
         for (int i = 1; i <= value.length(); i++) {
-            float width = dev.skypocket.ui.UiPlatform.textWidth(value.substring(0, i));
+            float width = dev.skypocket.ui.UiPlatform.textWidthRaw(value.substring(0, i));
             float distance = Math.abs(localX - width);
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -335,11 +335,9 @@ public final class TextField extends Control {
         float outsideLabelW = labelOutside && label != null && !label.isEmpty()
                 ? painter.textWidth(label) : 0f;
         Rect field = labelOutside ? outsideFieldBounds(outsideLabelW) : bounds();
-        // Hover belongs to the page cache's base image; only focus/caret are dynamic. Suppressing
-        // hover under neutralPaint made it flash once on the frame that recorded the page and then
-        // disappear from the baked texture.
+        if (labelOutside) paintFieldRow(painter);
         int border = focused && !neutralPaint() ? palette.focus()
-                : hovered ? palette.text() : 0;
+                : liveHover() ? palette.text() : 0;
         // One call draws the fill and, when there is a border, the ring around it. The ring is the
         // outer rounded fill in the border colour with the field colour painted back inside, so both
         // of its edges come from the pre-baked anti-aliased corner mask.
@@ -360,12 +358,15 @@ public final class TextField extends Control {
             painter.text(label, textX, textY, palette.muted());
             textX += painter.textWidth(label) + 3f;
         }
+        float shownWidth = painter.textWidthRaw(shown);
+        float compositionWidth = preedit.isEmpty() ? 0f : painter.textWidthRaw(preedit);
+        float end = shownWidth + compositionWidth;
+        float caret = !preedit.isEmpty() || cursor == shown.length()
+                ? end : painter.textWidthRaw(shown.substring(0, cursor));
         // A search field reserves its leading inset for the icon. Keep the caret and IME
         // composition in view without scrolling text over that icon.
         if (leadingInset > 0f) {
             float room = Math.max(1f, field.right() - textX - 11f);
-            float end = painter.textWidth(shown) + painter.textWidth(preedit);
-            float caret = preedit.isEmpty() ? painter.textWidth(shown.substring(0, cursor)) : end;
             float visibleStart = Math.clamp(textOffset, caret - room, caret);
             textOffset = focused ? Math.clamp(visibleStart, 0f, Math.max(0f, end - room)) : 0f;
             painter.pushClip(new Rect(textX, field.y(), room + 2f, field.height()));
@@ -376,8 +377,9 @@ public final class TextField extends Control {
         if (focused && hasSelection()) {
             int from = Math.min(cursor, anchor);
             int to = Math.max(cursor, anchor);
-            float selectionX = textX + painter.textWidth(shown.substring(0, from));
-            float selectionW = painter.textWidth(shown.substring(from, to));
+            float start = painter.textWidthRaw(shown.substring(0, from));
+            float selectionX = textX + start;
+            float selectionW = painter.textWidthRaw(shown.substring(0, to)) - start;
             painter.fill(new Rect(selectionX, textY, Math.max(1f, selectionW),
                     painter.lineHeight()), palette.selection());
         }
@@ -388,12 +390,11 @@ public final class TextField extends Control {
             painter.textRaw(shown, textX, textY, palette.text());
         }
 
-        float caretX = textX + painter.textWidth(shown.substring(0, cursor));
+        float caretX = textX + caret;
         if (!preedit.isEmpty()) {
-            painter.textRaw(preedit, textX + painter.textWidth(shown), textY, palette.accent());
-            painter.fill(new Rect(textX + painter.textWidth(shown), textY + painter.lineHeight(),
-                    painter.textWidth(preedit), 1f), palette.accent());
-            caretX = textX + painter.textWidth(shown) + painter.textWidth(preedit);
+            painter.textRaw(preedit, textX + shownWidth, textY, palette.accent());
+            painter.fill(new Rect(textX + shownWidth, textY + painter.lineHeight(),
+                    compositionWidth, 1f), palette.accent());
         }
         if (caretVisible()) {
             painter.fill(new Rect(caretX, field.y() + 8f, 1f, field.height() - 15f),

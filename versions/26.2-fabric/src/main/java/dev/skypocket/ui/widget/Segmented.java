@@ -86,8 +86,8 @@ public final class Segmented extends Control {
         }
         advance();
 
-        painter.surface(bounds(), palette.radius(), palette.field(), 0);
-        paintFocus(painter);
+        int surface = liveHover() || (focused && !neutralPaint()) ? palette.background() : palette.field();
+        painter.surface(bounds(), palette.radius(), surface, focused && !neutralPaint() ? palette.focus() : 0);
         int count = options.size();
         float innerW = bounds().width() - INNER * 2f - GAP * (count - 1);
         float segW = Math.max(1f, innerW / count);
@@ -103,7 +103,8 @@ public final class Segmented extends Control {
             String text = options.get(i);
             float tx = seg.x() + (seg.width() - painter.textWidth(text)) / 2f;
             float ty = seg.y() + (seg.height() - painter.lineHeight()) / 2f;
-            painter.text(text, tx, ty, i == target ? palette.onAccent() : palette.muted());
+            int color = i == target ? palette.onAccent() : liveHover() ? palette.text() : palette.muted();
+            painter.text(text, tx, ty, color);
         }
     }
 
