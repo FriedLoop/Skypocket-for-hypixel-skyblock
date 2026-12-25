@@ -2,6 +2,7 @@ package dev.skypocket.config;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 
 import java.io.Reader;
 import java.util.List;
@@ -13,21 +14,29 @@ final class ConfigJson {
 
     static ModConfig read(Gson gson, Reader reader) {
         JsonObject root = gson.fromJson(reader, JsonObject.class);
-        if (root == null) {
-            return null;
-        }
+        if (root == null) throw new JsonParseException("Expected a configuration object");
+        // Gson runs ModConfig's initializers for missing fields, but explicit null replaces
+        // an entire block. Restore missing-field semantics before even the first migration.
+        root.entrySet().removeIf(entry -> entry.getValue().isJsonNull());
         if (!root.has("configVersion") || root.get("configVersion").getAsInt() < 20) {
             moveRadarSettings(root);
         }
         return gson.fromJson(root, ModConfig.class);
     }
 
+    private static JsonObject optionalBlock(JsonObject root, String key) {
+        var value = root.get(key);
+        if (value == null) return null;
+        if (!value.isJsonObject()) throw new JsonParseException("Expected an object for " + key);
+        return value.getAsJsonObject();
+    }
+
     private static void moveRadarSettings(JsonObject root) {
-        JsonObject helper = root.getAsJsonObject("endermanSlayerHelperBlock");
+        JsonObject helper = optionalBlock(root, "endermanSlayerHelperBlock");
         if (helper == null) {
             return;
         }
-        JsonObject radar = root.getAsJsonObject("slayerRadarBlock");
+        JsonObject radar = optionalBlock(root, "slayerRadarBlock");
         if (radar == null) {
             radar = new JsonObject();
             root.add("slayerRadarBlock", radar);
@@ -37,7 +46,7 @@ final class ConfigJson {
                 "triangleGap", "triangleSize", "headGap", "headSize", "nearDistance",
                 "midDistance", "farDistance", "nearColor", "midColor", "farColor")) {
             String oldKey = "endermanHelperRadar" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
-            if (helper.has(oldKey) && !radar.has(key)) {
+            if (helper.has(oldKey) && (!radar.has(key) || radar.get(key).isJsonNull())) {
                 radar.add(key, helper.remove(oldKey));
             }
         }

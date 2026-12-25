@@ -197,6 +197,16 @@ const groups=[
 ["旧主题往返", "在旧主题副本中用 accentHover 替代 primaryHover，载入、保存后重开，核对颜色值保留。再修改颜色和圆角，未保存就关闭抽屉，确认恢复打开前的配置。"],
 ["布局和缓存", "在标准、紧凑布局及不同缩放下切换面板缓存，检查阴影和 ActionSetting 悬停无接缝，HUD 设置弹窗外框保持原样。"]
 ]]
+,["0.5.0 升级 · 配置迁移与异常保护",[
+["旧实例正常升级", "仅使用隔离实例副本，备份 config/skypocket.json 与 config/skypocket/。用 0.5.0 修改语言、主题、时钟坐标和开关、狼标记色、准星与提示音。退出后只替换模组 JAR，检查旧设置保留且版本从 14 升至 25。"],
+["备份与重启", "首次迁移写盘后、再次保存前检查 .bak 与原文件一致。确认新模块和狼雷达默认关闭，布局为标准。修改普通设置再重启，确认新旧设置均保留。后续保存会更新 .bak。"],
+["v14 空配置块", "在独立 v14 副本把 crosshairBlock、clockBlock、toggleSprintBlock 设为 null，保留自定义语言和狼模块开关。启动正常，空块恢复各自默认值，其余设置不变。"],
+["v25 空配置块", "在 v25 副本把 clockBlock、toggleSprintBlock 设为 null。进入设置和 HUD 编辑器，修改并保存后重启，确认设置可用且其他模块未重置。"],
+["空版本号", "分别测试 configVersion 为 null 和删除该字段。两者均执行旧版迁移，保留自定义语言并写回 v25，无新增 .unreadable。"],
+["空末影配置", "在 v14 副本把 endermanSlayerHelperBlock 设为 null，保留自定义语言及 slayerRadarBlock.radius 为 75。加载后语言与半径不变，末影总开关关闭。"],
+["旧版雷达迁移", "在 v19 副本设置 endermanSlayerHelperBlock.endermanHelperRadarX 为 79、endermanHelperRadarAutoCenter 为 false、endermanHelperRadarRadius 为 111。共享块为 null 时继承旧值。另测共享块中 x 为 null、radius 为 65，预期 x 为 79、半径为 65。"],
+["损坏文件保护", "只在临时副本截断 JSON，重启后确认生成与损坏原件一致的 skypocket.json.unreadable，游戏可正常打开。测试结束后恢复独立备份。"]
+]]
 ];
 let filter='all', state=JSON.parse(localStorage.getItem('skypocket-p1-check')||'{}');
 function key(g,i){return (groups[g][0]==='HUD 单页设置 · 元素过滤与恢复'?'hud-single':g)+'-'+i} function save(){localStorage.setItem('skypocket-p1-check',JSON.stringify(state));update()}

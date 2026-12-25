@@ -196,8 +196,11 @@ public final class ConfigManager {
     }
 
     public static void load() {
-        Path path = configPath();
-        boolean fresh = false;
+        config = load(configPath());
+    }
+
+    static ModConfig load(Path path) {
+        ModConfig config = null;
         if (Files.exists(path)) {
             try (var reader = Files.newBufferedReader(path)) {
                 config = ConfigJson.read(GSON, reader);
@@ -206,31 +209,24 @@ public final class ConfigManager {
                 // and the first later save wrote them over the file - everything reset, with one WARN to
                 // explain it. Keep the unreadable file and say so at ERROR level, so it can be recovered
                 // and the cause (usually a field whose type changed) is visible.
-                backUpUnreadable(e);
-                config = new ModConfig();
-                fresh = true;
+                backUpUnreadable(path, e);
             }
-        } else {
-            config = new ModConfig();
-            fresh = true;
         }
         if (config == null) {
             config = new ModConfig();
-            fresh = true;
-        }
-        if (fresh) {
             config.configVersion = CURRENT_VERSION;
         } else {
-            migrate(config);
+            migrate(config, path);
         }
         config.sanitize();
+        return config;
     }
 
     /**
      * Brings a file written by an older build up to {@link #CURRENT_VERSION}, then writes the result
      * back once so the work is not repeated on every start.
      */
-    private static void migrate(ModConfig config) {
+    private static void migrate(ModConfig config, Path path) {
         int from = Math.max(0, config.configVersion);
         if (from > CURRENT_VERSION) {
             LOGGER.warn("config is v{} but this build only knows v{}; unknown settings will be dropped "
@@ -260,7 +256,7 @@ public final class ConfigManager {
             }
         }
         config.configVersion = CURRENT_VERSION;
-        save();
+        save(path, config);
     }
 
     /**
@@ -270,8 +266,7 @@ public final class ConfigManager {
      * rewrites the file from them. The copy keeps the original text, so a broken field can be fixed by
      * hand instead of re-entering every setting.
      */
-    private static void backUpUnreadable(Exception cause) {
-        Path path = configPath();
+    private static void backUpUnreadable(Path path, Exception cause) {
         Path backup = path.resolveSibling(path.getFileName() + ".unreadable");
         try {
             Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -283,7 +278,10 @@ public final class ConfigManager {
     }
 
     public static void save() {
-        Path path = configPath();
+        save(configPath(), config);
+    }
+
+    static void save(Path path, ModConfig config) {
         revision++;
         config.sanitize();
         try {
