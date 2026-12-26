@@ -18,6 +18,19 @@ final class ConfigJson {
         // Gson runs ModConfig's initializers for missing fields, but explicit null replaces
         // an entire block. Restore missing-field semantics before even the first migration.
         root.entrySet().removeIf(entry -> entry.getValue().isJsonNull());
+        if (root.has("updateCheckBlock")) {
+            var block = root.get("updateCheckBlock");
+            if (!block.isJsonObject()) root.remove("updateCheckBlock");
+            else block.getAsJsonObject().entrySet().removeIf(e -> {
+                if (!e.getValue().isJsonPrimitive()) return true;
+                var value = e.getValue().getAsJsonPrimitive();
+                return switch (e.getKey()) {
+                    case "enabled", "chatNotification", "postUpdateNotification" -> !value.isBoolean()
+                            && !"false".equalsIgnoreCase(value.getAsString()) && !"true".equalsIgnoreCase(value.getAsString());
+                    default -> !value.isString();
+                };
+            });
+        }
         if (!root.has("configVersion") || root.get("configVersion").getAsInt() < 20) {
             moveRadarSettings(root);
         }

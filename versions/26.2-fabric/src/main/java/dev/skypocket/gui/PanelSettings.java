@@ -1,5 +1,6 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.ClientUpdates;
 import dev.skypocket.gui.setting.SettingDefaults;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
@@ -23,11 +24,17 @@ final class PanelSettings {
     private PanelSettings() {
     }
 
-    static List<Setting> build(Runnable toggleDevDrawer) {
-        return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer));
+    static List<Setting> build(Runnable toggleDevDrawer, Runnable openDetails, Runnable manualCheck) {
+        return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer, openDetails, manualCheck));
     }
 
-    static List<Setting> rows(ModConfig cfg, Runnable toggleDevDrawer) {
+    static void focusUpdates(SettingsPage page, List<Setting> rows) {
+        rows.stream().filter(row -> row instanceof Header && UpdatePanel.HEADER.equals(row.label()))
+                .findFirst().ifPresent(page::focusSetting);
+    }
+
+    static List<Setting> rows(ModConfig cfg, Runnable toggleDevDrawer, Runnable openDetails, Runnable manualCheck) {
+        UpdatePanel updates = new UpdatePanel(cfg);
         return List.of(
                 new Header("外观", "调整主题、毛玻璃、透明度与字体"),
                 // Palette. The setter applies it immediately; Setting already wraps it with touch(), so
@@ -89,6 +96,16 @@ final class PanelSettings {
                                 }
                             });
                         }),
+
+                new Header(UpdatePanel.HEADER, "管理版本检测、下载平台和更新通知"),
+                updates.automatic(),
+                updates.channel(),
+                updates.platform(),
+                new BooleanSetting("新版本聊天提醒", () -> cfg.updateCheckBlock.chatNotification,
+                        value -> cfg.updateCheckBlock.chatNotification = value)
+                        .hint("自动检查开启时，在聊天栏提醒可用更新。同一版本每次启动只提醒一次。"),
+                updates.postUpdateNotification(ClientUpdates::clearUpgrade),
+                updates.check(openDetails, manualCheck),
 
                 new Header("性能", "控制面板渲染缓存"),
                 new BooleanSetting("面板渲染缓存", () -> cfg.clickGuiPanelCache, v -> {

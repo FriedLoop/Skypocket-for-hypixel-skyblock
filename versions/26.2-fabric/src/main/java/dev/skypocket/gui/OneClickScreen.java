@@ -3,6 +3,8 @@ package dev.skypocket.gui;
 import dev.skypocket.util.Easing;
 import dev.skypocket.ui.input.MouseButtons;
 import dev.skypocket.SkyPocketMod;
+import dev.skypocket.ClientUpdates;
+import dev.skypocket.update.UpdateState;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.Setting;
@@ -72,6 +74,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private Feature viewingFeature;
     private final List<Feature> features;
     private final List<Setting> panelSettings;
+    private final UpdateDialog updateDialog = new UpdateDialog();
+    private boolean pendingManualDetails;
+    private UpdateState detailState;
+    private long detailSecond;
+    private UpdateDetails detailModel;
     private final Feature panelFeature;
     private ModulesPage modulesPage;
     private float modulesPageHeight = -1f;
@@ -108,7 +115,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     public OneClickScreen() {
         super(Component.literal("SkyPocket"));
         this.features = ModuleRegistry.features();
-        this.panelSettings = PanelSettings.build(this::toggleDevDrawer);
+        this.panelSettings = PanelSettings.build(this::toggleDevDrawer, this::openDetails, this::checkFromPanel);
         this.panelFeature = new Feature() {
             @Override public String id() { return "__settings"; }
             @Override public String name() { return Localization.tr("设置"); }
@@ -277,6 +284,18 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             return searchIndex.update(features, search, ConfigManager.revision());
         }
         @Override public boolean searchOverlayOpen() { return topBar.overlayOpen(); }
+        @Override public void openUpdateDetails() {
+            if (devDrawer.isOpen() || drawerLayer.hasPointerCapture() || transitionProgress() < 1f) return;
+            if (statsPageActive() && statsPage != null) {
+                if (statsPage.hasPointerCapture()) return;
+                if (statsPage.hasOpenPopup()) {
+                    statsPage.closePopups();
+                    return;
+                }
+            }
+            if (modulesPageActive() && modulesPage != null && modulesPage.hasPointerCapture()) return;
+            openDetails();
+        }
         @Override public void openSearchResult(SearchResult result) {
             Feature target = result.feature();
             navigate(target.id());
@@ -484,7 +503,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
         builtThemeGeneration = generation;
         topBar = new TopBarControls(modulesHost, Ui2Theme.palette());
-        topBarLayer = createTopBarLayer();
+        topBarLayer = topBar.layer();
         modulesPage = null;
         modulesPageHeight = -1f;
         moduleChrome = null;
@@ -584,7 +603,16 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         // layout). The shell and page chrome draw live; each v2 page owns its own cache.
         pose.translate(offX, offY);
         pose.scale(scaleX, scaleY);
-        drawPanel(graphics, lmx, lmy, delta);
+        pollManualCheck();
+        boolean modal = updateDialog.isOpen();
+        drawPanel(graphics, modal ? -1 : lmx, modal ? -1 : lmy, delta);
+        if (modal) {
+            updateDialog.update(details());
+            updateDialog.paint(new dev.skypocket.ui.mc.McUiPainter(graphics), lmx, lmy);
+            String hint = updateDialog.hint(lmx, lmy);
+            if (hint == null) tooltip.clear();
+            else tooltip.draw(graphics, updateDialog, hint, lmx, lmy, PANEL_W, PANEL_H);
+        }
         pose.popMatrix();
 
         // The theme drawer is drawn last, in screen space: it floats above the panel and is never part
@@ -852,11 +880,83 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         paintPaneLayer(graphics, topBarLayer);
 
         // Title sits above the cached shell; the footer is part of the shell slot.
-        PanelRenderer.drawTitle(graphics);
+        var updates = dev.skypocket.ClientUpdates.service();
+        topBar.versionBounds(PanelRenderer.drawTitle(graphics, lmx, lmy, updates != null && updates.state().available()));
         drawTooltip(graphics, lmx, lmy);
     }
 
+    private void checkFromPanel() {
+        var service = ClientUpdates.service();
+        pendingManualDetails = service != null && service.checkNow();
+    }
+
+    private void pollManualCheck() {
+        if (!pendingManualDetails) return;
+        var service = ClientUpdates.service();
+        if (service == null || !settingsTabActive() || closing || devDrawer.isOpen() || topBar.hasFocus()
+                || statsPage == null || statsPage.hasOpenPopup() || statsPage.hasPointerCapture()) {
+            pendingManualDetails = false;
+        } else if (service.state().phase() != UpdateState.Phase.CHECKING) {
+            pendingManualDetails = false;
+            if (service.state().available()) openDetails();
+        }
+    }
+
+    void openDetails() {
+        pendingManualDetails = false;
+        tooltip.clear();
+        topBar.clearFocus();
+        detailModel = null;
+        updateDialog.open(details());
+    }
+
+    private UpdateDetails details() {
+        var service = ClientUpdates.service();
+        var state = service == null ? null : service.state();
+        var now = java.time.Instant.now();
+        if (detailModel == null || detailState != state || detailSecond != now.getEpochSecond()) {
+            var cfg = ConfigManager.get().updateCheckBlock;
+            String mc = service != null && service.environment() != null ? service.environment().minecraft()
+                    : net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+            detailModel = UpdateDetails.build(SkyPocketMod.version(), mc, cfg.channel, cfg.platform, state,
+                    service == null ? null : service.manualDeadline(), service == null ? null : service.installedTag(),
+                    now, ClientUpdates.ignoreSaveFailed());
+            detailState = state;
+            detailSecond = now.getEpochSecond();
+        }
+        return detailModel;
+    }
+
+    private void handleDialog(UpdateDetails.Action action) {
+        if (action == null || !action.enabled()) return;
+        tooltip.clear();
+        switch (action.kind()) {
+            case CLOSE -> updateDialog.close();
+            case SETTINGS -> {
+                updateDialog.close();
+                showSettings();
+                ensureStatsPage();
+                if (statsPage != null && viewingFeature == panelFeature) {
+                    PanelSettings.focusUpdates(statsPage, panelSettings);
+                }
+            }
+            case CHECK -> {
+                var service = ClientUpdates.service();
+                if (service != null) service.checkNow();
+            }
+            case IGNORE, RESTORE -> {
+                ClientUpdates.ignore(action.kind() == UpdateDetails.Kind.IGNORE ? action.target() : null);
+                detailModel = null;
+            }
+            case LOG, DOWNLOAD -> {
+                if (action.link() != null) ConfirmLinkScreen.confirmLinkNow(this, action.link());
+            }
+        }
+    }
+
     private void drawTooltip(GuiGraphicsExtractor graphics, int x, int y) {
+        if (updateDialog.isOpen()) return;
         if (loading || closing || transitionProgress() < 1f || devDrawer.isOpen()
                 || topBar.overlayOpen() || topBar.hasPointerCapture()
                 || (statsPageActive() && statsPage != null && (statsPage.hasOpenPopup() || statsPage.hasPointerCapture()))
@@ -870,6 +970,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             PanelInput.Hit hit = PanelInput.hit(x, y);
             owner = hit.link() != null ? hit.link() : hit.kind();
             message = hit.tooltip();
+        } else if (topBar.overVersion(x, y)) {
+            var updates = dev.skypocket.ClientUpdates.service();
+            owner = panelSettings;
+            message = UpdatePanel.summary(updates == null ? null : updates.state())
+                    + " · " + Localization.tr("点击查看版本详情");
         } else if (topBar.overLayout(x, y)) {
             owner = CardLayout.current();
             message = topBar.layoutHint();
@@ -929,14 +1034,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
      * <p>The top bar is above both pages; the settings column sits to the right of the chrome, so
      * their hit areas do not overlap except on the boundary row.
      */
-    private PaneLayer topBarLayer = createTopBarLayer();
-
-    private PaneLayer createTopBarLayer() {
-        return new PaneLayer(
-            () -> new dev.skypocket.ui.Rect(0f, 0f, PanelGeometry.PANEL_W, topBar.interactiveHeight()),
-            () -> true,
-            topBar, topBar::inBar);
-    }
+    private PaneLayer topBarLayer = topBar.layer();
 
     /**
      * The homepage, as a layer.
@@ -1294,6 +1392,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (updateDialog.isOpen()) {
+            updateDialog.down(toDesignX(event.x()), toDesignY(event.y()), event);
+            return true;
+        }
         tooltip.clear();
         if (loading) {
             return false;
@@ -1319,8 +1421,6 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             return false;
         }
 
-        // The pages and the top bar are layers, so the host already offered them the press. What is
-        // left to route by hand is the shell's footer buttons.
         PanelInput.Hit hit = PanelInput.hit(lx, ly);
         switch (hit.kind()) {
             case FOOTER_BUTTON -> {
@@ -1355,6 +1455,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (updateDialog.isOpen()) return true;
         if (loading) {
             return false;
         }
@@ -1363,6 +1464,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (updateDialog.isOpen()) {
+            updateDialog.update(details());
+            handleDialog(updateDialog.up(toDesignX(event.x()), toDesignY(event.y()), event));
+            return true;
+        }
         if (loading) {
             return false;
         }
@@ -1371,6 +1477,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (updateDialog.isOpen()) {
+            updateDialog.scroll((int) -Math.signum(verticalAmount));
+            return true;
+        }
         if (loading) {
             return false;
         }
@@ -1384,6 +1494,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
+        if (updateDialog.isOpen()) return;
         if (loading) {
             return;
         }
@@ -1392,6 +1503,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean keyReleased(KeyEvent event) {
+        if (updateDialog.isOpen()) return true;
         if (loading) {
             return false;
         }
@@ -1400,6 +1512,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (updateDialog.isOpen()) {
+            updateDialog.update(details());
+            handleDialog(updateDialog.key(event));
+            return true;
+        }
         if (loading) {
             return false;
         }
@@ -1432,6 +1549,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (updateDialog.isOpen()) return true;
         if (loading || closing) {
             return false;
         }
@@ -1440,6 +1558,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean preeditUpdated(net.minecraft.client.input.PreeditEvent event) {
+        if (updateDialog.isOpen()) return true;
         if (loading) {
             return false;
         }
@@ -1456,6 +1575,10 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void onClose() {
+        if (updateDialog.isOpen()) {
+            updateDialog.close();
+            return;
+        }
         if (loading) {
             return;
         }

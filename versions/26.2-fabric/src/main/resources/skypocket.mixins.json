@@ -38,6 +38,7 @@
     "GuiScreenScissorMixin",
     "MouseHandlerMixin",
     "ChatComponentMixin",
+    "UpdateChatScreenMixin",
     "ChatComponentAccessor",
     "CustomDataAccessor",
     "BlockStateBaseMixin",

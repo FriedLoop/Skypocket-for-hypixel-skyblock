@@ -42,6 +42,8 @@ public final class PaintPass {
     }
 
     private static void paintStatic(UiPainter painter, UiElement element, ScrollView viewport) {
+        // A live status row paints its text and button together above the cached page.
+        if (element instanceof ActionRow row && row.skipBake()) return;
         if (!element.visible()) {
             return;
         }
@@ -141,7 +143,7 @@ public final class PaintPass {
     }
 
     private static void collectDynamic(UiElement element, Set<UiElement> dynamic) {
-        if (element instanceof ActionRow row && row.isHovered()) dynamic.add(row);
+        if (element instanceof ActionRow row && (row.live() || row.isHovered())) dynamic.add(row);
         if (element instanceof Control control
                 && (control.dynamicOverlay() || control.isFocused() || control.isPressed()
                 || control.flashActive()

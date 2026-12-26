@@ -3,6 +3,7 @@ package dev.skypocket.gui.setting;
 import dev.skypocket.i18n.Localization;
 
 import java.util.function.Supplier;
+import java.util.function.BooleanSupplier;
 
 /**
  * A settings row with a label on the left and an action button on the right.
@@ -14,6 +15,8 @@ public final class ActionSetting extends Setting {
     private final Supplier<String> rowLabel;
     private final Supplier<String> buttonLabel;
     private final Runnable action;
+    private Supplier<String> description;
+    private BooleanSupplier enabled = () -> true;
 
     public ActionSetting(String label, String buttonLabel, Runnable action) {
         this(() -> Localization.tr(label), () -> Localization.tr(buttonLabel), action);
@@ -38,7 +41,15 @@ public final class ActionSetting extends Setting {
     /** The already-translated caption of the button on the right. */
     public String text() { return buttonLabel.get(); }
 
-    public void run() { action.run(); }
+    public ActionSetting status(Supplier<String> description, BooleanSupplier enabled) {
+        this.description = description;
+        this.enabled = enabled;
+        return this;
+    }
+
+    public Supplier<String> description() { return description; }
+    public boolean enabled() { return enabled.getAsBoolean(); }
+    public void run() { if (enabled()) action.run(); }
 
     @Override public boolean searchable() { return false; }
 }

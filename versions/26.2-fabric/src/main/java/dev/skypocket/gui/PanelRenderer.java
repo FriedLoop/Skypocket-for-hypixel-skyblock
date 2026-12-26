@@ -120,7 +120,7 @@ public final class PanelRenderer {
     }
 
     /** Draws the shell's logo, product title and version line in design coordinates. */
-    public static void drawTitle(GuiGraphicsExtractor graphics) {
+    static Rect drawTitle(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean available) {
         int logoSource = ClickGuiMetrics.nearestLogoSample(LOGO_SIZE);
         net.minecraft.resources.Identifier logo = ModuleIcon.logo(logoSource);
         boolean hasLogo = !Minecraft.getInstance().getResourceManager()
@@ -145,9 +145,18 @@ public final class PanelRenderer {
         // The version line mirrors the settings page's description rows: same scale, same REGULAR
         // weight, same textSecondary colour token. In ClickGuiStyle that token is named
         // description(), which is exactly the role this line plays under the title.
-        ClickGuiFonts.drawTextWeighted(graphics, SkyPocketMod.version(), titleX,
-                blockTop + titleLine + TITLE_VERSION_GAP,
-                ClickGuiStyle.description(), true, VERSION_SCALE, FontWeight.REGULAR);
+        String version = SkyPocketMod.version();
+        float top = blockTop + titleLine + TITLE_VERSION_GAP;
+        int width = ClickGuiFonts.widthScaled(version, VERSION_SCALE);
+        Rect target = PanelInput.versionTarget(titleX, top, width, versionLine);
+        boolean hovered = PanelInput.overVersion(target, mouseX, mouseY);
+        ClickGuiFonts.drawTextWeighted(graphics, version, titleX, top,
+                hovered ? ClickGuiStyle.text() : ClickGuiStyle.description(), true, VERSION_SCALE, FontWeight.REGULAR);
+        if (available) {
+            dev.skypocket.render.gui.GuiPixels.fillRoundedRect(graphics, titleX + width + 4,
+                    Math.round(top + (versionLine - 5) / 2), 5, 5, 3, ClickGuiStyle.accent());
+        }
+        return target;
     }
 
     /** Draws the one-per-launch loading spinner in panel-local space. */
