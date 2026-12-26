@@ -219,7 +219,7 @@ class PageResetTest {
         live.clickGuiAnimDuration = 330;
         live.clickGuiBackgroundAlpha = 170;
         live.clockBlock.clockScale = 4f;
-        var list = SettingDefaults.build(live, cfg -> PanelSettings.rows(cfg, () -> fail("drawer opened"), () -> fail(), () -> fail()));
+        var list = SettingDefaults.build(live, cfg -> PanelSettings.rows(cfg, () -> fail("drawer opened")));
         new SettingDefaults(list).restore();
         assertEquals(factory.clickGuiAnimDuration, live.clickGuiAnimDuration);
         assertEquals(factory.clickGuiBackgroundAlpha, live.clickGuiBackgroundAlpha);

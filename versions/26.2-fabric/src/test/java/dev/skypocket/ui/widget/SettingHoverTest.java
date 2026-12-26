@@ -132,38 +132,6 @@ class SettingHoverTest {
         assertFalse(PaintPass.collectDynamic(row).contains(row));
     }
 
-    @Test void statusRowIsLiveAndDisabledButtonRejectsMouseAndKeyboard() {
-        int[] calls = {0};
-        boolean[] enabled = {false};
-        Button button = new Button(() -> enabled[0] ? "Check" : "Wait", () -> calls[0]++, Style.builder()
-                .position(Style.Position.ABSOLUTE).right(0f).width(80f).height(40f).build(), COLORS)
-                .enabledWhen(() -> enabled[0]);
-        var row = new ActionRow(() -> "Updates", () -> "Status", button, STYLE, COLORS);
-        LayoutEngine.layout(row, 400, 40, (text, width) -> new Size(10, 18));
-        assertTrue(PaintPass.collectDynamic(row).contains(row));
-        try {
-            Control.neutralPaint(true);
-            assertTrue(row.skipBake());
-        } finally {
-            Control.neutralPaint(false);
-        }
-        var input = new InputRouter(row);
-        var point = new PointerEvent(380, 15, 0, 0);
-        for (boolean ready : new boolean[]{false, true}) {
-            enabled[0] = ready;
-            assertEquals(ready, button.focusable());
-            input.pointerDown(point);
-            input.pointerUp(point);
-            button.onKeyDown(new dev.skypocket.ui.input.KeyEvent(257, 0, 0, true));
-            assertEquals(ready ? 2 : 0, calls[0]);
-            var painter = new Recorder();
-            row.paint(painter);
-            button.paint(painter);
-            assertEquals(List.of("Updates", "Status", ready ? "Check" : "Wait"),
-                    painter.labels.stream().map(Label::value).toList());
-        }
-    }
-
     @Test void hoveredSegmentedChoiceKeepsItsSelection() {
         var choice = new Segmented(List.of("A", "B"), () -> 0, i -> {}, STYLE, COLORS);
         choice.onHoverChanged(true);

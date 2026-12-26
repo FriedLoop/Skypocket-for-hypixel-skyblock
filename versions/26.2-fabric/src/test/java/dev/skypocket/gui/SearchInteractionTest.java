@@ -8,8 +8,6 @@ import dev.skypocket.gui.setting.V2CustomSetting;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.input.KeyEvent;
 import dev.skypocket.ui.input.Keys;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SearchInteractionTest implements ModulesPage.Host {
@@ -25,13 +22,6 @@ class SearchInteractionTest implements ModulesPage.Host {
     private String query = "";
     private String language;
     private SearchResult opened;
-    private int versionClicks;
-    private Runnable updateAction = () -> {};
-
-    @Override public void openUpdateDetails() {
-        versionClicks++;
-        updateAction.run();
-    }
     private List<Feature> features = IntStream.range(0, 10)
             .mapToObj(i -> feature("sample" + i, List.of(row("value")))).toList();
 
@@ -62,71 +52,6 @@ class SearchInteractionTest implements ModulesPage.Host {
         assertTrue(bar.textInput(text));
         assertEquals(text, query);
         return bar;
-    }
-
-    @Test void versionTextAndDotDispatchThroughTopBarAndRevealUpdatesWithoutDuplicateHistory() {
-        var bar = new TopBarControls(this, Ui2Theme.palette());
-        bar.layout();
-        var layer = bar.layer();
-        bar.versionBounds(PanelInput.versionTarget(82, 42, 60, 16));
-        var panel = new UpdatePanel(new dev.skypocket.config.ModConfig());
-        var toggle = panel.automatic();
-        List<Setting> rows = List.of(new V2CustomSetting(620, (row, palette) -> {}),
-                new dev.skypocket.gui.setting.Header(UpdatePanel.HEADER, "Updates"), toggle,
-                panel.channel(), panel.platform(), panel.check(() -> fail(), () -> fail()), new V2CustomSetting(450, (row, palette) -> {}));
-        var page = new SettingsPage(feature("__settings", rows), Ui2Theme.palette(), 920, 350, 860,
-                (text, width) -> new dev.skypocket.ui.Size(text.length() * 9, 18));
-        var nav = new PanelNavigator();
-        nav.remember(Category.ALL, "sample", 3.5f);
-        var dialog = new UpdateDialog();
-        updateAction = () -> dialog.open(UpdateDetails.build("v0.6.0", "26.3", "beta", "auto",
-                null, null, null, java.time.Instant.EPOCH, false));
-        for (float x : new float[]{96, 148.5f}) {
-            page.focusSetting(null);
-            assertEquals(0f, page.scrollOffset());
-            assertTrue(layer.contains(x, 50));
-            assertTrue(bar.overVersion(x, 50));
-            assertTrue(layer.pointerDown(x, 50, 0, 0));
-            assertTrue(layer.pointerUp(x, 50, 0, 0));
-            assertTrue(dialog.isOpen());
-            assertEquals(0f, page.scrollOffset());
-            var gear = dialog.targets().getFirst().box();
-            var click = new MouseButtonEvent(gear.x(), gear.y(), new MouseButtonInfo(MOUSE_BUTTON_LEFT, 0));
-            dialog.down(gear.x(), gear.y(), click);
-            assertEquals(UpdateDetails.Kind.SETTINGS, dialog.up(gear.x(), gear.y(), click).kind());
-            dialog.close();
-            nav.navigate("__settings", id -> true);
-            PanelSettings.focusUpdates(page, rows);
-            assertEquals("__settings", nav.current());
-            assertTrue(page.scrollOffset() > 500);
-            assertTrue(IntStream.range(0, 150).anyMatch(y -> page.hintAt(120, y) == toggle));
-            assertFalse(layer.hasPointerCapture());
-        }
-        assertEquals(2, versionClicks);
-        assertEquals("", nav.back());
-        assertEquals(new PanelNavigator.Entry("", Category.ALL, "sample", 3.5f), nav.entry());
-        assertFalse(nav.canGoBack());
-    }
-
-    @Test void versionRespectsSearchDismissalButtonAndUpdatedBounds() {
-        var bar = type("sample");
-        var layer = bar.layer();
-        bar.versionBounds(PanelInput.versionTarget(82, 42, 60, 16));
-        assertTrue(bar.overlayOpen());
-        layer.pointerDown(95, 50, 0, 0);
-        layer.pointerUp(95, 50, 0, 0);
-        assertFalse(bar.overlayOpen());
-        assertEquals("sample", query);
-        assertEquals(0, versionClicks);
-        layer.pointerDown(95, 50, 1, 0);
-        layer.pointerUp(95, 50, 1, 0);
-        bar.versionBounds(PanelInput.versionTarget(32, 42, 40, 16));
-        layer.pointerDown(95, 50, 0, 0);
-        layer.pointerUp(95, 50, 0, 0);
-        assertEquals(0, versionClicks);
-        layer.pointerDown(44, 50, 0, 0);
-        layer.pointerUp(44, 50, 0, 0);
-        assertEquals(1, versionClicks);
     }
 
     @Test void phaseFourGridHistoryClampsAfterFilteringAndResetsOnNewQuery() {

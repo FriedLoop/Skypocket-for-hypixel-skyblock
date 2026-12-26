@@ -545,7 +545,6 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                         header.subtitle() == null || header.subtitle().isEmpty()
                                 ? Localization.tr("调整此卡片的选项")
                                 : Localization.tr(header.subtitle()));
-                anchor(header, card.children().getFirst());
                 continue;
             }
             if (setting instanceof GroupSetting group) {
@@ -774,17 +773,16 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         String caption = action.text();
         float rowH = action.height();
         float buttonH = 32f;
-        boolean live = action.description() != null;
-        float buttonW = live ? 164f : Math.max(64f, Math.min(200f,
+        float buttonW = Math.max(64f, Math.min(200f,
                 measurer.measure(caption, columnWidth).width() + 24f));
-        Button button = new Button(action::text, () -> {
+        Button button = new Button(caption, () -> {
             action.run();
-            if (!live) rebuild();
+            rebuild();
         }, Style.builder()
                 .position(Style.Position.ABSOLUTE)
                 .right(0f).top((rowH - buttonH) / 2f)
-                .width(buttonW).height(buttonH).build(), palette).enabledWhen(action::enabled);
-        return new ActionRow(action::labelText, action.description(), button, Style.builder()
+                .width(buttonW).height(buttonH).build(), palette);
+        return new ActionRow(action::labelText, button, Style.builder()
                 .width(Dimension.percent(100f)).height(rowH).build(), palette);
     }
 }

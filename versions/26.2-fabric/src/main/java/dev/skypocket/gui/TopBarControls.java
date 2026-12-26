@@ -25,7 +25,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.List;
 
 /**
- * Top bar controls, including the version target painted by the panel title.
+ * The search box and the back/forward buttons, in the top bar.
  *
  * <p>They used to be children of {@link ModulesPage}, which meant they existed twice - the homepage
  * page and the sidebar-only chrome each built their own - and they scrolled with content they do not
@@ -58,7 +58,6 @@ final class TopBarControls implements PaneLayer.Pane {
     private int first;
     private int selected;
     private boolean overlayPress;
-    private Rect versionBounds = Rect.ZERO;
     private boolean layoutDirty = true;
 
     TopBarControls(ModulesPage.Host host, WidgetPalette palette) {
@@ -123,19 +122,6 @@ final class TopBarControls implements PaneLayer.Pane {
 
     boolean overSearch(float x, float y) {
         return inside(search.bounds(), x, y);
-    }
-
-    PaneLayer layer() {
-        return new PaneLayer(() -> new Rect(0f, 0f, PanelGeometry.PANEL_W, interactiveHeight()),
-                () -> true, this, this::inBar);
-    }
-
-    void versionBounds(Rect bounds) {
-        versionBounds = bounds;
-    }
-
-    boolean overVersion(float x, float y) {
-        return PanelInput.overVersion(versionBounds, x, y);
     }
 
     void sync() {
@@ -276,15 +262,6 @@ final class TopBarControls implements PaneLayer.Pane {
         if (inside(overlay, x, y)) {
             overlayPress = true;
             if (button == PointerEvent.LEFT) activate(hit(y, overlay));
-            return true;
-        }
-        // The bar consumes its entire strip. Dispatch the title here before the generic tree.
-        if (overVersion(x, y)) {
-            if (button == PointerEvent.LEFT && !hasPointerCapture()) {
-                boolean dismissOnly = overlayOpen();
-                clearFocus();
-                if (!dismissOnly) host.openUpdateDetails();
-            }
             return true;
         }
         input.pointerDown(new PointerEvent(x, y, button, modifiers));

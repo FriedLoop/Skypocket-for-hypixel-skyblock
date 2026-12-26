@@ -13,7 +13,6 @@ $problems = New-Object System.Collections.ArrayList
 
 $allowed = @{
     'util'      = @()
-    'update'    = @()
     'config'    = @('util')
     'ui'        = @()
     'render'    = @('config', 'util', 'skyblock', 'net', 'i18n')
@@ -28,7 +27,7 @@ $allowed = @{
     'hud'       = @('ui', 'render', 'config', 'skyblock', 'net', 'chat', 'sound',
                     'i18n', 'tooltip', 'util', 'hud')
     'crosshair' = @('config', 'util')
-    'gui'       = @('ui', 'render', 'config', 'i18n', 'util', 'crosshair', 'gui', 'update')
+    'gui'       = @('ui', 'render', 'config', 'i18n', 'util', 'crosshair', 'gui')
 }
 
 # Mining can read shared SkyBlock data and helpers. The common Action Bar pipeline

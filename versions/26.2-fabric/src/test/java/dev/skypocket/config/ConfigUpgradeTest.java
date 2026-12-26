@@ -19,29 +19,6 @@ class ConfigUpgradeTest {
         return dir.resolve("skypocket.json");
     }
 
-    @Test void failedSavePreservesLastFileAndOnlySuccessfulLiveWritesAdvanceTheCounter() throws IOException {
-        var live = ConfigManager.get();
-        String original = live.updateCheckBlock.ignoredVersion;
-        try {
-            live.updateCheckBlock.ignoredVersion = "";
-            assertTrue(ConfigManager.save(file(), live));
-            long saved = ConfigManager.successfulSaves();
-            var blocker = Files.createDirectory(dir.resolve("skypocket.json.tmp"));
-            live.updateCheckBlock.ignoredVersion = "0.6.1";
-            assertFalse(ConfigManager.save(file(), live));
-            assertEquals("", ConfigManager.load(file()).updateCheckBlock.ignoredVersion);
-            assertEquals("0.6.1", live.updateCheckBlock.ignoredVersion);
-            ConfigManager.touch();
-            assertEquals(saved, ConfigManager.successfulSaves());
-            Files.delete(blocker);
-            assertTrue(ConfigManager.save(file(), live));
-            assertEquals(saved + 1, ConfigManager.successfulSaves());
-            assertEquals("0.6.1", ConfigManager.load(file()).updateCheckBlock.ignoredVersion);
-        } finally {
-            live.updateCheckBlock.ignoredVersion = original;
-        }
-    }
-
     private ModConfig load(String json) throws IOException {
         Files.writeString(file(), json);
         return ConfigManager.load(file());
@@ -56,7 +33,7 @@ class ConfigUpgradeTest {
                  "toggleSprintBlock":{"autoSprintEnabled":true}}
                 """;
         ModConfig c = load(original);
-        assertEquals(ConfigManager.CURRENT_VERSION, c.configVersion);
+        assertEquals(25, c.configVersion);
         assertEquals("en_us", c.language);
         assertEquals("MyTheme", c.clickGuiTheme);
         assertFalse(c.clickGuiBlur);
@@ -85,7 +62,7 @@ class ConfigUpgradeTest {
                 {"configVersion":14,"crosshairBlock":null,"clockBlock":null,"toggleSprintBlock":null,
                  "language":"zh_cn","wolfSlayerHelperBlock":{"wolfHelperEnabled":true}}
                 """);
-        assertEquals(ConfigManager.CURRENT_VERSION, c.configVersion);
+        assertEquals(25, c.configVersion);
         assertEquals("zh_cn", c.language);
         assertTrue(c.wolfSlayerHelperBlock.wolfHelperEnabled);
         assertArrayEquals(new ModConfig().crosshairBlock.crosshairGrid, c.crosshairBlock.crosshairGrid);
@@ -95,9 +72,9 @@ class ConfigUpgradeTest {
     }
 
     @Test
-    void v26NullBlocksMatchMissingBlocksIncludingPlainModules() throws IOException {
+    void v25NullBlocksMatchMissingBlocksIncludingPlainModules() throws IOException {
         JsonObject input = new JsonObject();
-        input.addProperty("configVersion", 26);
+        input.addProperty("configVersion", 25);
         input.addProperty("language", "zh_cn");
         ModConfig expected = load(input.toString());
         for (String key : gson.toJsonTree(expected).getAsJsonObject().keySet()) {
@@ -108,50 +85,6 @@ class ConfigUpgradeTest {
         assertFalse(Files.exists(dir.resolve("skypocket.json.bak")));
         ConfigManager.save(file(), c);
         assertEquals(gson.toJsonTree(expected), gson.toJsonTree(ConfigManager.load(file())));
-    }
-
-    @Test
-    void upgrade25PreservesOtherFieldsAndRoundTripsPreferences() throws IOException {
-        var c = load("""
-                {"configVersion":25,"language":"zh_cn","clockBlock":{"clockX":314}}
-                """);
-        assertEquals(26, c.configVersion);
-        assertEquals(314, c.clockBlock.clockX);
-        assertEquals("zh_cn", c.language);
-        var prefs = c.updateCheckBlock;
-        assertTrue(prefs.enabled && prefs.chatNotification && prefs.postUpdateNotification);
-        assertEquals("beta", prefs.channel);
-        assertEquals("auto", prefs.platform);
-        prefs.enabled = prefs.chatNotification = prefs.postUpdateNotification = false;
-        prefs.channel = "beta";
-        prefs.platform = "curseforge";
-        prefs.ignoredVersion = "0.7.0-beta.2";
-        ConfigManager.save(file(), c);
-        assertEquals(gson.toJsonTree(prefs), gson.toJsonTree(ConfigManager.load(file()).updateCheckBlock));
-    }
-
-    @Test
-    void invalidUpdateFieldsDoNotResetOtherSettings() throws IOException {
-        var c = load("""
-                {"configVersion":25,"language":"en_us","updateCheckBlock":{"enabled":false,
-                "platform":"other","channel":"preview","ignoredVersion":[],"chatNotification":null}}
-                """);
-        assertEquals("en_us", c.language);
-        assertFalse(c.updateCheckBlock.enabled);
-        assertTrue(c.updateCheckBlock.chatNotification);
-        assertEquals("beta", c.updateCheckBlock.channel);
-        assertEquals("auto", c.updateCheckBlock.platform);
-        assertEquals("", c.updateCheckBlock.ignoredVersion);
-        assertFalse(Files.exists(dir.resolve("skypocket.json.unreadable")));
-    }
-
-    @Test
-    void betaIsDefaultButExplicitStableSurvives() throws IOException {
-        assertEquals("beta", new ModConfig().updateCheckBlock.channel);
-        assertEquals("beta", load("{\"configVersion\":26,\"updateCheckBlock\":null}").updateCheckBlock.channel);
-        var c = load("{\"configVersion\":26,\"updateCheckBlock\":{\"channel\":\"stable\"}}");
-        ConfigManager.save(file(), c);
-        assertEquals("stable", ConfigManager.load(file()).updateCheckBlock.channel);
     }
 
     @Test

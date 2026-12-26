@@ -29,16 +29,6 @@ final class PanelInput {
 
     private PanelInput() {}
 
-    static dev.skypocket.ui.Rect versionTarget(float left, float top, float width, float height) {
-        // Include the 4px gap, 5px update dot and 3px padding on each side.
-        return new dev.skypocket.ui.Rect(left - 3, top - 1, width + 15, height + 5);
-    }
-
-    static boolean overVersion(dev.skypocket.ui.Rect bounds, double x, double y) {
-        return x >= bounds.x() && x < bounds.right() && x < SIDEBAR_W
-                && y >= bounds.y() && y < bounds.bottom() && y < TAB_BAR_H;
-    }
-
     static Hit hit(double x, double y) {
         if (!inPanel(x, y) || y < footerBtnY() || y > footerBtnY() + FOOTER_BTN_H) return Hit.NONE;
         if (x >= FOOTER_BTN_X && x <= FOOTER_BTN_X + FOOTER_BTN_W) return Hit.HUD;

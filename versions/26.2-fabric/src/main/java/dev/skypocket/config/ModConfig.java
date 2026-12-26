@@ -333,8 +333,6 @@ public class ModConfig {
     /** "system" (follow the game), "zh_cn", or "en_us". */
     public String language = "system";
 
-    public UpdateCheckConfig updateCheckBlock = new UpdateCheckConfig();
-
     /**
      * Shape version of this file: bumped whenever a field is added, renamed or retyped, with a matching
      * step in {@code ConfigManager.MIGRATIONS}. 0 means "written before versioning existed".

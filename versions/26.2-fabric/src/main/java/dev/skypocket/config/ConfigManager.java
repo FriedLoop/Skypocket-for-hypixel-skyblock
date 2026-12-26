@@ -20,7 +20,7 @@ public final class ConfigManager {
     }
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 26;
+    public static final int CURRENT_VERSION = 25;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -130,9 +130,6 @@ public final class ConfigManager {
             cfg -> {
             },
             // v24 -> v25: independent Quazii prediction and beam suppression, both opt-in.
-            cfg -> {
-            },
-            // v25 -> v26: update preferences use the defaults of the new block.
             cfg -> {
             });
 
@@ -280,20 +277,11 @@ public final class ConfigManager {
         }
     }
 
-    // Unlike revision, this advances only after the live configuration reaches disk.
-    private static long successfulSaves;
-
-    public static long successfulSaves() { return successfulSaves; }
-
     public static void save() {
-        trySave();
+        save(configPath(), config);
     }
 
-    public static boolean trySave() {
-        return save(configPath(), config);
-    }
-
-    static boolean save(Path path, ModConfig config) {
+    static void save(Path path, ModConfig config) {
         revision++;
         config.sanitize();
         try {
@@ -317,11 +305,8 @@ public final class ConfigManager {
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {
                 Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
-            if (config == ConfigManager.config) successfulSaves++;
-            return true;
-        } catch (IOException | SecurityException | com.google.gson.JsonIOException e) {
+        } catch (IOException e) {
             LOGGER.warn("Failed to write config", e);
-            return false;
         }
     }
 }

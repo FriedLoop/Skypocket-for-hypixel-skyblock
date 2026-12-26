@@ -52,7 +52,6 @@ final class ModulesPage implements PaneLayer.Pane {
 
         void goForward();
         void closePanel();
-        void openUpdateDetails();
         void toggleCardLayout();
 
         void open(Feature feature);

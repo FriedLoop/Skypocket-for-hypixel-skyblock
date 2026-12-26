@@ -53,7 +53,6 @@ public final class SkyPocketMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ConfigManager.load();
-        ClientUpdates.register();
         // Pick up the stored theme before anything is drawn. The defaults are written to disk once, so
         // from then on the palette lives in config/skypocket/themes/*.json and can be edited by hand.
         dev.skypocket.gui.theme.ThemeStore.seedDefaults();
