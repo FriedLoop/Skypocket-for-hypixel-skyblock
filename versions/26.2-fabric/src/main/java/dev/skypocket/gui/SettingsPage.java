@@ -27,6 +27,8 @@ import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.render.font.ClickGuiFonts;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
+import dev.skypocket.ui.Insets;
+import dev.skypocket.ui.TextWrap;
 import dev.skypocket.ui.ScrollView;
 import dev.skypocket.ui.Size;
 import dev.skypocket.ui.Style;
@@ -34,6 +36,7 @@ import dev.skypocket.ui.Text;
 import dev.skypocket.ui.TextMeasurer;
 import dev.skypocket.ui.TextWeight;
 import dev.skypocket.ui.UiElement;
+import dev.skypocket.ui.UiPlatform;
 import dev.skypocket.ui.Rect;
 import dev.skypocket.ui.mc.McUiPainter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -64,6 +67,11 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     private final Consumer<String> openHud;
     private List<HudEditorLauncher.Target> targets = List.of();
     private long targetRevision;
+    private static final float PAGE_SCALE = 1.36f;
+    private static final float SECTION_SCALE = 1.20f;
+    private static final float DESCRIPTION_SCALE = 0.84f;
+    private static final float CARD_PAD = 16f;
+    private static final float SCROLL_PAD = 4f;
     static final int HEADER_HEIGHT = 40;
     private final float toolbarHeight;
     private String resetLabel;
@@ -200,14 +208,14 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         var visible = targets.stream().filter(HudEditorLauncher.Target::visible).toList();
         float actionW = targets.isEmpty() ? 0 : visible.size() > 1 ? 350 : 200;
         float x = left + columnWidth - actionW - 4;
-        page.add(headerText(feature.name(), 35f, x - 35f - 12f, palette.text(), TextWeight.MEDIUM));
+        page.add(headerText(feature.name(), 35f, x - 35f - 12f, palette.text(), TextWeight.SEMIBOLD, PAGE_SCALE));
         if (targets.isEmpty()) return;
         Style style = Style.builder().position(Style.Position.ABSOLUTE).left(x).top(0)
                 .width(actionW).height(HEADER_HEIGHT).build();
         String label = Localization.tr("HUD 调整");
         if (visible.isEmpty()) {
             page.add(headerText(Localization.tr("HUD 未显示"), x + 14, actionW - 14,
-                    palette.muted(), TextWeight.REGULAR));
+                    palette.muted(), TextWeight.REGULAR, 1f));
         } else if (visible.size() == 1) {
             page.add(new Button(label, () -> openHud.accept(visible.getFirst().id()), style, palette));
         } else {
@@ -219,10 +227,12 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         }
     }
 
-    private static Text headerText(String label, float x, float width, int color, TextWeight weight) {
-        float line = ClickGuiFonts.lineHeight();
+    private Text headerText(String label, float x, float width, int color, TextWeight weight, float scale) {
+        float measured = measurer.measure(label, Float.MAX_VALUE).width();
+        if (measured > 0) scale = Math.min(scale, width / (measured * 1.05f));
+        float line = Math.round(ClickGuiFonts.lineHeight() * scale);
         return new Text(label, Style.builder().position(Style.Position.ABSOLUTE).left(x)
-                .top((HEADER_HEIGHT - line) / 2f).width(width).height(line).build(), 1f, weight).color(color);
+                .top((HEADER_HEIGHT - line) / 2f).width(width).height(line).build(), scale, weight).color(color);
     }
 
     public boolean isFocused() {
@@ -278,7 +288,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                     .top(toolbarHeight)
                     .width(columnWidth)
                     .height(Math.max(1, height() - toolbarHeight))
-                    .padding(4f)
+                    .padding(SCROLL_PAD)
                     .build(), content, 53f, false, palette);
             scroll.smoothWhen(() -> ConfigManager.get().clickGuiAnimDuration > 0);
             page.add(scroll);
@@ -303,7 +313,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     }
 
     private static final TextMeasurer MEASURER = (text, maxWidth) ->
-            new Size(ClickGuiFonts.width(Localization.auto(text)), ClickGuiFonts.lineHeight());
+            new Size(UiPlatform.textWidth(text), ClickGuiFonts.lineHeight());
     private TextMeasurer lastMeasurer;
     private long layoutRevision;
     private float layoutWidth, layoutHeight;
@@ -610,31 +620,24 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     }
 
     private void buildSettings(Box content, List<Setting> settings) {
-        Card card = null;
+        Box body = null;
         for (Setting setting : settings) {
             if (!setting.isVisible()) {
                 continue;
             }
             if (setting instanceof Header header) {
-                if (card != null) {
-                    content.add(card);
-                }
-                card = newCard(Localization.tr(header.label()),
+                body = section(content, headerBlock(Localization.tr(header.label()),
                         header.subtitle() == null || header.subtitle().isEmpty()
                                 ? Localization.tr("调整此卡片的选项")
-                                : Localization.tr(header.subtitle()));
+                                : Localization.tr(header.subtitle()), null));
                 continue;
             }
             if (setting instanceof GroupSetting group) {
                 // A group is a functional card, not a subsection of the previous card. The group
                 // switch becomes the card's title row; groups without switches get a text title.
-                if (card != null) {
-                    content.add(card);
-                    card = null;
-                }
+                body = null;
                 String description = group.subtitle() == null || group.subtitle().isEmpty()
                         ? Localization.tr("调整此卡片的选项") : Localization.tr(group.subtitle());
-                Card groupCard = newCard();
                 Switch groupSwitch = null;
                 if (group.hasSwitch()) {
                     groupSwitch = new Switch("", group::switchValue, value -> {
@@ -644,32 +647,29 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                     }, Style.builder().width(82f).height(40f).build(), palette);
                     groupSwitch.animateWhen(SettingsPage::motionEnabled).flat(true);
                 }
-                groupCard.add(headerBlock(Localization.tr(group.label()), description, groupSwitch));
+                Box header = headerBlock(Localization.tr(group.label()), description, groupSwitch);
+                anchor(group.source(), header);
+                Box groupBody = section(content, header);
                 for (Setting child : group.children()) {
                     if (child.isVisible()) {
-                        addSetting(groupCard, child);
+                        addSetting(groupBody, child);
                     }
                 }
-                anchor(group.source(), groupCard.children().getFirst());
-                content.add(groupCard);
                 continue;
             }
-            if (card == null) {
+            if (body == null) {
                 String title = feature == null ? Localization.tr("设置") : feature.name();
-                card = newCard(title, Localization.tr("调整本模块的主要选项"));
+                body = section(content, headerBlock(title, Localization.tr("调整本模块的主要选项"), null));
             }
-            addSetting(card, setting);
-        }
-        if (card != null) {
-            content.add(card);
+            addSetting(body, setting);
         }
         if (reset != null) {
-            Card resetCard = newCard(Localization.tr("恢复默认值"), Localization.tr("保留模块开关和 HUD 位置"));
+            Box resetCard = section(content, headerBlock(Localization.tr("恢复默认值"),
+                    Localization.tr("保留模块开关和 HUD 位置"), null));
             resetLabel = reset.label();
             resetCard.add(actionRow(new ActionSetting(() -> resetLabel, "恢复", () -> {
                 if (reset.click(System.nanoTime())) clicked();
             }), false));
-            content.add(resetCard);
         }
     }
 
@@ -686,46 +686,50 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         return (a << 24) | rgb;
     }
 
-    private Card newCard() {
-        return new Card(Style.builder()
-                .width(Dimension.percent(100f))
-                .padding(16f)
-                .gap(4f)
-                .direction(Style.Direction.COLUMN)
-                // A card is a surface, not a control: using the palette's control background here
-                // made settings cards indistinguishable from the buttons resting on them. Card
-                // widgets keep the palette passed in for their children; only this surface colour
-                // is swapped for the theme's card token.
-                .build(), palette);
+    /** Only the body moves inward. Keep the right edge shared with the section switch. */
+    private Box section(Box content, Box header) {
+        Card card = new Card(Style.builder().width(Dimension.percent(100f))
+                .padding(CARD_PAD).gap(10f).direction(Style.Direction.COLUMN).build(), palette);
+        card.add(header);
+        // Most controls already inset their label by 11. Keep narrow HUD cards at full row width.
+        float indent = columnWidth >= 600f ? 10f : 0f;
+        Box body = new Box(Style.builder().width(Dimension.percent(100f))
+                .padding(new Insets(0, 0, 0, indent)).gap(4f).direction(Style.Direction.COLUMN).build());
+        card.add(body);
+        content.add(card);
+        return body;
     }
 
-    private Card newCard(String title, String description) {
-        Card card = newCard();
-        card.add(headerBlock(title, description, null));
-        return card;
+    private List<String> lines(String label, float width, float scale) {
+        // Leave room for the weight difference between the page measurer and the heading.
+        return TextWrap.wrap(label, width, text ->
+                (int) Math.ceil(measurer.measure(text, Float.MAX_VALUE).width() * scale * 1.05f));
     }
 
-    /**
-     * Header and explanation share one tightly packed block. The explanation starts directly
-     * below the title line, while card children are separated by the card's 2px gap.
-     */
     private Box headerBlock(String title, String description, Switch toggle) {
-        float line = Math.max(18f, ClickGuiFonts.lineHeight());
-        float descHeight = Math.max(18f, Math.round(line * 0.82f));
-        float gap = 2f;
+        float line = Math.round(ClickGuiFonts.lineHeight() * SECTION_SCALE);
+        float descHeight = Math.max(18f, Math.round(ClickGuiFonts.lineHeight() * DESCRIPTION_SCALE));
         float right = toggle == null ? 0f : 98f;
-        Box header = new Box(Style.builder()
-                .width(Dimension.percent(100f))
-                .height(Math.max(toggle == null ? 0f : 39f, line + gap + descHeight))
-                .build());
-        header.add(new Text(title, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(11f).right(right).top(0f).height(line).build(),
-                1f, TextWeight.SEMIBOLD).color(headerColor(ClickGuiStyle.sectionTitle())));
-        header.add(new Text(description, Style.builder()
-                .position(Style.Position.ABSOLUTE)
-                .left(11f).right(right).top(line + gap).height(descHeight).build(),
-                0.82f, TextWeight.REGULAR).color(palette.description()));
+        float width = Math.max(1f, columnWidth - 2 * (CARD_PAD + SCROLL_PAD) - right);
+        List<String> titles = lines(title, width, SECTION_SCALE);
+        List<String> descriptions = lines(description, width, DESCRIPTION_SCALE);
+        float y = 0;
+        float height = titles.size() * line + 4f + descriptions.size() * descHeight;
+        Box header = new Box(Style.builder().width(Dimension.percent(100f))
+                .height(toggle == null ? height : Math.max(40f, height)).build());
+        for (String text : titles) {
+            header.add(new Text(text, Style.builder().position(Style.Position.ABSOLUTE)
+                    .left(0f).right(right).top(y).height(line).build(),
+                    SECTION_SCALE, TextWeight.SEMIBOLD).color(headerColor(ClickGuiStyle.sectionTitle())));
+            y += line;
+        }
+        y += 4f;
+        for (String text : descriptions) {
+            header.add(new Text(text, Style.builder().position(Style.Position.ABSOLUTE)
+                    .left(0f).right(right).top(y).height(descHeight).build(),
+                    DESCRIPTION_SCALE, TextWeight.REGULAR).color(palette.description()));
+            y += descHeight;
+        }
         if (toggle != null) {
             toggle.style(Style.builder()
                     .position(Style.Position.ABSOLUTE)

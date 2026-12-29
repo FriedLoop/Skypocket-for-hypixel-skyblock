@@ -7,6 +7,8 @@ import dev.skypocket.gui.setting.*;
 import dev.skypocket.ui.Size;
 import dev.skypocket.ui.ScrollView;
 import dev.skypocket.ui.Text;
+import dev.skypocket.ui.TextWeight;
+import dev.skypocket.ui.widget.Card;
 import dev.skypocket.ui.widget.Button;
 import dev.skypocket.ui.widget.Dropdown;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,45 @@ class HudSettingsFilterTest {
         return new Module(source.id(), source.name(), source.category(), () -> true, ignored -> {}, rows(source));
     }
 
+    @Test void sectionHeadingWrapsAboveIndentedRowsAndLeavesSwitchClear() {
+        var group = new GroupSetting("An unusually long section heading for a narrow HUD card",
+                () -> true, v -> {}, List.of(new BooleanSetting("Example", () -> false, v -> {})))
+                .subtitle("A longer explanation that should fit on multiple lines in the narrow view");
+        Feature feature = new Module("layout", "Layout", Category.HUD, () -> true, v -> {}, List.of(group));
+        var page = new SettingsPage(feature, Ui2Theme.palette(), 720, 500, 660,
+                (text, max) -> new Size(text.length() * 9, 18));
+        for (int width : List.of(720, 440)) {
+            page.resizeHud(width, 500);
+            page.layout();
+            var scroll = assertInstanceOf(ScrollView.class, page.root().children().getFirst());
+            var card = assertInstanceOf(Card.class, scroll.children().getFirst().children().getFirst());
+            var header = card.children().getFirst();
+            var toggle = header.children().getLast();
+            var row = card.children().getLast().children().getFirst();
+            var title = assertInstanceOf(Text.class, header.children().getFirst());
+            assertEquals(TextWeight.SEMIBOLD, title.weight());
+            assertTrue(title.fontScale() > 1);
+            assertTrue(row.visualX() + 11 - title.visualX() >= (width == 720 ? 20 : 11));
+            assertEquals(toggle.visualX() + toggle.bounds().width(), row.visualX() + row.bounds().width(), 0.01);
+            float bottom = header.visualY();
+            int titles = 0, descriptions = 0;
+            for (var child : header.children()) {
+                if (!(child instanceof Text line)) continue;
+                assertTrue(line.visualY() >= bottom);
+                assertEquals(title.visualX(), line.visualX(), 0.01);
+                assertTrue(line.visualX() + line.value().length() * 9 * line.fontScale() < toggle.visualX());
+                bottom = line.visualY() + line.bounds().height();
+                if (line.weight() == TextWeight.SEMIBOLD) titles++;
+                else {
+                    assertTrue(line.fontScale() < 1);
+                    descriptions++;
+                }
+            }
+            assertTrue(row.visualY() >= bottom + 10);
+            if (width == 440) assertTrue(titles > 1 && descriptions > 1);
+        }
+    }
+
     @Test void hudControlsShareTheTitleRowAndClickAtTheirDrawnPosition() {
         var feature = module(new ClockFeature());
         var clock = new HudEditorLauncher.Target("CLOCK", "Clock", true);
@@ -46,6 +87,8 @@ class HudSettingsFilterTest {
                 view.layout();
                 var elements = view.root().children();
                 var title = assertInstanceOf(Text.class, elements.getFirst());
+                assertTrue(title.fontScale() > 1.2f);
+                assertEquals(TextWeight.SEMIBOLD, title.weight());
                 var scroll = assertInstanceOf(ScrollView.class, elements.get(targets.isEmpty() ? 1 : 2));
                 assertEquals(SettingsPage.HEADER_HEIGHT, scroll.visualY(), 0.01f);
                 if (targets.isEmpty()) continue;
