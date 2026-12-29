@@ -1,6 +1,8 @@
 package dev.skypocket.skyblock;
 
 import dev.skypocket.net.ClientSession;
+import dev.skypocket.config.AlertSoundConfig;
+import dev.skypocket.config.feature.BlazeSlayerHelperConfig;
 import dev.skypocket.sound.SoundManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -57,7 +59,7 @@ public final class BlazeDaggers implements ClientSession.SessionScoped {
         return candidate;
     }
 
-    public static void update(String wanted, dev.skypocket.config.feature.BlazeSlayerHelperConfig config) {
+    public static void update(String wanted, BlazeSlayerHelperConfig config) {
         var player = Minecraft.getInstance().player;
         if (player == null || wanted == null) {
             if (required != null) INSTANCE.resetSession();
@@ -74,11 +76,15 @@ public final class BlazeDaggers implements ClientSession.SessionScoped {
         int slot = choose(slots, held, target);
         prompt = slot < 0 ? new Prompt(-1, false, false, ItemStack.EMPTY)
                 : new Prompt(slot, slot != held, slots[slot] != target, inventory.getItem(slot));
-        if (config.switchSound && !wanted.equals(required)
-                && (prompt.change ? config.switchWeapon : prompt.use && config.switchMode)) {
-            SoundManager.play(SoundManager.DEFAULT_SOUND, 0.65f, 1.25f);
-        }
+        var audio = switchAlert(config, required, wanted, prompt);
+        if (audio != null) SoundManager.play(audio);
         required = wanted;
+    }
+
+    static AlertSoundConfig switchAlert(BlazeSlayerHelperConfig cfg, String previous, String wanted, Prompt prompt) {
+        if (!cfg.switchSound || wanted == null || wanted.equals(previous)) return null;
+        boolean needed = prompt.change ? cfg.switchWeapon : prompt.use && cfg.switchMode;
+        return needed ? cfg.switchAudio : null;
     }
 
     public static void use() {

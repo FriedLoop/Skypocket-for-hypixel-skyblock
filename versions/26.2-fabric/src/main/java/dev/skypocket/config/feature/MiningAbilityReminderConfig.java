@@ -1,15 +1,15 @@
 package dev.skypocket.config.feature;
 
+import dev.skypocket.config.AlertSoundConfig;
 import dev.skypocket.config.ConfigSection;
-
-
+import dev.skypocket.config.SoundDefaults;
 import dev.skypocket.util.ColorUtil;
 
 /**
  * Persisted state for the <code>mining_ability_reminder</code> feature.
  *
  * <p>Fields keep the names they had on ModConfig so the rewrite of every read site is an
- * insertion rather than a rename. Defaults are the ones the flat fields carried.
+ * insertion rather than a rename.
  */
 public final class MiningAbilityReminderConfig implements ConfigSection {
     public int miningAbilityAvailableColor = -16711936;
@@ -23,7 +23,7 @@ public final class MiningAbilityReminderConfig implements ConfigSection {
     public boolean miningAbilityAlertEnabled = true;
     public boolean miningAbilityCooldownEnabled = true;
     public float miningAbilityReminderPitch = 1.0f;
-    public String miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";
+    public String miningAbilityReminderSound = SoundDefaults.MINING_READY;
     public float miningAbilityReminderVolume = 1.0f;
     public float miningAbilityScale = 1.0f;
     public float miningAbilitySubtitleScale = 1.0f;
@@ -48,8 +48,8 @@ public final class MiningAbilityReminderConfig implements ConfigSection {
         miningAbilitySubtitleX = ColorUtil.clamp(miningAbilitySubtitleX, -100000, 100000);
         miningAbilitySubtitleY = ColorUtil.clamp(miningAbilitySubtitleY, -100000, 100000);
         miningAbilitySubtitleScale = ColorUtil.clamp(miningAbilitySubtitleScale, 0.25f, 6f);
-        if (miningAbilityReminderSound == null || miningAbilityReminderSound.isEmpty()) {
-            miningAbilityReminderSound = "minecraft:entity.experience_orb.pickup";
+        if (!AlertSoundConfig.validSound(miningAbilityReminderSound)) {
+            miningAbilityReminderSound = SoundDefaults.MINING_READY;
         }
     }
 }

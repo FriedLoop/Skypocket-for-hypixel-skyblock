@@ -20,6 +20,12 @@ public final class TextField extends Control {
     private boolean labelOutside;
     /** Horizontal space reserved at the start of the field for a caller-drawn leading icon. */
     private float leadingInset;
+    private float trailingInset;
+
+    public TextField trailingInset(float value) {
+        trailingInset = Math.max(0f, value);
+        return this;
+    }
     private float textOffset;
     private boolean innerValue;
 
@@ -372,8 +378,8 @@ public final class TextField extends Control {
                 ? end : painter.textWidthRaw(shown.substring(0, cursor));
         // A search field reserves its leading inset for the icon. Keep the caret and IME
         // composition in view without scrolling text over that icon.
-        if (leadingInset > 0f) {
-            float room = Math.max(1f, field.right() - textX - 11f);
+        if (leadingInset > 0f || trailingInset > 0f) {
+            float room = Math.max(1f, field.right() - textX - 11f - trailingInset);
             float visibleStart = Math.clamp(textOffset, caret - room, caret);
             textOffset = focused ? Math.clamp(visibleStart, 0f, Math.max(0f, end - room)) : 0f;
             painter.pushClip(new Rect(textX, field.y(), room + 2f, field.height()));

@@ -4,6 +4,7 @@ import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.feature.BlazeSlayerHelperConfig;
 import dev.skypocket.net.ClientSession;
 import dev.skypocket.net.SkyBlockDetector;
+import dev.skypocket.config.AlertSoundConfig;
 import dev.skypocket.sound.SoundManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -236,9 +237,10 @@ public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
             }
             int since = old == null || old.seconds != line[0] ? tick : old.since;
             boolean warned = old != null && old.warned;
-            if (!warned && line[0] <= 3 && cfg.pillar && cfg.urgent && cfg.pillarSound) {
-                SoundManager.play(SoundManager.DEFAULT_SOUND, 1f, 1.8f);
-                warned = true;
+            var audio = pillarAlert(cfg, line[0], warned);
+            if (audio != null) {
+                warned = true; // Consume the event even if playback is muted or the file is missing.
+                SoundManager.play(audio);
             }
             BlockPos pos = label.blockPosition();
             int bottom = pillarBase(pos, old);
@@ -321,8 +323,19 @@ public final class BlazeSlayerHelper implements ClientSession.SessionScoped {
             return e.getValue().stage() != FirePits.Stage.PREDICTED &&
                     box.intersects(p.getX(), p.getY() + 0.8, p.getZ(), p.getX() + 1, p.getY() + 2, p.getZ() + 1);
         });
-        if (!danger && inside && cfg.pitSound) SoundManager.play(SoundManager.DEFAULT_SOUND, 0.8f, 0.7f);
+        var audio = pitAlert(cfg, danger, inside);
+        if (audio != null) SoundManager.play(audio);
         danger = inside;
+    }
+
+    static AlertSoundConfig pillarAlert(BlazeSlayerHelperConfig cfg, int seconds, boolean warned) {
+        return !warned && seconds > 0 && seconds <= 3 && cfg.pillar && cfg.urgent && cfg.pillarSound
+                ? cfg.pillarAudio : null;
+    }
+
+    static AlertSoundConfig pitAlert(BlazeSlayerHelperConfig cfg, boolean wasInside, boolean inside) {
+        // The text warning has its own switch. The floor excludes predicted tiles.
+        return !wasInside && inside && cfg.pitSound ? cfg.pitAudio : null;
     }
 
     private static boolean adjacent(Map<BlockPos, FirePits.Tile> floor, BlockPos p) {

@@ -5,6 +5,7 @@ public final class Keys {
     public static final int TAB = 258;
     public static final int ESCAPE = 256;
     public static final int ENTER = 257;
+    public static final int SPACE = ' ';
     public static final int BACKSPACE = 259;
     public static final int DELETE = 261;
     public static final int LEFT = 263;

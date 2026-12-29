@@ -92,7 +92,7 @@ const BLUR = 1.0;
  * invalidates every v coordinate, and the only symptom is icons drawn squashed or from the wrong
  * cell. Failing the render is louder and happens once, at the change.
  */
-const SMALL_EXPECTED = '480x400';
+const SMALL_EXPECTED = '480x480';
 const LARGE_EXPECTED = '1552x970';
 /** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
 const MARKER_EXPECTED = '120x120';
@@ -147,6 +147,12 @@ const SMALL = {
     { name: 'CURSEFORGE', file: 'curseforge', source: 'simple-icons' },
     { name: 'X', file: 'x' },
     { name: 'LAYOUT_GRID', file: 'layout-grid' },
+    { name: 'PLAY', file: 'play' },
+    { name: 'SQUARE', file: 'square' },
+    { name: 'PLUS', file: 'plus' },
+    { name: 'REFRESH', file: 'refresh-cw' },
+    { name: 'TRASH', file: 'trash-2' },
+    { name: 'FOLDER_OPEN', file: 'folder-open', source: 'custom' },
   ],
 };
 

@@ -114,6 +114,7 @@ public final class Segmented extends Control {
             return;
         }
         target = next;
+        emitClick();
         pendingIndex = next;
         animFrom = position;
         animStart = System.nanoTime();

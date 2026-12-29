@@ -8,6 +8,53 @@ import static dev.skypocket.skyblock.slayer.FirePits.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlazeSlayerHelperTest {
+    @Test void pillarsConsumeOneAlertEachEvenWhenMutedOrMissing() {
+        var cfg = new ModConfig().blazeSlayerHelperBlock;
+        cfg.pillarAudio.sound = "missing.mp3";
+        cfg.pillarAudio.volume = 0;
+        boolean warned = false;
+        int count = 0;
+        for (int seconds : new int[]{5, 4, 3, 3, 2, 1}) {
+            var audio = BlazeSlayerHelper.pillarAlert(cfg, seconds, warned);
+            if (audio != null) {
+                assertSame(cfg.pillarAudio, audio);
+                assertEquals(3, seconds);
+                warned = true;
+                count++;
+            }
+        }
+        assertEquals(1, count);
+        assertSame(cfg.pillarAudio, BlazeSlayerHelper.pillarAlert(cfg, 2, false));
+        assertNull(BlazeSlayerHelper.pillarAlert(cfg, 0, false));
+        cfg.urgent = false;
+        assertNull(BlazeSlayerHelper.pillarAlert(cfg, 3, false));
+        cfg.urgent = true;
+        cfg.pillarSound = false;
+        assertNull(BlazeSlayerHelper.pillarAlert(cfg, 3, false));
+        cfg.pillarSound = true;
+        cfg.pillar = false;
+        assertNull(BlazeSlayerHelper.pillarAlert(cfg, 3, false));
+    }
+
+    @Test void pitSoundsOnlyOnEntryRegardlessOfTextWarning() {
+        var cfg = new ModConfig().blazeSlayerHelperBlock;
+        assertNull(BlazeSlayerHelper.pitAlert(cfg, false, true));
+        cfg.pitSound = true;
+        cfg.underfoot = false;
+        boolean previous = false;
+        int count = 0;
+        for (boolean inside : new boolean[]{false, true, true, false, false, true, true}) {
+            var audio = BlazeSlayerHelper.pitAlert(cfg, previous, inside);
+            if (audio != null) {
+                assertSame(cfg.pitAudio, audio);
+                assertTrue(inside && !previous);
+                count++;
+            }
+            previous = inside;
+        }
+        assertEquals(2, count);
+    }
+
     @Test void localFightWorksWithoutCustomNametags() {
         var c = new ModConfig();
         c.slayerNametagBlock.slayerNametagEnabled = false;

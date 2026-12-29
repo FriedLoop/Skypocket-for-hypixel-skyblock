@@ -21,7 +21,46 @@ final class ConfigJson {
         if (!root.has("configVersion") || root.get("configVersion").getAsInt() < 20) {
             moveRadarSettings(root);
         }
-        return gson.fromJson(root, ModConfig.class);
+        // A malformed optional audio block must not reset unrelated modules.
+        var sounds = root.remove("clickGuiSounds");
+        var sea = optionalBlock(root, "legendarySeaCreatureWarningBlock");
+        isolateAlerts(sea, "warningAudio");
+        isolateAlerts(optionalBlock(root, "blazeSlayerHelperBlock"), "switchAudio", "pillarAudio", "pitAudio");
+        if (sea != null && sea.has("warningSoundEnabled")) {
+            var enabled = sea.get("warningSoundEnabled");
+            if (!enabled.isJsonPrimitive() || !enabled.getAsJsonPrimitive().isBoolean()) sea.remove("warningSoundEnabled");
+        }
+        var config = gson.fromJson(root, ModConfig.class);
+        if (sounds != null && sounds.isJsonObject()) {
+            try {
+                config.clickGuiSounds = gson.fromJson(sounds, ClickGuiSoundConfig.class);
+            } catch (JsonParseException | NumberFormatException invalid) {
+                config.clickGuiSounds = new ClickGuiSoundConfig();
+            }
+        }
+        return config;
+    }
+
+    // Reject malformed audio fields before Gson can discard unrelated settings on a type error.
+    private static void isolateAlerts(JsonObject block, String... keys) {
+        if (block == null) return;
+        for (String key : keys) {
+            var value = block.get(key);
+            if (value == null) continue;
+            if (!value.isJsonObject()) {
+                block.remove(key);
+                continue;
+            }
+            var audio = value.getAsJsonObject();
+            for (String field : List.of("volume", "pitch", "sound")) {
+                var item = audio.get(field);
+                if (item == null) continue;
+                if (!item.isJsonPrimitive() || !(field.equals("sound")
+                        ? item.getAsJsonPrimitive().isString() : item.getAsJsonPrimitive().isNumber())) {
+                    audio.remove(field);
+                }
+            }
+        }
     }
 
     private static JsonObject optionalBlock(JsonObject root, String key) {

@@ -76,6 +76,76 @@ class SettingHoverTest {
         }
     }
 
+    @Test void soundFieldHighlightsOnlyOnHoverAndOnlyPlayMovesOnePixel() {
+        var model = new SoundPickerModel(List.of("minecraft:ui.test"), List.of(), false, false);
+        var boxes = new ArrayList<Rect>();
+        var preview = new SoundBrowser.Preview() {
+            SoundBrowser.Indicator icon = SoundBrowser.Indicator.PLAY;
+            public void toggle(String id) {}
+            public void stop() {}
+            public SoundBrowser.Indicator indicator(String id) { return icon; }
+            public String message(String id) { return "error"; }
+        };
+        var labels = new SoundBrowser.Labels("Sound", "Search", "Custom", "SkyPocket", "Native", "Mods",
+                "Empty", "Missing", "Loading", "Failed");
+        var picker = new SoundPicker(labels, () -> "minecraft:ui.test", id -> {}, () -> model, () -> {},
+                () -> null, COLORS, COLORS, preview, (p, icon, box, color) -> boxes.add(box));
+        picker.syncCatalog();
+        LayoutEngine.layout(picker, 400, 40, (text, width) -> new Size(10, 18));
+        var button = (Control) picker.children().getFirst();
+        var input = new InputRouter(picker);
+        assertFalse(PaintPass.collectDynamic(picker).contains(picker));
+        assertTrue(PaintPass.collectDynamic(picker).contains(button));
+        try {
+            Control.overlayPaint(true);
+            input.focus(picker);
+            assertEquals(List.of(COLORS.field()), fills(picker));
+            input.pointerMove(PointerEvent.move(20, 15, 0));
+            assertEquals(List.of(COLORS.background(), COLORS.hover()), fills(picker));
+            input.pointerMove(PointerEvent.move(374, 15, 0));
+            assertEquals(List.of(COLORS.field()), fills(picker));
+            assertEquals(List.of(COLORS.hover()), fills(button));
+            preview.icon = SoundBrowser.Indicator.STOP;
+            fills(button);
+            assertEquals(1f, boxes.getFirst().x() - boxes.getLast().x());
+            assertEquals(boxes.getFirst().y(), boxes.getLast().y());
+            assertEquals(32f, button.bounds().width());
+            assertFalse(picker.syncCatalog());
+            preview.icon = SoundBrowser.Indicator.ERROR;
+            assertTrue(picker.syncCatalog());
+            assertFalse(picker.syncCatalog());
+            preview.icon = SoundBrowser.Indicator.PLAY;
+            assertTrue(picker.syncCatalog());
+        } finally {
+            Control.overlayPaint(false);
+        }
+    }
+
+    @Test void spaceActivatesSharedControlsButDigitThreeDoesNot() {
+        var dropdown = new Dropdown("Choice", List.of("A"), () -> 0, i -> {}, STYLE, COLORS);
+        var color = new ColorField("Color", () -> -1, v -> {}, "Close", STYLE, COLORS);
+        var clicks = new ArrayList<String>();
+        var button = new Button("Test", () -> clicks.add("clicked"), STYLE, COLORS);
+        for (Control control : List.of(dropdown, color, button)) {
+            var input = new InputRouter(control);
+            input.focus(control);
+            input.keyDown(dev.skypocket.ui.mc.InputBridge.toKernel(new net.minecraft.client.input.KeyEvent(
+                    com.mojang.blaze3d.platform.InputConstants.KEY_3, 0, 0), true));
+        }
+        assertFalse(dropdown.isOpen());
+        assertFalse(color.isOpen());
+        assertTrue(clicks.isEmpty());
+        for (Control control : List.of(dropdown, color, button)) {
+            var input = new InputRouter(control);
+            input.focus(control);
+            input.keyDown(dev.skypocket.ui.mc.InputBridge.toKernel(new net.minecraft.client.input.KeyEvent(
+                    com.mojang.blaze3d.platform.InputConstants.KEY_SPACE, 0, 0), true));
+        }
+        assertTrue(dropdown.isOpen());
+        assertTrue(color.isOpen());
+        assertEquals(1, clicks.size());
+    }
+
     @Test void hoverPreservesLabelMetricsAndBrightensMutedText() {
         for (String name : List.of("Phase Marker Color", "标记颜色")) {
             var field = new ColorField(name, () -> -1, v -> {}, "Close", STYLE, COLORS).flat(true);

@@ -1,9 +1,8 @@
 package dev.skypocket.config.feature;
 
+import dev.skypocket.config.AlertSoundConfig;
 import dev.skypocket.config.ConfigSection;
-
-
-
+import dev.skypocket.config.SoundDefaults;
 import dev.skypocket.util.ColorUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +11,7 @@ import java.util.Map;
  * Persisted state for the <code>mining_break_predict</code> feature.
  *
  * <p>Fields keep the names they had on ModConfig so the rewrite of every read site is an
- * insertion rather than a rename. Defaults are the ones the flat fields carried.
+ * insertion rather than a rename.
  */
 public final class MiningBreakPredictConfig implements ConfigSection {
     public String miningAlignTarget = "zero";
@@ -22,7 +21,7 @@ public final class MiningBreakPredictConfig implements ConfigSection {
     public int miningBreakOutlineColor = -754974721;
     public boolean miningBreakOutlineEnabled = true;
     public boolean miningBreakPredictEnabled = false;
-    public String miningBreakSound = "minecraft:entity.experience_orb.pickup";
+    public String miningBreakSound = SoundDefaults.BLOCK_BREAK;
     public float miningBreakSoundPitch = 1.0f;
     public float miningBreakSoundVolume = 1.0f;
     public Map<String, Double> miningCategoryScale = new HashMap<>();
@@ -61,8 +60,8 @@ public final class MiningBreakPredictConfig implements ConfigSection {
         }
         miningBreakSoundVolume = ColorUtil.clamp(miningBreakSoundVolume, 0f, 2f);
         miningBreakSoundPitch = ColorUtil.clamp(miningBreakSoundPitch, 0.5f, 2f);
-        if (miningBreakSound == null || miningBreakSound.isEmpty()) {
-            miningBreakSound = "minecraft:entity.experience_orb.pickup";
+        if (!AlertSoundConfig.validSound(miningBreakSound)) {
+            miningBreakSound = SoundDefaults.BLOCK_BREAK;
         }
         if (miningResolvedStrength == null) {
             miningResolvedStrength = new HashMap<>();

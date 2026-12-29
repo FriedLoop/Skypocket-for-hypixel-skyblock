@@ -23,11 +23,11 @@ final class PanelSettings {
     private PanelSettings() {
     }
 
-    static List<Setting> build(Runnable toggleDevDrawer) {
-        return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer));
+    static List<Setting> build(Runnable toggleDevDrawer, PanelAudio audio) {
+        return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer, audio));
     }
 
-    static List<Setting> rows(ModConfig cfg, Runnable toggleDevDrawer) {
+    static List<Setting> rows(ModConfig cfg, Runnable toggleDevDrawer, PanelAudio audio) {
         return List.of(
                 new Header("外观", "调整主题、毛玻璃、透明度与字体"),
                 // Palette. The setter applies it immediately; Setting already wraps it with touch(), so
@@ -89,6 +89,10 @@ final class PanelSettings {
                                 }
                             });
                         }),
+
+                new Header("声音", "管理本地自定义音效与界面声音"),
+                audio.library.get(),
+                audio.settings.apply(cfg.clickGuiSounds),
 
                 new Header("性能", "控制面板渲染缓存"),
                 new BooleanSetting("面板渲染缓存", () -> cfg.clickGuiPanelCache, v -> {

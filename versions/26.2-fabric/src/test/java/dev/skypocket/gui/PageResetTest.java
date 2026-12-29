@@ -209,7 +209,10 @@ class PageResetTest {
         var list = rows(new CrosshairFeature());
         assertEquals("准星颜色", search(list, "准星颜色").getFirst().setting().label());
         assertTrue(search(list, "missing").isEmpty());
-        new SettingDefaults(list).restore();
+        var plan = new SettingDefaults(list);
+        assertTrue(plan.modified());
+        plan.restore();
+        assertFalse(plan.modified());
         assertArrayEquals(factory.crosshairBlock.crosshairGrid, crosshair.crosshairGrid);
         assertTrue(crosshair.crosshairEnabled);
     }
@@ -219,7 +222,7 @@ class PageResetTest {
         live.clickGuiAnimDuration = 330;
         live.clickGuiBackgroundAlpha = 170;
         live.clockBlock.clockScale = 4f;
-        var list = SettingDefaults.build(live, cfg -> PanelSettings.rows(cfg, () -> fail("drawer opened")));
+        var list = SettingDefaults.build(live, cfg -> PanelSettings.rows(cfg, () -> fail("drawer opened"), dev.skypocket.feature.SoundSettings.panel()));
         new SettingDefaults(list).restore();
         assertEquals(factory.clickGuiAnimDuration, live.clickGuiAnimDuration);
         assertEquals(factory.clickGuiBackgroundAlpha, live.clickGuiBackgroundAlpha);

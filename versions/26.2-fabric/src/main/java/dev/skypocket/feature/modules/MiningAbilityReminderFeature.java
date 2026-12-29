@@ -6,7 +6,6 @@ import dev.skypocket.skyblock.mining.MiningAreaTracker;
 import dev.skypocket.feature.FeatureRuntime;
 
 import dev.skypocket.gui.setting.ColorSetting;
-import dev.skypocket.gui.setting.DropdownSetting;
 import dev.skypocket.gui.setting.ActionSetting;
 import dev.skypocket.gui.setting.GroupSetting;
 import dev.skypocket.gui.setting.SliderSetting;
@@ -20,7 +19,7 @@ import dev.skypocket.gui.FeatureTag;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.hud.HudSpec;
 import dev.skypocket.hud.MiningAbilityHudElement;
-import dev.skypocket.sound.SoundManager;
+import dev.skypocket.feature.SoundSettings;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -92,16 +91,10 @@ public final class MiningAbilityReminderFeature implements FeatureModule {
         alert.add(new SliderSetting("提醒缩放", 0.25, 6.0,
                 () -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale,
                 v -> cfg.miningAbilityReminderBlock.miningAbilitySubtitleScale = (float) v, "%.2f", ModConfig.SCALE_GRID));
-        alert.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,
-                () -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound,
-                v -> cfg.miningAbilityReminderBlock.miningAbilityReminderSound = v));
-        // Volume is stored as a 0..2 gain and shown as 0..200%.
-        alert.add(new SliderSetting("音量", 0, 200,
-                () -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume * 100,
-                v -> cfg.miningAbilityReminderBlock.miningAbilityReminderVolume = (float) (v / 100.0), "%.0f%%", 1));
-        alert.add(new SliderSetting("音高", 0.5, 2.0,
-                () -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch,
-                v -> cfg.miningAbilityReminderBlock.miningAbilityReminderPitch = (float) v, "%.2f", 0.05));
+        var audio = cfg.miningAbilityReminderBlock;
+        SoundSettings.add(alert, () -> audio.miningAbilityReminderSound, v -> audio.miningAbilityReminderSound = v,
+                () -> audio.miningAbilityReminderVolume, v -> audio.miningAbilityReminderVolume = (float) v,
+                () -> audio.miningAbilityReminderPitch, v -> audio.miningAbilityReminderPitch = (float) v);
 
         List<Setting> settings = new ArrayList<>();
         settings.add(new GroupSetting("冷却显示",

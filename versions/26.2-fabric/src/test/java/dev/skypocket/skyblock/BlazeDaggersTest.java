@@ -4,6 +4,23 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlazeDaggersTest {
+    @Test void changedAttunementRespectsWeaponAndModePrompts() {
+        var cfg = new dev.skypocket.config.feature.BlazeSlayerHelperConfig();
+        var weapon = new BlazeDaggers.Prompt(1, true, true, null);
+        var mode = new BlazeDaggers.Prompt(2, false, true, null);
+        var correct = new BlazeDaggers.Prompt(2, false, false, null);
+        assertNull(BlazeDaggers.switchAlert(cfg, null, "ASHEN", weapon));
+        cfg.switchSound = true;
+        assertSame(cfg.switchAudio, BlazeDaggers.switchAlert(cfg, null, "ASHEN", weapon));
+        assertNull(BlazeDaggers.switchAlert(cfg, "ASHEN", "ASHEN", weapon));
+        assertNull(BlazeDaggers.switchAlert(cfg, "ASHEN", "AURIC", correct));
+        cfg.switchWeapon = false;
+        assertNull(BlazeDaggers.switchAlert(cfg, "ASHEN", "AURIC", weapon));
+        assertSame(cfg.switchAudio, BlazeDaggers.switchAlert(cfg, "ASHEN", "AURIC", mode));
+        cfg.switchMode = false;
+        assertNull(BlazeDaggers.switchAlert(cfg, "ASHEN", "AURIC", mode));
+    }
+
     @Test void mapsCapturedAttunementFieldsToHotbar() {
         int[] slots = {2,-1,-1,-1,-1,-1,-1,0,-1};
         String[] expected = {"ASHEN", "AURIC", "SPIRIT", "CRYSTAL"};

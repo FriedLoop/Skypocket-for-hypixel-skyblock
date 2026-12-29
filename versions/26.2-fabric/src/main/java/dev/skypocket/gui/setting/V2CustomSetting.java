@@ -15,6 +15,8 @@ public final class V2CustomSetting extends Setting {
      * channel, so the row does not have to reach back into {@code SettingsPage} by itself.
      */
     public interface Host {
+        default void feedback() {}
+
         /**
          * Hands a dropdown to the page so it takes part in the layout/cache cycle.
          *
@@ -72,7 +74,8 @@ public final class V2CustomSetting extends Setting {
     }
 
     /** Custom content must opt in explicitly. Never execute its UI actions during reset. */
-    public V2CustomSetting onReset(Runnable reset) {
+    public V2CustomSetting onReset(java.util.function.BooleanSupplier changed, Runnable reset) {
+        modified = changed;
         restore = () -> {
             reset.run();
             dev.skypocket.config.ConfigManager.touch();

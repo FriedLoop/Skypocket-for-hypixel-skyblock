@@ -25,14 +25,17 @@ final class PageReset {
         return status;
     }
 
-    void click(long now) {
-        if (!defaults.available()) return;
+    boolean click(long now) {
+        if (!defaults.available()) return false;
+        boolean changed = false;
         if (status(now) != Status.CONFIRM) {
             status = Status.CONFIRM;
             until = now + 5_000_000_000L;
         } else {
             try {
+                boolean modified = defaults.modified();
                 defaults.restore();
+                changed = modified && !defaults.modified();
                 status = Status.DONE;
             } catch (RuntimeException failure) {
                 SkyPocketLog.of("settings").warn("Page reset incomplete", failure);
@@ -41,6 +44,7 @@ final class PageReset {
             until = now + 2_000_000_000L;
         }
         revision = ConfigManager.revision();
+        return changed;
     }
 
     String label() {

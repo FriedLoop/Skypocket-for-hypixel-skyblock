@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 /** A reset plan built from the rows actually supplied to a page, including a filtered HUD popup. */
 public final class SettingDefaults {
-    private final List<Runnable> actions = new ArrayList<>();
+    private final List<Setting> actions = new ArrayList<>();
     private boolean shared;
 
     public SettingDefaults(List<Setting> rows) {
@@ -24,7 +24,7 @@ public final class SettingDefaults {
         for (Setting row : rows) {
             if (row.preserve) continue;
             if (row.restore != null) {
-                actions.add(row.restore);
+                actions.add(row);
                 shared |= row.shared;
             }
             // Visibility is mode-dependent. Hidden variants still belong to this page.
@@ -37,7 +37,11 @@ public final class SettingDefaults {
     public boolean shared() { return shared; }
 
     public void restore() {
-        for (Runnable action : actions) action.run();
+        for (Setting row : actions) row.restore.run();
+    }
+
+    public boolean modified() {
+        return actions.stream().anyMatch(row -> row.modified != null && row.modified.getAsBoolean());
     }
 
     /**
@@ -82,6 +86,7 @@ public final class SettingDefaults {
                 case SliderSetting s -> bindValue(s, s::value, s::restoreValue, ((SliderSetting) source).value());
                 case ColorSetting c -> bindValue(c, c::value, c::setValue, ((ColorSetting) source).value());
                 case ChoiceSetting c -> bindValue(c, c::selected, c::select, ((ChoiceSetting) source).selected());
+                case SoundSetting s -> bindValue(s, s::value, s::select, ((SoundSetting) source).value());
                 case DropdownSetting d -> bindValue(d, d::value, d::restoreValue, ((DropdownSetting) source).value());
                 case TextFieldSetting t -> bindValue(t, t::value, t::setValue, ((TextFieldSetting) source).value());
                 case GroupSetting g -> {
@@ -130,6 +135,7 @@ public final class SettingDefaults {
             case ColorSetting c -> (int) value >>> 24 == 255
                     ? String.format("#%06X", (int) value & 0xFFFFFF) : String.format("#%08X", value);
             case ChoiceSetting c -> Localization.tr(c.options().get((int) value));
+            case SoundSetting s -> (String) value;
             case DropdownSetting d -> Localization.tr((String) value);
             case TextFieldSetting t -> value.toString().isEmpty() ? Localization.tr("空文本") : value.toString();
             default -> null;

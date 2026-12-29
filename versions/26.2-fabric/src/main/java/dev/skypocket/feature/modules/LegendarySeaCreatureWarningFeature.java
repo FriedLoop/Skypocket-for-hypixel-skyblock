@@ -1,20 +1,20 @@
 package dev.skypocket.feature.modules;
 
-import dev.skypocket.config.ModConfig;
-import dev.skypocket.hud.LegendarySeaCreatureWarningHudElement;
-
-import dev.skypocket.feature.FeatureRuntime;
-
-import dev.skypocket.gui.setting.ColorSetting;
-import dev.skypocket.gui.setting.Header;
-import dev.skypocket.gui.setting.SliderSetting;
-
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.feature.FeatureModule;
+import dev.skypocket.feature.FeatureRuntime;
+import dev.skypocket.feature.SoundSettings;
 import dev.skypocket.gui.Category;
 import dev.skypocket.gui.FeatureTag;
+import dev.skypocket.gui.setting.ColorSetting;
+import dev.skypocket.gui.setting.GroupSetting;
+import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.Setting;
+import dev.skypocket.gui.setting.SliderSetting;
+import dev.skypocket.hud.LegendarySeaCreatureWarningHudElement;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -58,16 +58,21 @@ public final class LegendarySeaCreatureWarningFeature implements FeatureModule {
 
     @Override
     public List<Setting> buildSettings(ModConfig cfg) {
+        var warning = cfg.legendarySeaCreatureWarningBlock;
+        var audio = new ArrayList<Setting>();
+        SoundSettings.add(audio, warning.warningAudio);
         return List.of(
                 new Header("警告", "检测传奇/神话海怪刷新并显示中央警告"),
                 new ColorSetting("警告颜色",
-                        () -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningColor, v -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningColor = v),
+                        () -> warning.legendaryWarningColor, v -> warning.legendaryWarningColor = v),
                 // Stored in milliseconds, shown in whole seconds. The /1000 and *1000 round-trip is
                 // kept exactly as it was: it is what produces the ".0s" readout.
                 new SliderSetting("显示时长", 1, 10,
-                        () -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningDurationMs / 1000.0,
-                        v -> cfg.legendarySeaCreatureWarningBlock.legendaryWarningDurationMs = (int) Math.round(v * 1000),
-                        "%.0fs", 1));
+                        () -> warning.legendaryWarningDurationMs / 1000.0,
+                        v -> warning.legendaryWarningDurationMs = (int) Math.round(v * 1000),
+                        "%.0fs", 1),
+                new GroupSetting("声音提醒", () -> warning.warningSoundEnabled, v -> warning.warningSoundEnabled = v, audio)
+                        .subtitle("关闭声音后仍显示中央警告"));
     }
 
     @Override

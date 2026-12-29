@@ -5,19 +5,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/**
- * A collapsible group of settings, optionally with its own on/off switch.
- *
- * <p>The switch belongs to groups that are real sub-features: it writes that feature's own enable
- * flag, so turning it off actually stops the feature (and an existing config keeps meaning what it
- * did). A group that is only a cluster of parameters - a position, a set of colours - has no flag
- * to write and gets a header without a switch; it still folds away, there is just nothing to turn
- * off. A switch that did nothing would be worse than none.
- *
- * <p>Children keep the full width of the page (no indent): the group header's darker surface and
- * its "+/-" indicator already say what belongs to what, and indenting would mean shrinking the
- * pickers and grids whose layouts are tuned to the full width.
- */
+/** Settings grouped under a heading with an optional independent enable switch. */
 public final class GroupSetting extends Setting {
     /** Null when the group has no switch of its own. */
     private final BooleanSupplier getter;

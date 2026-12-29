@@ -59,6 +59,12 @@ final class IconAtlas {
         CURSEFORGE,
         X,
         LAYOUT_GRID,
+        PLAY,
+        SQUARE,
+        PLUS,
+        REFRESH,
+        TRASH,
+        FOLDER_OPEN,
     }
 
     private static final int CELL = AtlasSize.smallCell();

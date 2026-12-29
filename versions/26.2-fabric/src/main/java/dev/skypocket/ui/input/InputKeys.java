@@ -61,6 +61,9 @@ public final class InputKeys {
             return Keys.DOWN;
         }
         int key = event.key();
+        // SDL's 3 scancode equals the kernel's Space. Translate both before raw fallback.
+        if (key == InputConstants.KEY_SPACE) return Keys.SPACE;
+        if (key == InputConstants.KEY_3) return '3';
         if (key == InputConstants.KEY_BACKSPACE) {
             return Keys.BACKSPACE;
         }

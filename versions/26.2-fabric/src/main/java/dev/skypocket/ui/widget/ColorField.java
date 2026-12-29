@@ -94,12 +94,13 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
             close();
         } else {
             open();
+            if (isOpen()) emitClick();
         }
     }
 
     @Override
     public boolean onKeyDown(KeyEvent event) {
-        if (event.key() == Keys.ENTER || event.key() == 32) {
+        if (event.key() == Keys.ENTER || event.key() == Keys.SPACE) {
             activate();
             return true;
         }

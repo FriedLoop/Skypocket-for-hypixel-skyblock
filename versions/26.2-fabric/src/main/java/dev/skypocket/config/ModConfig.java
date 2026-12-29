@@ -338,6 +338,7 @@ public class ModConfig {
      * step in {@code ConfigManager.MIGRATIONS}. 0 means "written before versioning existed".
      */
     public int configVersion = 0;
+    public ClickGuiSoundConfig clickGuiSounds = new ClickGuiSoundConfig();
 
     // ---- Click GUI ----
     public boolean clickGuiBlur = true;
@@ -502,6 +503,7 @@ public class ModConfig {
 
     /** Clamps all values into valid ranges and repairs missing/invalid data. */
     public void sanitize() {
+        if (clickGuiSounds == null) clickGuiSounds = new ClickGuiSoundConfig();
         clickGuiBlurIntensity = ColorUtil.clamp(clickGuiBlurIntensity, 0, 100);
         clickGuiScale = ColorUtil.clamp(clickGuiScale, CLICK_GUI_SCALE_MIN, CLICK_GUI_SCALE_MAX);
         clickGuiBackgroundAlpha = ColorUtil.clamp(clickGuiBackgroundAlpha, 0, 255);

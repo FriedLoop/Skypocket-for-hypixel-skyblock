@@ -24,7 +24,7 @@ import dev.skypocket.gui.Category;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.i18n.Localization;
 import dev.skypocket.skyblock.mining.MiningStrengthTable;
-import dev.skypocket.sound.SoundManager;
+import dev.skypocket.feature.SoundSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,14 +79,10 @@ public final class MiningBreakPredictFeature implements FeatureModule {
         settings.add(new SliderSetting("提示偏移(Tick)", -6, 3,
                 () -> cfg.miningBreakPredictBlock.miningBreakBiasTicks,
                 v -> cfg.miningBreakPredictBlock.miningBreakBiasTicks = (int) Math.round(v), "%.0f", 1));
-        settings.add(new DropdownSetting("提醒音效", SoundManager::listAllSounds,
-                () -> cfg.miningBreakPredictBlock.miningBreakSound, v -> cfg.miningBreakPredictBlock.miningBreakSound = v));
-        settings.add(new SliderSetting("音量", 0, 200,
-                () -> cfg.miningBreakPredictBlock.miningBreakSoundVolume * 100,
-                v -> cfg.miningBreakPredictBlock.miningBreakSoundVolume = (float) (v / 100.0), "%.0f%%", 1));
-        settings.add(new SliderSetting("音高", 0.5, 2.0,
-                () -> cfg.miningBreakPredictBlock.miningBreakSoundPitch,
-                v -> cfg.miningBreakPredictBlock.miningBreakSoundPitch = (float) v, "%.2f", 0.05));
+        var audio = cfg.miningBreakPredictBlock;
+        SoundSettings.add(settings, () -> audio.miningBreakSound, v -> audio.miningBreakSound = v,
+                () -> audio.miningBreakSoundVolume, v -> audio.miningBreakSoundVolume = (float) v,
+                () -> audio.miningBreakSoundPitch, v -> audio.miningBreakSoundPitch = (float) v);
 
         // Calibration and diagnostics are not everyday settings, so they fold into one group. It has
         // no switch of its own - there is nothing meaningful to turn off as a unit - which is why this

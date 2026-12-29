@@ -51,6 +51,7 @@ public final class CrosshairPresetPanel {
      * <p>Deferred by the host through {@code Minecraft.schedule}, because rebuilding replaces the
      * widget whose handler is still running.
      */
+    private Runnable feedback = () -> {};
     private Runnable rebuildHook = () -> {
     };
 
@@ -76,6 +77,7 @@ public final class CrosshairPresetPanel {
      */
     public void build(Box parent, V2CustomSetting.Host host) {
         rebuildVia(host::rebuild);
+        feedback = host::feedback;
 
         // Row 1: the name to save under.
         nameField = new TextField(Localization.tr("预设名"), Style.builder()
@@ -152,6 +154,7 @@ public final class CrosshairPresetPanel {
             selected = name;
             draftName = name;
             status = Localization.tr("已保存");
+            feedback.run();
         } else {
             status = Localization.tr("保存失败，见日志");
         }
@@ -207,6 +210,7 @@ public final class CrosshairPresetPanel {
         }
         if (CrosshairStore.delete(selected)) {
             status = Localization.tr("已删除");
+            feedback.run();
             selected = BuiltinCrosshairs.names().get(0);
             draftName = "";
         } else {

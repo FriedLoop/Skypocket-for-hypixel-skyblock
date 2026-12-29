@@ -39,7 +39,7 @@ final class AtlasSize {
     static final int SMALL_ICON = 72;
     static final int SMALL_COLUMNS = 6;
     /** Keep this in sync with SMALL in tools/render-icons.mjs. */
-    static final int SMALL_ROWS = 5;
+    static final int SMALL_ROWS = 6;
 
     /** Large set: module cards. 186 = 62 x 3, for the reason above. */
     static final int LARGE_ICON = 186;

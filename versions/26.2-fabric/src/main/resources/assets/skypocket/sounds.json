@@ -1,0 +1,60 @@
+{
+  "custom_stream": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true
+      }
+    ]
+  },
+  "builtin.menu_open": {
+    "sounds": [
+      "skypocket:builtin/menu_open"
+    ]
+  },
+  "builtin.button_click": {
+    "sounds": [
+      "skypocket:builtin/button_click"
+    ]
+  },
+  "builtin.slider_tick": {
+    "sounds": [
+      "skypocket:builtin/slider_tick"
+    ]
+  },
+  "builtin.chat_mention": {
+    "sounds": [
+      "skypocket:builtin/chat_mention"
+    ]
+  },
+  "builtin.mining_ready": {
+    "sounds": [
+      "skypocket:builtin/mining_ready"
+    ]
+  },
+  "builtin.block_break": {
+    "sounds": [
+      "skypocket:builtin/block_break"
+    ]
+  },
+  "builtin.sea_creature": {
+    "sounds": [
+      "skypocket:builtin/sea_creature"
+    ]
+  },
+  "builtin.dagger_switch": {
+    "sounds": [
+      "skypocket:builtin/dagger_switch"
+    ]
+  },
+  "builtin.pillar_alert": {
+    "sounds": [
+      "skypocket:builtin/pillar_alert"
+    ]
+  },
+  "builtin.fire_pit": {
+    "sounds": [
+      "skypocket:builtin/fire_pit"
+    ]
+  }
+}

@@ -20,7 +20,7 @@ public final class ConfigManager {
     }
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 25;
+    public static final int CURRENT_VERSION = 26;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -131,7 +131,9 @@ public final class ConfigManager {
             },
             // v24 -> v25: independent Quazii prediction and beam suppression, both opt-in.
             cfg -> {
-            });
+            },
+            // v25 -> v26: opt in explicitly, including when an older file contains stray keys.
+            cfg -> cfg.clickGuiSounds = new ClickGuiSoundConfig());
 
     /**
      * Re-lays an {@code oldN x oldN} crosshair bitmap into a {@code newN x newN} one.

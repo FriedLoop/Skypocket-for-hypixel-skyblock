@@ -58,8 +58,25 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
     private final HudSettingsCard settingsCard = new HudSettingsCard();
     private boolean dragging;
     private final WarningToast warning = new WarningToast();
-    private boolean warnedThisDrag;
-    private double pressX, pressY;
+    private final LockedDrag lockedDrag = new LockedDrag();
+
+    /** One warning attempt per drag. WarningToast separately suppresses rapid repeat attempts. */
+    static final class LockedDrag {
+        private double pressX, pressY;
+        private boolean warned;
+
+        void begin(double x, double y) {
+            pressX = x;
+            pressY = y;
+            warned = false;
+        }
+
+        boolean shouldWarn(double x, double y) {
+            if (warned || Math.hypot(x - pressX, y - pressY) < 1) return false;
+            warned = true;
+            return true;
+        }
+    }
     /**
      * The floating panel: a draggable card that shows the current selection and the hints.
      *
@@ -603,9 +620,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
             selected = best;
             dragging = true;
             dragTarget = best;
-            warnedThisDrag = false;
-            pressX = mx;
-            pressY = my;
+            lockedDrag.begin(mx, my);
             bounds(best, mc, cfg, b);
             boolean barTarget = best.resizable() != null;
             dragOffsetX = mx - (barTarget ? x(best, cfg) : b[0]);
@@ -671,8 +686,7 @@ public class HudPositionEditorScreen extends dev.skypocket.ui.mc.host.UiHost {
                 return true;
             }
             if (dragTarget.positionLocked(cfg)) {
-                if (!warnedThisDrag && Math.hypot(mx - pressX, my - pressY) >= 1) {
-                    warnedThisDrag = true;
+                if (lockedDrag.shouldWarn(mx, my)) {
                     if (warning.show(Localization.tr("已开启自动居中，请先关闭自动居中再调整 HUD 位置。"))) {
                         SoundManager.play(SoundManager.DEFAULT_SOUND, .7f, 1f);
                     }

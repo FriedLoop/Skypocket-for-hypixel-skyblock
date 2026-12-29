@@ -19,6 +19,19 @@ public final class Button extends Control {
     private final Supplier<String> label;
     private final Runnable action;
     private final SurfaceMode surfaceMode;
+    private boolean releaseInside;
+
+    /** For destructive actions, dragging away before release cancels the click. */
+    public Button requireReleaseInside() {
+        releaseInside = true;
+        return this;
+    }
+
+    @Override public boolean onPointerUp(dev.skypocket.ui.input.PointerEvent event) {
+        if (releaseInside && !contains(event.x() - ancestorOffsetX(), event.y() - ancestorOffsetY()))
+            pressed = false;
+        return super.onPointerUp(event);
+    }
 
     public Button(String label, Runnable action, Style style, WidgetPalette palette) {
         this(() -> label, action, style, palette);
@@ -44,6 +57,7 @@ public final class Button extends Control {
     @Override
     protected void activate() {
         action.run();
+        emitClick();
     }
 
     @Override

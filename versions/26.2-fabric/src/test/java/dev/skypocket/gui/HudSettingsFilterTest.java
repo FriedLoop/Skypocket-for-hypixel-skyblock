@@ -157,6 +157,56 @@ class HudSettingsFilterTest {
         assertEquals("匕首提示", combat.getLast().label());
     }
 
+    @Test void blazeCombatHudExposesOnlyDaggerAudio() {
+        var combat = HudSettingsFilter.forTarget(rows(new BlazeSlayerHelperFeature()), "BLAZE_COMBAT");
+        var dagger = (GroupSetting) combat.getLast();
+        assertEquals(List.of("切换音效", "切换音量", "切换音高"),
+                dagger.children().stream().skip(dagger.children().size() - 3).map(Setting::label).toList());
+        var b = cfg.blazeSlayerHelperBlock;
+        b.pitAudio.sound = "pit.mp3";
+        b.pillarAudio.sound = "pillar.mp3";
+        b.switchAudio.sound = "weapon.mp3";
+        new SettingDefaults(combat).restore();
+        assertEquals("skypocket:builtin.dagger_switch", b.switchAudio.sound);
+        assertEquals("pit.mp3", b.pitAudio.sound);
+        assertEquals("pillar.mp3", b.pillarAudio.sound);
+    }
+
+    @Test void blazeSearchEditsAndRestoresEachCueIndependently() {
+        var feature = module(new BlazeSlayerHelperFeature());
+        var b = cfg.blazeSlayerHelperBlock;
+        b.enabled = true;
+        b.x = 217;
+        var cues = List.of(b.switchAudio, b.pillarAudio, b.pitAudio);
+        int i = 0;
+        for (String prefix : List.of("切换", "火柱", "火坑")) {
+            var cue = cues.get(i++);
+            var sound = (SoundSetting) SearchResult.find(List.of(feature), prefix + "音效").getFirst().setting();
+            sound.select(prefix + ".mp3");
+            var volume = (SliderSetting) SearchResult.find(List.of(feature), prefix + "音量").getFirst().setting();
+            var pitch = (SliderSetting) SearchResult.find(List.of(feature), prefix + "音高").getFirst().setting();
+            volume.setValue(i * 10);
+            pitch.setValue(.5 + i * .1);
+            assertEquals(prefix + ".mp3", cue.sound);
+            assertEquals(i / 10f, cue.volume);
+            assertEquals((float) (.5 + i * .1), cue.pitch);
+        }
+        assertTrue(SettingDefaults.restoreOne(SearchResult.find(List.of(feature), "火柱音效").getFirst().setting()));
+        assertEquals("切换.mp3", b.switchAudio.sound);
+        assertEquals("火坑.mp3", b.pitAudio.sound);
+        assertEquals(.2f, b.pillarAudio.volume);
+        assertEquals("skypocket:builtin.pillar_alert", b.pillarAudio.sound);
+        new SettingDefaults(feature.settings()).restore();
+        assertTrue(b.enabled);
+        assertEquals(217, b.x);
+        assertEquals("skypocket:builtin.fire_pit", b.pitAudio.sound);
+        assertEquals(.65f, b.switchAudio.volume);
+        assertEquals(1.8f, b.pillarAudio.pitch);
+        assertEquals(.7f, b.pitAudio.pitch);
+        assertFalse(b.switchSound || b.pitSound);
+        assertTrue(b.pillarSound);
+    }
+
     @Test void targetOwnershipIsIndependentOfTheLabel() {
         var row = new BooleanSetting("法力", () -> true, ignored -> {}).hudTargets("BAR_HEALTH");
         var rows = List.of(new Header("生命"), row);

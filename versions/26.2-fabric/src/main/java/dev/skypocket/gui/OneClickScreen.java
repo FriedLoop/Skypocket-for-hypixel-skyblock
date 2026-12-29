@@ -105,10 +105,18 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private long loadingStartMs;
     private static final long LOADING_MIN_MS = 200L;
 
-    public OneClickScreen() {
+    private final PanelAudio audio;
+
+    /** The spinner hands off to the panel during rendering. Consume that transition on the client tick. */
+    public void tickOpeningSound() {
+        if (loadingDecided && !closing) audio.reveal(loading);
+    }
+
+    public OneClickScreen(PanelAudio audio) {
         super(Component.literal("SkyPocket"));
         this.features = ModuleRegistry.features();
-        this.panelSettings = PanelSettings.build(this::toggleDevDrawer);
+        this.audio = audio;
+        this.panelSettings = PanelSettings.build(this::toggleDevDrawer, audio);
         this.panelFeature = new Feature() {
             @Override public String id() { return "__settings"; }
             @Override public String name() { return Localization.tr("设置"); }
@@ -145,6 +153,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             animStartMs = System.currentTimeMillis();
         }
         closing = false;
+        tickOpeningSound();
     }
 
     @Override
@@ -234,6 +243,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private final ClickGuiTooltip tooltip = new ClickGuiTooltip();
     private final SearchResult.Index searchIndex = new SearchResult.Index();
     private final ModulesPage.Host modulesHost = new ModulesPage.Host() {
+        @Override public void feedback() { audio.click(); }
         @Override public String search() { return search; }
         @Override public void setSearch(String value) {
             if (search.equals(value)) return;
@@ -245,10 +255,12 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         }
         @Override public Category selected() { return selected; }
         @Override public void setSelected(Category category) {
+            boolean changed = selected != category || viewingFeature != null;
             if (viewingFeature != null) {
                 navigate(null);
             }
             selected = category;
+            if (changed) audio.click();
             if (modulesPage != null) {
                 modulesPage.rebuild();
             }
@@ -266,11 +278,14 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             config.clickGuiCompactCards = !config.clickGuiCompactCards;
             ConfigManager.touch(); // Saved with the rest of the panel on close.
             if (modulesPage != null) modulesPage.changeCardLayout();
+            audio.click();
             tooltip.clear();
         }
         @Override public void open(Feature feature) { navigate(feature.id()); }
         @Override public void toggle(Feature feature) {
-            feature.setEnabled(!feature.isEnabled());
+            boolean before = feature.isEnabled();
+            feature.setEnabled(!before);
+            if (before != feature.isEnabled()) audio.click();
             syncDynamicCategories();
         }
         @Override public SearchResult.Index searchIndex() {
@@ -415,9 +430,14 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             float columnWidth = settingsTabActive()
                     ? pageWidth - 30f
                     : Math.min(1002f, pageWidth - 58f);
-            if (statsPage != null && statsPage != transitionPage) statsPage.releaseCache();
+            if (statsPage != null && statsPage != transitionPage) {
+                statsPage.closePopups();
+                statsPage.releaseCache();
+            }
             statsPage = SettingsPage.module(target, Ui2Theme.palette(),
                     pageWidth, height, columnWidth, id -> openHud(target, id));
+            statsPage.clickFeedback(audio::click);
+            statsPage.sliderFeedback(audio::slider);
             statsPageFeature = target;
             statsPageHeight = height;
         }
@@ -431,6 +451,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             statsPage.closePopups();
             statsPage.clearFocus();
             minecraft.gui.setScreen(editor);
+            audio.click();
         }
     }
 
@@ -489,6 +510,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         modulesPageHeight = -1f;
         moduleChrome = null;
         moduleChromeHeight = -1f;
+        if (statsPage != null) statsPage.closePopups();
         statsPage = null;
         statsPageFeature = null;
         statsPageHeight = -1f;
@@ -690,6 +712,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             return;
         }
         applyNavigation(navigator.current());
+        audio.click();
     }
 
     private void goBack() {
@@ -697,6 +720,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         String target = navigator.back();
         if (target != null) {
             restoreHistory();
+            audio.click();
         }
     }
 
@@ -705,6 +729,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         String target = navigator.forward();
         if (target != null) {
             restoreHistory();
+            audio.click();
         }
     }
 
@@ -859,14 +884,18 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
     private void drawTooltip(GuiGraphicsExtractor graphics, int x, int y) {
         if (loading || closing || transitionProgress() < 1f || devDrawer.isOpen()
                 || topBar.overlayOpen() || topBar.hasPointerCapture()
-                || (statsPageActive() && statsPage != null && (statsPage.hasOpenPopup() || statsPage.hasPointerCapture()))
+                || (statsPageActive() && statsPage != null && statsPage.hasPointerCapture())
                 || (modulesPageActive() && modulesPage != null && modulesPage.hasPointerCapture())) {
             tooltip.clear();
             return;
         }
         Object owner = null;
         String message = null;
-        if (y >= contentBottom()) {
+        if (statsPageActive() && statsPage != null && statsPage.hasOpenPopup()) {
+            message = statsPage.soundHintAt((x - statsPageDrawLeft()) / statsPage.inputScaleX(),
+                    (y - statsPageDrawTop()) / statsPage.inputScaleY());
+            owner = message;
+        } else if (y >= contentBottom()) {
             PanelInput.Hit hit = PanelInput.hit(x, y);
             owner = hit.link() != null ? hit.link() : hit.kind();
             message = hit.tooltip();
@@ -880,8 +909,11 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             owner = topBar;
             message = Localization.tr("搜索模块和设置（Ctrl+F）");
         } else if (statsPageActive() && statsPage != null) {
-            Setting setting = statsPage.hintAt((x - statsPageDrawLeft()) / statsPage.inputScaleX(),
-                    (y - statsPageDrawTop()) / statsPage.inputScaleY());
+            float px = (x - statsPageDrawLeft()) / statsPage.inputScaleX();
+            float py = (y - statsPageDrawTop()) / statsPage.inputScaleY();
+            message = statsPage.soundHintAt(px, py);
+            owner = message;
+            Setting setting = message == null ? statsPage.hintAt(px, py) : null;
             if (setting != null) {
                 owner = setting;
                 message = SettingsPage.hintText(setting);
@@ -1294,6 +1326,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        audio.beginInput();
         tooltip.clear();
         if (loading) {
             return false;
@@ -1301,6 +1334,9 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (closing) {
             return false;
         }
+        if (statsPageActive() && statsPage != null && statsPage.dismissSoundOutside(
+                (float) (localX(event.x()) - statsPageDrawLeft()) / statsPage.inputScaleX(),
+                (float) (localY(event.y()) - statsPageDrawTop()) / statsPage.inputScaleY())) return true;
         if (event.hasShiftDown() && MouseButtons.isRight(event.button())
                 && (transitionProgress() < 1f || topBar.hasFocus() || topBar.hasPointerCapture()
                 || drawerLayer.hasPointerCapture() || devDrawer.blocksSearchShortcut())) {
@@ -1327,6 +1363,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
                 net.minecraft.client.gui.screens.Screen editor = HudEditorLauncher.open(this);
                 if (editor != null) {
                     Minecraft.getInstance().gui.setScreen(editor);
+                    audio.click();
                 }
                 return true;
             }
@@ -1336,6 +1373,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
             }
             case FOOTER_LINK -> {
                 ConfirmLinkScreen.confirmLinkNow(this, hit.link().destination);
+                audio.click();
                 return true;
             }
             case NONE -> { }
@@ -1400,6 +1438,7 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        audio.beginInput();
         if (loading) {
             return false;
         }
@@ -1448,6 +1487,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
 
     @Override
     public void removed() {
+        audio.close();
+        if (statsPage != null) statsPage.closePopups();
         tooltip.clear();
         GuiPanelCache.release();
         GuiCardMasks.release();
@@ -1462,6 +1503,8 @@ public final class OneClickScreen extends dev.skypocket.ui.mc.host.UiHost {
         if (closing) {
             return;
         }
+        if (statsPage != null) statsPage.closePopups();
+        audio.close();
         spinnerFading = false;
         ConfigManager.save();
         minecraft.onTextInputFocusChange(this, false);

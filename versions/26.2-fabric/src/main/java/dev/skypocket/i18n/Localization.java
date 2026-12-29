@@ -64,7 +64,6 @@ public final class Localization {
                 "The countdown requires the Pickaxe Ability widget to be enabled in /widgets");
         EN.put("打开 /widgets", "Open /widgets");
         // action rows: left label and right button caption
-        EN.put("上传", "Upload");
         EN.put("矿物强度识别", "Block Identification");
         EN.put("重置", "Reset");
         EN.put("条位置", "Bar Positions");
@@ -260,6 +259,65 @@ public final class Localization {
         EN.put("冷却缩放", "Cooldown Scale");
         EN.put("提醒缩放", "Reminder Scale");
         EN.put("提醒音效", "Alert Sound");
+        EN.put("声音", "Sounds");
+        EN.put("管理本地自定义音效与界面声音", "Manage local sounds and interface audio");
+        EN.put("界面交互音效", "Interface Sounds");
+        EN.put("为 ClickGUI 操作添加声音反馈", "Play sounds for ClickGUI interactions");
+        EN.put("界面音量", "Interface Volume");
+        EN.put("打开界面", "Opening Feedback");
+        EN.put("滑条反馈", "Slider Feedback");
+        EN.put("滑条音效", "Slider Sound");
+        EN.put("滑条音高", "Slider Pitch");
+        EN.put("调整滑条时播放短促刻度音，最长 150 毫秒。手动试听可播放完整音频。",
+                "Plays a short tick when adjusting sliders, up to 150 ms. Manual previews play the full sound.");
+        EN.put("点击反馈", "Click Feedback");
+        EN.put("点击音效", "Click Sound");
+        EN.put("点击音高", "Click Pitch");
+        EN.put("按钮、开关和有效导航时播放，最长 350 毫秒。手动试听可播放完整音频。",
+                "Plays for buttons, toggles and navigation, up to 350 ms. Manual previews play the full sound.");
+        EN.put("打开音效", "Opening Sound");
+        EN.put("打开音高", "Opening Pitch");
+        EN.put("只影响界面交互音效及其试听，不影响模块提醒。", "Controls interface sounds and their previews. Module alerts keep their own volume.");
+        EN.put("打开 ClickGUI 时播放一次，最长 1.5 秒。手动试听可播放完整音频。", "Plays once when ClickGUI opens, for up to 1.5 seconds. Manual previews play the full sound.");
+        EN.put("界面或游戏音量已静音", "Interface or game audio is muted");
+        EN.put("自定义音效库", "Custom Sound Library");
+        EN.put("管理", "Manage");
+        EN.put("个音效", "sounds");
+        EN.put("暂无自定义音效", "No custom sounds yet");
+        EN.put("点击导入或打开目录添加 MP3", "Import an MP3 or open the sound folder");
+        EN.put("仅支持 MP3 · 最大 16 MiB · 最长 30 秒", "MP3 only · Up to 16 MiB · Up to 30 seconds");
+        EN.put("试听音效 · 音量 50% · 音高 1.00", "Preview · Volume 50% · Pitch 1.00");
+        EN.put("游戏音量已静音", "Game audio is muted");
+        EN.put("读取失败", "Read failed");
+        EN.put("1 个音效", "1 sound");
+        EN.put("搜索音效…", "Search sounds…");
+        EN.put("试听音效", "Preview sound");
+        EN.put("停止试听", "Stop preview");
+        EN.put("加载中，点击取消", "Loading, click to cancel");
+        EN.put("模块或游戏音量已静音", "Module or game audio is muted");
+        EN.put("音频通道繁忙", "Audio channels busy");
+        EN.put("音效不可用", "Sound unavailable");
+        EN.put("声音引擎未启动播放", "Sound engine did not start playback");
+        EN.put("试听准备超时", "Preview timed out");
+        EN.put("试听失败，请检查音频文件", "Preview failed, check the file");
+        EN.put("SkyPocket 内置音效", "SkyPocket Built-in Sounds");
+        EN.put("星屑 · 打开界面", "Stardust · Menu Open");
+        EN.put("轻叩 · 点击", "Soft Tap · Button Click");
+        EN.put("星芒 · 滑条", "Star Glint · Slider Tick");
+        EN.put("双星 · 聊天提及", "Twin Stars · Chat Mention");
+        EN.put("三响 · 技能就绪", "Triple Chime · Mining Ready");
+        EN.put("碎光 · 破坏预测", "Shattered Light · Block Break");
+        EN.put("浮泡 · 传奇海怪", "Bubble · Sea Creature");
+        EN.put("拔刃 · 匕首切换", "Blade · Dagger Switch");
+        EN.put("急令 · 火柱", "Urgent Signal · Pillar Alert");
+        EN.put("焰涌 · 火坑", "Ember · Fire Pit");
+        EN.put("自定义音效", "Custom Sounds");
+        EN.put("Minecraft 原生音效", "Minecraft Sounds");
+        EN.put("模组音效", "Mod Sounds");
+        EN.put("未找到匹配的音效", "No matching sounds");
+        EN.put("音效缺失", "Missing sound");
+        EN.put("读取中…", "Loading…");
+        EN.put("无法读取音效目录", "Sound folder unavailable");
         EN.put("音量", "Volume");
         EN.put("音高", "Pitch");
         EN.put("搜索", "Search");
@@ -450,14 +508,57 @@ public final class Localization {
         EN.put("第三人称穿墙", "Third-Person No-Clip");
         EN.put("受伤镜头不抖动", "No Hurt Cam");
         EN.put("聊天提及提醒", "Chat Mention Alert");
-        EN.put("音效", "Sound");
         EN.put("内置提示音", "Ding");
-        EN.put("快捷上传自定义音频", "Upload Custom Sound");
         EN.put("自定义检索文本", "Custom Search Text");
     EN.put("自定义提醒文本", "Custom Alert Text");
     EN.put("在此输入文本", "Type your text here");
         EN.put("ID 检索长度", "ID Match Length");
         EN.put("选择音频文件", "Select Audio File");
+        EN.put("删除自定义音效", "Delete custom sound");
+        EN.put("永久删除此音效？", "Permanently delete this sound?");
+        EN.put("所有引用此文件的模块将显示音效缺失。", "All modules using this file will show it as missing.");
+        EN.put("删除失败，请检查文件和权限", "Cannot delete sound. Check file permissions.");
+        EN.put("文件已变化，请刷新后再删除", "File changed. Refresh before deleting.");
+        EN.put("正在处理删除…", "Processing deletion…");
+        EN.put("清空音效搜索", "Clear search");
+        EN.put("导入 MP3 音效", "Import MP3 sound");
+        EN.put("刷新自定义音效", "Refresh custom sounds");
+        EN.put("正在导入音效…", "Importing sound…");
+        EN.put("正在刷新音效…", "Refreshing sounds…");
+        EN.put("已刷新，自定义音效数量", "Custom sounds after refresh");
+        EN.put("已导入音效", "Imported");
+        EN.put("已替换音效", "Replaced");
+        EN.put("该音效已在音效库中", "Sound already in library");
+        EN.put("已有音效正在导入", "Another import is in progress");
+        EN.put("已存在同名音效", "Sound already exists");
+        EN.put("替换会影响所有使用此音效的模块。", "Replacing affects every module using this sound.");
+        EN.put("保留两份", "Keep both");
+        EN.put("替换", "Replace");
+        EN.put("目标文件已变化，请重新导入", "Destination changed. Import again.");
+        EN.put("无法打开音效目录", "Could not open sound folder");
+        EN.put("导入完成，但无法定位音效，请刷新", "Imported. Refresh to locate the sound.");
+        EN.put("无法打开文件选择器，可手动将 MP3 放入音效目录", "Could not open the file picker. You can copy MP3 files into the sound folder.");
+        EN.put("找不到所选文件", "Selected file not found.");
+        EN.put("请选择 MP3 文件", "Please select an MP3 file.");
+        EN.put("文件名不可用，请重命名后重试", "Unsupported file name. Rename the file and try again.");
+        EN.put("无法读取所选文件，请检查文件权限或链接", "Cannot read the selected file. Check its permissions or links.");
+        EN.put("音频文件不能超过 16 MiB", "Audio file exceeds 16 MiB.");
+        EN.put("音效时长不能超过 30 秒", "Sound exceeds 30 seconds.");
+        EN.put("无法解码此音频，请检查 MP3 文件是否损坏", "Could not decode the MP3. Check the file for damage.");
+        EN.put("无法写入音效目录，请检查权限和可用空间", "Could not write to the sound folder. Check permissions and free space.");
+        EN.put("音效导入失败，请查看日志", "Sound import failed. Check the log.");
+        EN.put("打开音效目录", "Open sound folder");
+        EN.put("cache 查询缓存 · warm 预热已选文件 · flush 清空缓存",
+                "cache Show cache stats · warm Preload selected files · flush Clear cache");
+        EN.put("声音缓存统计", "Sound cache statistics");
+        EN.put("没有需要预热的自定义音效", "No custom sounds to preload");
+        EN.put("已安排预热 %d 个自定义音效", "Custom sounds queued for preloading: %d");
+        EN.put("预热完成 · 成功 %d · 失败 %d · 跳过 %d", "Preload complete · Ready %d · Failed %d · Skipped %d");
+        EN.put("已清理声音缓存 · 移除 %d 项（%d B）· 取消 %d 个在途任务",
+                "Sound cache cleared · Removed %d entries (%d B) · Cancelled %d pending jobs");
+        EN.put("音频测试已停止", "Audio probe stopped");
+        EN.put("音量为零，已跳过", "Zero volume, skipped");
+        EN.put("未运行", "Idle");
         EN.put("(留空则用游戏ID)", "(empty = game ID)");
         EN.put("人物发光", "Player Glow");
         EN.put("掉落物发光", "Dropped Item Glow");
@@ -472,6 +573,8 @@ public final class Localization {
         EN.put("隐藏站在 Hub 出生点的真实玩家", "Hide real players standing at the Hub spawn point");
         EN.put("隐藏站在 SkyBlock NPC 附近的真实玩家",
                 "Hide real players standing near a SkyBlock NPC");
+        EN.put("声音提醒", "Sound Alert");
+        EN.put("关闭声音后仍显示中央警告", "The center warning remains visible when sound is off.");
         EN.put("传奇海怪警告", "Legendary Sea Creature Warning");
         EN.put("警告", "Warning");
         EN.put("警告颜色", "Warning Color");
@@ -556,7 +659,12 @@ public final class Localization {
         EN.put("剩余攻击次数", "Remaining hits");
         EN.put("八格次数条", "Eight hit segments");
         EN.put("正确时隐藏操作提示", "Hide controls when ready");
-        EN.put("切换提示音", "Switch sound");
+        EN.put("切换提示音", "Switch Alert");
+        EN.put("切换音效", "Switch Sound");
+        EN.put("切换音量", "Switch Volume");
+        EN.put("切换音高", "Switch Pitch");
+        EN.put("所需模式变化且需要切换武器或模式时播放。",
+                "Plays when the required mode changes and you need to switch weapons or modes.");
         EN.put("攻击目标", "Attack target");
         EN.put("头顶指示标记", "Overhead marker");
         EN.put("标记显示武器模式", "Show attunement above target");
@@ -571,13 +679,23 @@ public final class Localization {
         EN.put("火柱倒计时", "Pillar countdown");
         EN.put("火柱剩余次数", "Pillar hits remaining");
         EN.put("最后三秒提醒", "Last three seconds alert");
-        EN.put("火柱提示音", "Pillar sound");
+        EN.put("火柱提示音", "Pillar Alert");
+        EN.put("火柱音效", "Pillar Sound");
+        EN.put("火柱音量", "Pillar Volume");
+        EN.put("火柱音高", "Pillar Pitch");
+        EN.put("火柱进入最后三秒时播放一次，需要开启「最后三秒提醒」。",
+                "Plays once in the last three seconds. Requires the final three-second warning.");
         EN.put("火柱颜色", "Pillar color");
         EN.put("火坑", "Fire Pits");
         EN.put("预测后续火坑", "Predict upcoming pits");
         EN.put("点燃倒计时", "Ignition countdown");
         EN.put("脚下危险提醒", "Warn when standing in a pit");
-        EN.put("火坑提示音", "Pit sound");
+        EN.put("火坑提示音", "Fire Pit Alert");
+        EN.put("火坑音效", "Fire Pit Sound");
+        EN.put("火坑音量", "Fire Pit Volume");
+        EN.put("火坑音高", "Fire Pit Pitch");
+        EN.put("进入危险区域时播放一次，独立于脚下危险文字提醒。",
+                "Plays once when entering danger, even if the on-screen fire pit warning is off.");
         EN.put("火坑预警颜色", "Pit warning color");
         EN.put("火坑危险颜色", "Pit danger color");
         EN.put("末影猎手帮手", "Enderman Slayer Helper");
@@ -887,7 +1005,7 @@ public final class Localization {
         return false;
     }
 
-    private static boolean isEnglish() {
+    public static boolean isEnglish() {
         ModConfig cfg = ConfigManager.get();
         String lang = cfg.language;
         if (lang == null || "system".equals(lang)) {

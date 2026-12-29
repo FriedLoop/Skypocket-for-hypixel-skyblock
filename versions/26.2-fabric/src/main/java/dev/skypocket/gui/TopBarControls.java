@@ -223,6 +223,7 @@ final class TopBarControls implements PaneLayer.Pane {
 
     private void activate(int index) {
         if (hits.isEmpty()) {
+            if (!host.search().isEmpty()) host.feedback();
             search.text("");
             host.setSearch("");
         } else if (index >= 0 && index < hits.size()) {
@@ -235,6 +236,7 @@ final class TopBarControls implements PaneLayer.Pane {
                 host.setSelected(null);
                 host.setSearch(result.feature().name());
             }
+            host.feedback();
             sync();
         }
         hits = List.of();

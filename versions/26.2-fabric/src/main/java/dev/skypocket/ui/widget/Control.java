@@ -64,7 +64,7 @@ public abstract class Control extends Box implements Painted {
 
     @Override
     public boolean onKeyDown(KeyEvent event) {
-        if (event.key() == Keys.ENTER || event.key() == 32) {
+        if (event.key() == Keys.ENTER || event.key() == Keys.SPACE) {
             flashActivation();
             activate();
             return true;
@@ -148,6 +148,15 @@ public abstract class Control extends Box implements Painted {
 
     protected static boolean overlayPaint() {
         return overlayPaint;
+    }
+
+    private Runnable clickFeedback;
+
+    /** Opt in from a host page. Popups, previews and unrelated screens stay silent by default. */
+    public final void clickFeedback(Runnable feedback) { clickFeedback = feedback; }
+
+    protected final void emitClick() {
+        if (enabled() && clickFeedback != null) clickFeedback.run();
     }
 
     protected abstract void activate();

@@ -38,7 +38,9 @@ public final class Switch extends Control {
     protected void activate() {
         boolean before = value.getAsBoolean();
         onChange.accept(!before);
-        indicator.change(before, value.getAsBoolean(), motion.getAsBoolean());
+        boolean after = value.getAsBoolean();
+        indicator.change(before, after, motion.getAsBoolean());
+        if (before != after) emitClick();
     }
 
     @Override

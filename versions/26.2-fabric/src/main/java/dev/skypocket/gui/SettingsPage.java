@@ -8,6 +8,12 @@ import dev.skypocket.gui.setting.BooleanSetting;
 import dev.skypocket.gui.setting.ChoiceSetting;
 import dev.skypocket.gui.setting.ColorSetting;
 import dev.skypocket.gui.setting.DropdownSetting;
+import dev.skypocket.gui.setting.SoundSetting;
+import dev.skypocket.gui.setting.SoundLibrarySetting;
+import dev.skypocket.ui.widget.SoundPopup;
+import dev.skypocket.ui.widget.SoundLibraryDialog;
+import dev.skypocket.ui.widget.SoundBrowser;
+import dev.skypocket.ui.widget.SoundPicker;
 import dev.skypocket.gui.setting.GroupSetting;
 import dev.skypocket.gui.setting.Header;
 import dev.skypocket.gui.setting.SliderSetting;
@@ -66,6 +72,27 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     private final WidgetPalette palette;
     private float columnWidth;
     private final List<ColorField> colorFields = new ArrayList<>();
+    private Runnable feedback = () -> {};
+
+    private java.util.function.BooleanSupplier sliderFeedback = () -> false;
+
+    void sliderFeedback(java.util.function.BooleanSupplier action) { sliderFeedback = action; }
+
+    void clickFeedback(Runnable action) { feedback = action; }
+
+    private void clicked() { feedback.run(); }
+
+    // Neither detached popup tools nor the HUD host receive automatic click feedback.
+    private void bindClicks(UiElement node) {
+        if (node instanceof Switch || node instanceof Segmented || node instanceof Dropdown
+                || node instanceof ColorField || node instanceof SoundPopup) {
+            ((dev.skypocket.ui.widget.Control) node).clickFeedback(this::clicked);
+            return;
+        }
+        for (UiElement child : node.children()) bindClicks(child);
+    }
+
+    private final List<SoundPopup> soundPickers = new ArrayList<>();
     private final List<Dropdown> dropdowns = new ArrayList<>();
     /**
      * Dropdowns owned by custom rows.
@@ -83,6 +110,9 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
      * stack as the page's own dropdowns and colour pickers.
      */
     private final V2CustomSetting.Host customHost = new V2CustomSetting.Host() {
+        @Override
+        public void feedback() { clicked(); }
+
         @Override
         public void registerDropdown(Dropdown dropdown) {
             if (dropdown != null && !customDropdowns.contains(dropdown)) {
@@ -221,6 +251,8 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         highlighted = null;
         colorFields.clear();
         dropdowns.clear();
+        for (var picker : soundPickers) picker.dispose();
+        soundPickers.clear();
         // Custom-row dropdowns are re-registered by the rows that are built again below, so the old
         // list has to go: keeping it would keep closed popups on the layer stack.
         customDropdowns.clear();
@@ -264,6 +296,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         // height, which is the right behaviour for a genuine scroll and the reason the offset has to
         // be re-applied here rather than carried inside the tree.
         lastMeasurer = null;
+        bindClicks(page);
         registerPopups();
         rebuildScrollOffset = previousScroll;
         return page;
@@ -300,6 +333,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                 feedbackRevision++;
             }
         }
+        for (var picker : soundPickers) if (picker.syncCatalog()) feedbackRevision++;
         long current = revision();
         if (lastMeasurer == measurer && layoutRevision == current
                 && width() == layoutWidth && height() == layoutHeight) {
@@ -315,6 +349,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     /** Registers this page's popup owners once; {@code trackPopup} is idempotent. */
     private void registerPopups() {
+        for (var picker : soundPickers) trackPopup(picker);
         for (ColorField field : colorFields) {
             trackPopup(field);
         }
@@ -336,7 +371,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     private void anchor(Setting setting, UiElement element) {
         anchors.put(setting, element);
-        if (setting.hint() != null || SettingDefaults.independent(setting)) hints.add(setting);
+        if (setting instanceof SoundSetting || setting.hint() != null || SettingDefaults.independent(setting)) hints.add(setting);
     }
 
     Setting hintAt(float x, float y) {
@@ -346,18 +381,24 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             UiElement row = anchors.get(setting);
             float dx = x - row.visualX(), dy = y - row.visualY();
             if (dx >= 0 && dy >= 0 && dx < row.bounds().width() && dy < row.bounds().height()
-                    && setting.isVisible() && (setting.hint() != null || SettingDefaults.canRestore(setting))) return setting;
+                    && setting.isVisible() && (setting instanceof SoundSetting || setting.hint() != null || SettingDefaults.canRestore(setting))) return setting;
         }
         return null;
     }
 
     public void drawHint(GuiGraphicsExtractor graphics, ClickGuiTooltip tooltip, float x, float y) {
+        String id = soundHintAt(x / renderScaleX(), y / renderScaleY());
+        if (id != null) {
+            tooltip.draw(graphics, id, id, x, y, width(), height());
+            return;
+        }
         Setting hint = hintAt(x / renderScaleX(), y / renderScaleY());
         if (hint == null) tooltip.clear();
         else tooltip.draw(graphics, hint, hintText(hint), x, y, width(), height());
     }
 
     static String hintText(Setting row) {
+        if (row instanceof SoundSetting sound) return java.util.Objects.toString(sound.value(), "");
         return row.hint() == null ? "" : Localization.tr(row.hint());
     }
 
@@ -437,11 +478,14 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     @Override
     public boolean pointerDown(float x, float y, int button, int modifiers) {
+        SoundPopup picker = openSoundPicker();
+        if (dismissSoundOutside(x, y)) return true;
         if (button == dev.skypocket.ui.input.PointerEvent.RIGHT
                 && dev.skypocket.ui.input.Modifiers.shift(modifiers)) {
             if (blocksSearchShortcut()) return true;
             Setting target = hintAt(x, y);
             if (target != null && SettingDefaults.restoreOne(target)) {
+                clicked();
                 // Rebind text fields and mode-dependent controls before highlighting the new row.
                 rebuild();
                 layout();
@@ -452,6 +496,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             return true;
         }
         boolean handled = super.pointerDown(x, y, button, modifiers);
+        if (picker != null && input().focused() == null) picker.focusSearch();
         closePopupsOutside();
         return handled;
     }
@@ -463,8 +508,38 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         return handled;
     }
 
+    boolean dismissSoundOutside(float x, float y) {
+        var picker = openSoundPicker();
+        if (picker == null || picker.inside(x, y)) return false;
+        picker.dismissOutside();
+        return true;
+    }
+
+    private SoundPopup openSoundPicker() {
+        for (var picker : soundPickers) if (picker.isOpen()) return picker;
+        return null;
+    }
+
+    String soundHintAt(float x, float y) {
+        var picker = openSoundPicker();
+        if (hasPointerCapture()) return null;
+        if (picker != null) return picker.hint(x, y);
+        if (hintAt(x, y) instanceof SoundSetting row && anchors.get(row) instanceof SoundPicker sound)
+            return sound.hint(x, y);
+        return null;
+    }
+
+    @Override
+    public boolean wheel(float x, float y, float amount, int modifiers) {
+        var picker = openSoundPicker();
+        if (picker != null && !picker.inside(x, y)) return true;
+        return super.wheel(x, y, amount, modifiers);
+    }
+
     @Override
     public boolean keyDown(KeyEvent event) {
+        var picker = openSoundPicker();
+        if (picker != null && picker.popupKey(event)) return true;
         // A popup takes ESC before the host sees it. The host closes the screen on ESC when no layer
         // claims it, so without this the first ESC over an open colour picker would discard the whole
         // GUI - and the edit in progress with it. The key code is already canonical here, so it is
@@ -480,6 +555,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     @Override
     public void clearFocus() {
+        for (var picker : soundPickers) picker.close();
         input().focus(null);
     }
 
@@ -488,6 +564,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     }
 
     public boolean hasOpenPopup() {
+        if (openSoundPicker() != null) return true;
         for (ColorField field : colorFields) {
             if (field.isOpen()) {
                 return true;
@@ -507,6 +584,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     }
 
     public void closePopups() {
+        for (var picker : soundPickers) picker.close();
         for (ColorField field : colorFields) {
             field.close();
         }
@@ -588,7 +666,9 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         if (reset != null) {
             Card resetCard = newCard(Localization.tr("恢复默认值"), Localization.tr("保留模块开关和 HUD 位置"));
             resetLabel = reset.label();
-            resetCard.add(actionRow(new ActionSetting(() -> resetLabel, "恢复", () -> reset.click(System.nanoTime()))));
+            resetCard.add(actionRow(new ActionSetting(() -> resetLabel, "恢复", () -> {
+                if (reset.click(System.nanoTime())) clicked();
+            }), false));
             content.add(resetCard);
         }
     }
@@ -678,7 +758,55 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             parent.add(new Slider(Localization.tr(slider.label()), slider.min(), slider.max(),
                     slider::value, slider::setValue, slider.format(), slider.step(),
                     Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette)
+                    .onStep(() -> sliderFeedback.getAsBoolean())
                     .flat(true));
+        } else if (setting instanceof SoundSetting || setting instanceof SoundLibrarySetting) {
+            var labels = new SoundBrowser.Labels(Localization.tr(setting.label()), Localization.tr("搜索音效…"),
+                    Localization.tr("自定义音效"), Localization.tr("SkyPocket 内置音效"),
+                    Localization.tr("Minecraft 原生音效"), Localization.tr("模组音效"),
+                    Localization.tr("未找到匹配的音效"), Localization.tr("音效缺失"), Localization.tr("读取中…"),
+                    Localization.tr("无法读取音效目录"));
+            SoundBrowser.Icons icons = (p, icon, box, color) -> IconAtlas.paint(p, switch (icon) {
+                        case PLAY -> IconAtlas.Icon.PLAY;
+                        case STOP -> IconAtlas.Icon.SQUARE;
+                        case LOADING -> IconAtlas.Icon.LOADER;
+                        case ERROR -> IconAtlas.Icon.CIRCLE_EXCLAMATION;
+                        case ADD -> IconAtlas.Icon.PLUS;
+                        case REFRESH -> IconAtlas.Icon.REFRESH;
+                        case CLEAR -> IconAtlas.Icon.X;
+                        case OK -> IconAtlas.Icon.CIRCLE_CHECK;
+                        case TRASH -> IconAtlas.Icon.TRASH;
+                        case FOLDER -> IconAtlas.Icon.FOLDER_OPEN;
+                        case CLOSE -> IconAtlas.Icon.X;
+                    }, box, color);
+            SoundPopup picker;
+            SoundBrowser.Imports imports;
+            if (setting instanceof SoundSetting sound) {
+                picker = new SoundPicker(labels, sound::value, sound::select, sound::catalog, sound::refresh,
+                        this::input, palette, Ui2Theme.floatingPalette(), sound.newPreview(), icons);
+                imports = sound.newImports();
+            } else {
+                var library = (SoundLibrarySetting) setting;
+                picker = new SoundLibraryDialog(labels, library.catalog, library.refresh, this::input,
+                        palette, Ui2Theme.floatingPalette(), library.preview.get(), icons,
+                        new SoundLibraryDialog.Words(Localization.tr("管理"), Localization.tr("关闭"),
+                                Localization.tr("1 个音效"), Localization.tr("个音效"), Localization.tr("读取失败"),
+                                Localization.tr("暂无自定义音效"), Localization.tr("点击导入或打开目录添加 MP3"),
+                                Localization.tr("仅支持 MP3 · 最大 16 MiB · 最长 30 秒")));
+                imports = library.imports.get();
+            }
+            picker.tools(imports, new SoundBrowser.ToolLabels(
+                    Localization.tr("清空音效搜索"), Localization.tr("导入 MP3 音效"), Localization.tr("刷新自定义音效"),
+                    Localization.tr("正在导入音效…"), Localization.tr("正在刷新音效…"), Localization.tr("已刷新，自定义音效数量"),
+                    Localization.tr("已存在同名音效"), Localization.tr("替换会影响所有使用此音效的模块。"),
+                    Localization.tr("取消"), Localization.tr("保留两份"), Localization.tr("替换"),
+                    Localization.tr("打开音效目录"), Localization.tr("无法打开音效目录"), Localization.tr("导入完成，但无法定位音效，请刷新"),
+                    Localization.tr("删除自定义音效"), Localization.tr("永久删除此音效？"),
+                    Localization.tr("所有引用此文件的模块将显示音效缺失。"), Localization.tr("删除"),
+                    Localization.tr("正在处理删除…")));
+            picker.syncCatalog();
+            parent.add(picker);
+            soundPickers.add(picker);
         } else if (setting instanceof DropdownSetting dropdownSetting) {
             List<String> raw = dropdownSetting.options();
             List<String> shown = new ArrayList<>();
@@ -709,7 +837,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             parent.add(field);
             colorFields.add(field);
         } else if (setting instanceof ActionSetting action) {
-            parent.add(actionRow(action));
+            parent.add(actionRow(action, true));
         } else if (setting instanceof V2CustomSetting custom) {
             Box row = new Box(Style.builder()
                     .width(Dimension.percent(100f))
@@ -769,7 +897,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
      * other rows keeps labels and controls on the same columns instead of every action taking a
      * full-width bar of its own.
      */
-    private ActionRow actionRow(ActionSetting action) {
+    private ActionRow actionRow(ActionSetting action, boolean notify) {
         String caption = action.text();
         float rowH = action.height();
         float buttonH = 32f;
@@ -782,6 +910,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                 .position(Style.Position.ABSOLUTE)
                 .right(0f).top((rowH - buttonH) / 2f)
                 .width(buttonW).height(buttonH).build(), palette);
+        if (notify) button.clickFeedback(this::clicked);
         return new ActionRow(action::labelText, button, Style.builder()
                 .width(Dimension.percent(100f)).height(rowH).build(), palette);
     }

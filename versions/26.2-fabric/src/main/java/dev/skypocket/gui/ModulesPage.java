@@ -40,6 +40,8 @@ final class ModulesPage implements PaneLayer.Pane {
 
         void setSearch(String value);
 
+        default void feedback() {}
+
         Category selected();
 
         void setSelected(Category category);

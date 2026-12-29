@@ -135,8 +135,10 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     }
 
     private void select(int index) {
+        int before = selected.getAsInt();
         onChange.accept(index);
         close();
+        if (selected.getAsInt() != before) emitClick();
     }
 
     private void filter(String value) {
@@ -212,12 +214,13 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
             close();
         } else {
             open();
+            if (isOpen()) emitClick();
         }
     }
 
     @Override
     public boolean onKeyDown(KeyEvent event) {
-        if (event.key() == Keys.ENTER || event.key() == 32) {
+        if (event.key() == Keys.ENTER || event.key() == Keys.SPACE) {
             activate();
             return true;
         }

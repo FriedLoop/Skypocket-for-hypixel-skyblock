@@ -28,6 +28,10 @@ import net.minecraft.resources.Identifier;
  * </ul>
  */
 public final class SkyPocketMod implements ClientModInitializer {
+    public static OneClickScreen createClickScreen() {
+        return new OneClickScreen(dev.skypocket.feature.SoundSettings.panel());
+    }
+
     public static final String MOD_ID = "skypocket";
 
     /**
@@ -114,6 +118,7 @@ public final class SkyPocketMod implements ClientModInitializer {
         // also covers a proxy's /server transfer, where the client swaps network handlers without
         // disconnecting - see ClientSession.
         dev.skypocket.diagnostics.BlazeCapture.init();
+        dev.skypocket.sound.SoundManager.init();
         dev.skypocket.net.ClientSession.init();
         dev.skypocket.gui.HudEditorLauncher.install(dev.skypocket.hud.editor.HudPositionEditorScreen::new,
                 dev.skypocket.hud.editor.HudPositionEditorScreen::targets);
@@ -149,12 +154,13 @@ public final class SkyPocketMod implements ClientModInitializer {
                 category
         ));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.gui.screen() instanceof OneClickScreen visible) visible.tickOpeningSound();
             while (clickGuiKey.consumeClick()) {
                 if (client.gui.screen() instanceof OneClickScreen screen) {
                     // Route through onClose so the close animation plays.
                     screen.onClose();
                 } else if (client.gui.screen() == null) {
-                    client.gui.setScreen(new OneClickScreen());
+                    client.gui.setScreen(createClickScreen());
                 }
             }
         });
@@ -165,12 +171,13 @@ public final class SkyPocketMod implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("skypocket")
                         .then(dev.skypocket.diagnostics.BlazeCapture.command())
+                        .then(dev.skypocket.sound.SoundProbe.command())
                         .executes(context -> {
                             // Defer to the next client tick: opening a screen directly
                             // from the command executor gets overridden by the chat
                             // screen closing right after the command runs.
                             Minecraft client = context.getSource().getClient();
-                            client.schedule(() -> client.gui.setScreen(new OneClickScreen()));
+                            client.schedule(() -> client.gui.setScreen(createClickScreen()));
                             return 1;
                         })));
     }}

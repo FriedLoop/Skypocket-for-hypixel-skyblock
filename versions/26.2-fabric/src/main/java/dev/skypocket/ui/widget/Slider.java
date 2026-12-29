@@ -9,6 +9,7 @@ import dev.skypocket.ui.input.PointerEvent;
 import dev.skypocket.ui.input.TextInputEvent;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
@@ -25,6 +26,8 @@ public final class Slider extends Control {
 
     private final String format;
     private final double step;
+    private BooleanSupplier feedback;
+    private double dragAnchor;
     private boolean editing;
     private String editText = "";
 
@@ -63,6 +66,7 @@ public final class Slider extends Control {
         float tx = trackX();
         float tw = trackWidth();
         if (localX >= tx && localX <= tx + tw) {
+            dragAnchor = value.getAsDouble();
             pressed = true;
             updateFromPointer(event.x());
         }
@@ -110,7 +114,7 @@ public final class Slider extends Control {
         index += event.key() == Keys.LEFT ? -1 : 1;
         double next = min + index * increment;
         flashActivation();
-        onChange.accept(clamp(next));
+        apply(next, false);
         return true;
     }
 
@@ -151,7 +155,7 @@ public final class Slider extends Control {
             return;
         }
         try {
-            onChange.accept(clamp(Double.parseDouble(raw)));
+            apply(Double.parseDouble(raw), false);
         } catch (NumberFormatException ignored) {
             // Invalid input is discarded; the previous value remains.
         }
@@ -161,7 +165,24 @@ public final class Slider extends Control {
         // Pointer events are in root coordinates; bounds may live inside a scrolled card or popup.
         float localX = pointerX - ancestorOffsetX();
         double t = Math.max(0.0, Math.min(1.0, (localX - trackX()) / trackWidth()));
-        onChange.accept(clamp(min + (max - min) * t));
+        apply(min + (max - min) * t, true);
+    }
+
+    /** Only advance the drag anchor when the host accepts the step. */
+    public Slider onStep(BooleanSupplier action) {
+        feedback = action;
+        return this;
+    }
+
+    private void apply(double requested, boolean dragging) {
+        double before = value.getAsDouble();
+        onChange.accept(clamp(requested));
+        if (feedback == null) return;
+        double actual = value.getAsDouble(); // The setting may snap, clamp or reject the write.
+        if (actual == before || !Double.isFinite(actual)) return;
+        // Allow for float-backed settings at the exact 2% boundary.
+        if (dragging && Math.abs(actual - dragAnchor) / (max - min) < .02 - 1e-7) return;
+        if (feedback.getAsBoolean()) dragAnchor = actual;
     }
 
     private double clamp(double value) {
