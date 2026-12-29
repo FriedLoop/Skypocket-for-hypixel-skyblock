@@ -4,6 +4,8 @@
   "package": "dev.skypocket.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "SoundEngineGainMixin",
+    "ChannelGainMixin",
     "ClientClockMixin",
     "LevelWeatherMixin",
     "ItemInHandRendererMixin",

@@ -211,7 +211,9 @@ public final class SoundManager {
         if (event == null || manager.getSoundEvent(request.event()) == null)
             return new SoundPlayback("UNAVAILABLE");
         var handle = new SoundPlayback("READY");
-        handle.start(SimpleSoundInstance.forUI(event, request.pitch(), request.volume()));
+        handle.start(request.volume() > 1f
+                ? new BoostedUiSound(event, request.pitch(), request.volume())
+                : SimpleSoundInstance.forUI(event, request.pitch(), request.volume()));
         if (handle.isActive()) EVENTS.add(handle);
         return handle;
     }

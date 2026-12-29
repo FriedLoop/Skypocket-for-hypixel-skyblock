@@ -38,7 +38,7 @@ class PanelAudioTest {
         assertEquals("sea.mp3", cfg.warningAudio.sound);
         assertEquals(1.25f, cfg.warningAudio.volume);
         assertEquals(1.25f, cfg.warningAudio.pitch);
-        assertEquals(.25f, live.clickGuiSounds.volume);
+        assertEquals(.5f, live.clickGuiSounds.volume);
         new SettingDefaults(rows).restore();
         assertTrue(cfg.legendarySeaCreatureWarning);
         assertTrue(cfg.warningSoundEnabled);
@@ -130,6 +130,8 @@ class PanelAudioTest {
 
     @Test void pageSeparatesSliderStepsFromClicks() {
         var cfg = new ModConfig().clickGuiSounds;
+        cfg.enabled = false;
+        cfg.volume = .25f;
         var child = new SliderSetting("Volume", 0, 100, () -> cfg.volume * 100, value -> cfg.volume = (float)value/100, "%.0f", 1);
         var group = new GroupSetting("Interface", () -> cfg.enabled, v -> cfg.enabled = v, List.of(child));
         var feature = new Module("test", "test", Category.RENDER, () -> true, v -> fail(), List.of(group));
@@ -156,6 +158,7 @@ class PanelAudioTest {
 
     @Test void interfacePreviewReadsLiveGainEvenWithAutomaticFeedbackDisabled() {
         var cfg = new ModConfig().clickGuiSounds;
+        cfg.enabled = false;
         var group = SoundSettings.panel().settings.apply(cfg);
         var sound = (SoundSetting) group.children().get(2);
         var preview = sound.newPreview();
@@ -175,7 +178,7 @@ class PanelAudioTest {
         var services = SoundSettings.panel();
         var rows = SettingDefaults.build(live, cfg -> PanelSettings.rows(cfg, () -> fail("drawer"), services));
         var group = (GroupSetting) rows.stream().filter(s -> s.label().equals("界面交互音效")).findFirst().orElseThrow();
-        assertFalse(group.switchValue());
+        assertTrue(group.switchValue());
         assertEquals(10, group.children().size());
         var slider = (SoundSetting) group.children().get(8);
         assertEquals("滑条音效", slider.label());
@@ -194,16 +197,16 @@ class PanelAudioTest {
         group.toggleSwitch();
         ((SliderSetting) group.children().getFirst()).setValue(65);
         ((SliderSetting) group.children().get(3)).setValue(1.5);
-        assertTrue(live.clickGuiSounds.enabled);
+        assertFalse(live.clickGuiSounds.enabled);
         assertEquals(.65f, live.clickGuiSounds.volume);
         assertEquals(1.5f, live.clickGuiSounds.open.pitch);
         assertEquals("new.mp3", live.clickGuiSounds.open.sound);
         new SettingDefaults(rows).restore();
-        assertFalse(live.clickGuiSounds.enabled);
+        assertTrue(live.clickGuiSounds.enabled);
         assertEquals("skypocket:builtin.button_click", click.value());
         assertEquals("skypocket:builtin.slider_tick", slider.value());
         assertEquals(1f, live.clickGuiSounds.slider.pitch);
-        assertEquals(.25f, live.clickGuiSounds.volume);
+        assertEquals(.5f, live.clickGuiSounds.volume);
         assertEquals(1f, live.clickGuiSounds.open.pitch);
         assertEquals("skypocket:builtin.menu_open", sound.value());
     }

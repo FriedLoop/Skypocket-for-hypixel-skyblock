@@ -37,6 +37,7 @@ class ClickGuiFeedbackTest {
     });
 
     @Test void disabledSilentAndPreviewBlockedRequestsNeverReachPlayer() {
+        cfg.enabled = false;
         feedback.open(owner, cfg);
         cfg.enabled = true;
         cfg.open.enabled = false;
@@ -124,6 +125,7 @@ class ClickGuiFeedbackTest {
     }
 
     @Test void onlyEnabledAudibleOpeningFilesWarmAndDuplicatesCoalesce() {
+        cfg.enabled = false;
         var config = new ModConfig();
         config.clickGuiSounds = cfg;
         cfg.open.sound = "open.mp3";
@@ -282,6 +284,7 @@ class ClickGuiFeedbackTest {
     }
 
     @Test void blockedSliderDoesNotSpendCooldownOrInterruptClicks() {
+        cfg.enabled = false;
         assertFalse(feedback.slider(owner, cfg));
         cfg.enabled = true;
         blocked = true;

@@ -132,7 +132,7 @@ public final class ConfigManager {
             // v24 -> v25: independent Quazii prediction and beam suppression, both opt-in.
             cfg -> {
             },
-            // v25 -> v26: opt in explicitly, including when an older file contains stray keys.
+            // v25 -> v26: initialize interface sounds with factory defaults, ignoring stray legacy keys.
             cfg -> cfg.clickGuiSounds = new ClickGuiSoundConfig(),
             // v26 -> v27: both visual overrides require explicit opt-in.
             cfg -> {

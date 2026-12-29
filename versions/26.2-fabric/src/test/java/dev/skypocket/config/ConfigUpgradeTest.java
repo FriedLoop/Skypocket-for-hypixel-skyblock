@@ -134,7 +134,8 @@ class ConfigUpgradeTest {
                  "pitAudio":{"pitch":1.2}}}
                 """);
         assertEquals(expected, soundIds(partial));
-        assertFalse(partial.clickGuiSounds.enabled);
+        assertTrue(partial.clickGuiSounds.enabled);
+        assertEquals(.5f, partial.clickGuiSounds.volume);
         assertEquals(0f, partial.legendarySeaCreatureWarningBlock.warningAudio.volume);
         assertEquals(1.2f, partial.blazeSlayerHelperBlock.pitAudio.pitch);
         ConfigManager.save(file(), partial);
@@ -168,7 +169,7 @@ class ConfigUpgradeTest {
         assertEquals("skypocket:builtin.chat_mention", cfg.mentionAlertBlock.mentionAlertSound);
         assertEquals("skypocket:builtin.fire_pit", cfg.blazeSlayerHelperBlock.pitAudio.sound);
         assertEquals(ClickGuiSoundConfig.OPEN, cfg.clickGuiSounds.open.sound);
-        assertFalse(cfg.clickGuiSounds.enabled);
+        assertTrue(cfg.clickGuiSounds.enabled);
         ConfigManager.save(file(), cfg);
         assertEquals(gson.toJsonTree(cfg), gson.toJsonTree(ConfigManager.load(file())));
     }
@@ -328,17 +329,17 @@ class ConfigUpgradeTest {
         }
     }
 
-    @Test void v25AddsDisabledFeedbackAndPreservesModuleAudio() throws IOException {
+    @Test void v25EnablesFeedbackAtHalfVolumeAndPreservesModuleAudio() throws IOException {
         String source = """
-                {"configVersion":25,"clickGuiTheme":"MyTheme","clickGuiSounds":{"enabled":true},
+                {"configVersion":25,"clickGuiTheme":"MyTheme",
                  "mentionAlertBlock":{"mentionAlertSound":"提示.mp3","mentionAlertPitch":1.5,"mentionAlertVolume":0.7},
                  "miningAbilityReminderBlock":{"miningAbilityReminderSound":"skill.mp3"},
                  "miningBreakPredictBlock":{"miningBreakSound":"mine.mp3"}}
                 """;
         var cfg = load(source);
         assertEquals(ConfigManager.CURRENT_VERSION, cfg.configVersion);
-        assertFalse(cfg.clickGuiSounds.enabled);
-        assertEquals(.25f, cfg.clickGuiSounds.volume);
+        assertTrue(cfg.clickGuiSounds.enabled);
+        assertEquals(.5f, cfg.clickGuiSounds.volume);
         assertTrue(cfg.clickGuiSounds.open.enabled);
         assertEquals(ClickGuiSoundConfig.OPEN, cfg.clickGuiSounds.open.sound);
         assertEquals("提示.mp3", cfg.mentionAlertBlock.mentionAlertSound);
@@ -348,6 +349,18 @@ class ConfigUpgradeTest {
         assertEquals("mine.mp3", cfg.miningBreakPredictBlock.miningBreakSound);
         assertEquals(source, Files.readString(dir.resolve("skypocket.json.bak")));
         assertEquals(gson.toJsonTree(cfg), gson.toJsonTree(ConfigManager.load(file())));
+    }
+
+    @Test void savedInterfaceMuteAndVolumeSurviveUpgradeAndRestart() throws IOException {
+        for (int version : List.of(26, ConfigManager.CURRENT_VERSION)) {
+            var cfg = load("""
+                    {"configVersion":%d,"clickGuiSounds":{"enabled":false,"volume":0.25}}
+                    """.formatted(version));
+            ConfigManager.save(file(), cfg);
+            var saved = ConfigManager.load(file()).clickGuiSounds;
+            assertFalse(saved.enabled);
+            assertEquals(.25f, saved.volume);
+        }
     }
 
     @Test void v26RepairsNestedFieldsButKeepsUnresolvedIds() throws IOException {
@@ -371,7 +384,7 @@ class ConfigUpgradeTest {
         for (String block : List.of("null", "[]", "{\"open\":[]}", "{\"volume\":\"oops\"}")) {
             var cfg = load("{\"configVersion\":26,\"clickGuiTheme\":\"Keep\",\"clickGuiSounds\":" + block + "}");
             assertEquals("Keep", cfg.clickGuiTheme);
-            assertFalse(cfg.clickGuiSounds.enabled);
+            assertTrue(cfg.clickGuiSounds.enabled);
         }
     }
 
@@ -383,7 +396,7 @@ class ConfigUpgradeTest {
         sounds.click.sound = "skypocket:custom_stream";
         sounds.slider = null;
         sounds.sanitize();
-        assertEquals(.25f, sounds.volume);
+        assertEquals(.5f, sounds.volume);
         assertEquals(1f, sounds.open.pitch);
         assertEquals(ClickGuiSoundConfig.OPEN, sounds.open.sound);
         assertEquals(ClickGuiSoundConfig.CLICK, sounds.click.sound);

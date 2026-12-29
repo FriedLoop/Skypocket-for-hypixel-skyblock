@@ -10,7 +10,11 @@ import net.minecraft.sounds.SoundSource;
 import java.util.concurrent.CompletableFuture;
 
 /** Fabric's stream hook is only invoked for sounds.json entries with stream=true. */
-final class CustomSoundInstance extends AbstractSoundInstance {
+final class CustomSoundInstance extends AbstractSoundInstance implements SoundGain {
+    private final float gain;
+
+    @Override public float extraGain() { return gain; }
+
     private final PcmAudioStream audio;
     private volatile boolean requested;
 
@@ -18,7 +22,8 @@ final class CustomSoundInstance extends AbstractSoundInstance {
         super(Identifier.fromNamespaceAndPath("skypocket", "custom_stream"),
                 SoundSource.UI, SoundInstance.createUnseededRandom());
         this.audio = audio;
-        this.volume = volume;
+        this.volume = Math.min(volume, 1f);
+        gain = SoundGain.boost(volume);
         this.pitch = pitch;
         relative = true;
         attenuation = Attenuation.NONE;
