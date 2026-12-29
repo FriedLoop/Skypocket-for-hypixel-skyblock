@@ -53,7 +53,7 @@ class ThemeTokenTest {
         public void popClip() {}
     }
 
-    @Test void dropdownInheritsSurfaceInputSelectionAndScrollColors() {
+    @Test void dropdownInheritsPopupInputSelectionAndScrollColors() {
         for (var theme : List.of(GuiTheme.DARK, GuiTheme.LIGHT,
                 ThemeStore.withColor(GuiTheme.LIGHT, "field", 0xFFE1DEAB))) {
             ThemeStore.apply(theme, new GuiMetrics(13, 3));
@@ -65,7 +65,7 @@ class ThemeTokenTest {
             menu.layoutPopup((text, width) -> new Size(10, 18), 500, 600);
             var probe = new Probe();
             first(menu.popup(), Card.class).paint(probe);
-            assertEquals(theme.surface(), probe.color);
+            assertEquals(theme.popup(), probe.color);
             assertEquals(13, probe.radius);
             assertEquals(13, probe.shadow);
             var search = first(menu.popup(), TextField.class);
@@ -81,6 +81,24 @@ class ThemeTokenTest {
             assertTrue(probe.colors.contains(palette.scrollbarTrack()));
             assertTrue(probe.colors.contains(palette.scrollbarThumb()));
         }
+    }
+
+    @Test void popupAlphaAndSurfaceAreIndependent() {
+        int popup = 0x81456789;
+        GuiTheme.use(ThemeStore.withColor(GuiTheme.DARK, "popup", popup));
+        var palette = Ui2Theme.palette();
+        var probe = new Probe();
+        var picker = new ColorField("Color", () -> -1, v -> {}, "Close", ROW, palette);
+        first(picker.popup(), Card.class).paint(probe);
+        assertEquals(popup, probe.color);
+        assertEquals(popup, Ui2Theme.floatingPalette().surface());
+        assertEquals(popup, palette.menuRows().surface());
+        assertEquals(0, palette.menuRows().background());
+        assertEquals(GuiTheme.DARK.surface(), palette.surface());
+        assertEquals(0xF4292929, ClickGuiStyle.cardFloat());
+        GuiTheme.use(ThemeStore.withColor(GuiTheme.current(), "surface", 0xFF112233));
+        assertEquals(popup, ClickGuiStyle.popup());
+        assertEquals(0xF4112233, ClickGuiStyle.cardFloat());
     }
 
     @Test void switchOffIsIsolatedFromSliderGridAndDropdown() {
@@ -159,7 +177,7 @@ class ThemeTokenTest {
         assertEquals("AB", field.text());
         var probe = new Probe();
         first(root, Card.class).paint(probe);
-        assertEquals(ClickGuiStyle.cardFloat(), probe.color);
+        assertEquals(GuiTheme.LIGHT.popup(), probe.color);
         assertEquals(5, probe.radius);
         field.paint(probe);
         assertEquals(GuiTheme.LIGHT.fieldInner(), probe.color);

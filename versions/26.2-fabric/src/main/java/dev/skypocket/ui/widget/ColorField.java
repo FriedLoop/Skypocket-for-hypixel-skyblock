@@ -31,7 +31,7 @@ public final class ColorField extends Control implements dev.skypocket.ui.PopupO
         this.value = value;
         editor = new ColorEditor(value, setter, palette, true);
         popup = new Card(Style.builder().width(ColorEditor.CONTENT_W)
-                .height(ColorEditor.CONTENT_H).padding(0f).build(), palette);
+                .height(ColorEditor.CONTENT_H).padding(0f).build(), palette.forPopup());
         popup.add(editor);
         popup.visible(false);
     }

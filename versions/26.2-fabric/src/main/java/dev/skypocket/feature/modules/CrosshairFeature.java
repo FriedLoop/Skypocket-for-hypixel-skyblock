@@ -16,7 +16,6 @@ import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.crosshair.CrosshairPresetPanel;
 import dev.skypocket.feature.FeatureModule;
 import dev.skypocket.gui.Category;
-import dev.skypocket.gui.Ui2Theme;
 import dev.skypocket.gui.setting.Setting;
 import dev.skypocket.util.ColorUtil;
 import dev.skypocket.ui.Box;
@@ -48,7 +47,7 @@ public final class CrosshairFeature implements FeatureModule {
     private final CrosshairPresetPanel presetPanel;
 
     public CrosshairFeature() {
-        this.presetPanel = new CrosshairPresetPanel(ConfigManager.get(), Ui2Theme.palette());
+        this.presetPanel = new CrosshairPresetPanel(ConfigManager.get());
     }
 
     @Override
@@ -117,7 +116,7 @@ public final class CrosshairFeature implements FeatureModule {
                             .direction(Style.Direction.COLUMN)
                             .gap(8f)
                             .build());
-                    presetPanel.build(panel, host);
+                    presetPanel.build(panel, host, palette);
                     row.add(panel);
                 }).onReset(() -> !java.util.Arrays.equals(cfg.crosshairBlock.crosshairGrid, defaultGrid),
                         () -> cfg.crosshairBlock.crosshairGrid = defaultGrid.clone()),

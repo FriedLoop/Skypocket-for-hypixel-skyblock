@@ -7,6 +7,30 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SidebarThemeTest {
+    @Test void popupDefaultsAndLegacySurfaceMigration() {
+        assertEquals(0xFF333333, GuiTheme.DARK.popup());
+        assertEquals(0xFFF5F5F5, GuiTheme.LIGHT.popup());
+        assertTrue(ThemeStore.colorNames().contains("popup"));
+        var root = new JsonObject();
+        for (var base : new GuiTheme[]{GuiTheme.DARK, GuiTheme.LIGHT}) {
+            var colors = ThemeStore.toJson(base);
+            colors.remove("popup");
+            root.add("colors", colors);
+            assertEquals(base, ThemeStore.colors(root, base, true));
+            assertEquals(base.surface(), ThemeStore.colors(root, base).popup());
+            colors.addProperty("surface", "#80345678");
+            assertEquals(0x80345678, ThemeStore.colors(root, base, true).popup());
+            colors.remove("surface");
+            colors.addProperty("card", "#80345678");
+            var legacy = ThemeStore.colors(root, base);
+            assertEquals(0x80345678, legacy.popup());
+            var edited = ThemeStore.withColor(legacy, "popup", 0xAB112233);
+            root.add("colors", ThemeStore.toJson(edited));
+            assertEquals(edited, ThemeStore.colors(root, base));
+            assertEquals(0x80345678, edited.surface());
+        }
+    }
+
     @Test void oldThemesKeepTheirSidebarAndNewThemesRoundTrip() {
         JsonObject root = new JsonObject();
         JsonObject colors = new JsonObject();
@@ -85,7 +109,7 @@ class SidebarThemeTest {
         var metrics = new GuiMetrics(13, 2);
         root.add("colors", ThemeStore.toJson(edited));
         root.add("metrics", ThemeStore.toJson(metrics));
-        assertEquals(16, root.getAsJsonObject("colors").size());
+        assertEquals(17, root.getAsJsonObject("colors").size());
         assertEquals(2, root.getAsJsonObject("metrics").size());
         assertEquals(edited, ThemeStore.colors(root, GuiTheme.DARK));
         assertEquals(metrics, ThemeStore.metrics(root, GuiMetrics.DEFAULT));

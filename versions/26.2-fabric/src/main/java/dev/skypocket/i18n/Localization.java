@@ -357,6 +357,7 @@ public final class Localization {
     EN.put("顶栏、底栏和标签页底色", "Top bar, footer and tab background");
     EN.put("侧栏背景，透明度由“背景透明度”统一控制", "Sidebar background, controlled by Background Opacity");
     EN.put("卡片和页面主体表面", "Card and page surfaces");
+    EN.put("二级浮窗背景", "Popup background");
     EN.put("按钮、普通控件和列表行的底色", "Buttons, normal controls and list rows");
     EN.put("输入框、下拉框和搜索框", "Text fields, dropdowns and search boxes");
     EN.put("滑杆数值框与拾色器 HEX/RGBA 输入框", "Slider values and color picker HEX/RGBA fields");

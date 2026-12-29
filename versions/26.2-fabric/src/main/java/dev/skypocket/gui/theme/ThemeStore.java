@@ -68,6 +68,7 @@ public final class ThemeStore {
             Map.entry("chrome", "顶栏、底栏和标签页底色"),
             Map.entry("sidebar", "侧栏背景，透明度由“背景透明度”统一控制"),
             Map.entry("surface", "卡片和页面主体表面"),
+            Map.entry("popup", "二级浮窗背景"),
             Map.entry("control", "按钮、普通控件和列表行的底色"),
             Map.entry("field", "输入框、下拉框和搜索框"),
             Map.entry("fieldInner", "滑杆数值框与拾色器 HEX/RGBA 输入框"),
@@ -196,7 +197,7 @@ public final class ThemeStore {
     /** The colours a theme resolves to, without touching the live palette. */
     public static GuiTheme readColors(String name) {
         JsonObject root = read(name);
-        return colors(root, builtinColors(name));
+        return colors(root, builtinColors(name), DARK.equalsIgnoreCase(name) || LIGHT.equalsIgnoreCase(name));
     }
 
     /** The measurements a theme resolves to, without touching the live layout. */
@@ -359,6 +360,10 @@ public final class ThemeStore {
 
     /** Reads the colour map, keeping the fallback for every entry the file does not mention. */
     static GuiTheme colors(JsonObject root, GuiTheme fallback) {
+        return colors(root, fallback, false);
+    }
+
+    static GuiTheme colors(JsonObject root, GuiTheme fallback, boolean builtIn) {
         JsonObject colors = root == null ? null : root.getAsJsonObject("colors");
         if (colors == null) {
             return fallback;
@@ -385,7 +390,12 @@ public final class ThemeStore {
                 }
                 args[i] = value == null ? def : parseColor(value.getAsString(), def);
             }
-            return (GuiTheme) GuiTheme.class.getDeclaredConstructors()[0].newInstance(args);
+            GuiTheme resolved = (GuiTheme) GuiTheme.class.getDeclaredConstructors()[0].newInstance(args);
+            // seedDefaults wrote Dark/Light to disk. Unedited copies should get the new defaults.
+            if (!colors.has("popup") && !(builtIn && resolved.equals(fallback))) {
+                return withColor(resolved, "popup", resolved.surface());
+            }
+            return resolved;
         } catch (ReflectiveOperationException | RuntimeException e) {
             // A theme file that cannot be applied must not take the game down; the caller's
             // fallback (normally the built-in Dark/Light palette) is what it would have used anyway.

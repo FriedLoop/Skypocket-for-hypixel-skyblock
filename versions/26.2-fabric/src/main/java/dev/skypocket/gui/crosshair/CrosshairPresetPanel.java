@@ -32,7 +32,6 @@ import java.util.List;
  */
 public final class CrosshairPresetPanel {
     private final ModConfig cfg;
-    private final WidgetPalette palette;
 
     /** What the name field currently holds, kept across rebuilds. */
     private String draftName = "";
@@ -55,9 +54,8 @@ public final class CrosshairPresetPanel {
     private Runnable rebuildHook = () -> {
     };
 
-    public CrosshairPresetPanel(ModConfig cfg, WidgetPalette palette) {
+    public CrosshairPresetPanel(ModConfig cfg) {
         this.cfg = cfg;
-        this.palette = palette;
         // Start on a real name so Save does something sensible without typing first.
         this.selected = BuiltinCrosshairs.names().get(0);
         this.draftName = "";
@@ -75,7 +73,7 @@ public final class CrosshairPresetPanel {
      * <p>Called from the settings page's custom-row layout, so anything that floats must be handed to
      * {@code host}.
      */
-    public void build(Box parent, V2CustomSetting.Host host) {
+    public void build(Box parent, V2CustomSetting.Host host, WidgetPalette palette) {
         rebuildVia(host::rebuild);
         feedback = host::feedback;
 

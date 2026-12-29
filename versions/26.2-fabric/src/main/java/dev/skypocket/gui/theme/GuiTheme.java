@@ -12,7 +12,7 @@ package dev.skypocket.gui.theme;
  * player's "background opacity" setting and is combined at draw time. The remaining tokens
  * carry their own alpha.
  */
-public record GuiTheme(int window, int chrome, int sidebar, int surface, int control,
+public record GuiTheme(int window, int chrome, int sidebar, int surface, int popup, int control,
                        int field, int fieldInner,
                        int primary, int primaryHover, int onPrimary,
                        int textPrimary, int textSecondary, int textMuted,
@@ -24,6 +24,7 @@ public record GuiTheme(int window, int chrome, int sidebar, int surface, int con
             0xFF0B0B0B,   // top bar, footer, tab base
             0xFF141414,   // sidebar
             0xFF292929,   // cards / page surfaces
+            0xFF333333,   // popup
             0xFF3A3A3A,   // buttons, normal controls, list rows
             0xFF1C1C1C,   // input fields
             0xFF141414,   // value box inside a field
@@ -43,6 +44,7 @@ public record GuiTheme(int window, int chrome, int sidebar, int surface, int con
             0xFFD8D8D8,   // top bar, footer, tab base
             0xFFF5F5F5,   // sidebar
             0xFFFFFFFF,
+            0xFFF5F5F5,   // popup
             0xFFE8E8E8,
             0xFFF7F7F7,
             0xFFF1F1F1,

@@ -13,12 +13,13 @@ public final class Ui2Theme {
     }
 
     public static WidgetPalette floatingPalette() {
-        return palette(ClickGuiStyle.cardFloat());
+        return palette(ClickGuiStyle.popup());
     }
 
     private static WidgetPalette palette(int surface) {
         return new WidgetPalette(
                 surface,
+                ClickGuiStyle.popup(),
                 ClickGuiStyle.button(),
                 ClickGuiStyle.buttonHover(),
                 ClickGuiStyle.accent(),

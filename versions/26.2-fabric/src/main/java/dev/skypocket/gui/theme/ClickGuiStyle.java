@@ -192,6 +192,10 @@ public final class ClickGuiStyle {
         return GuiTheme.current().textMuted();
     }
 
+    public static int popup() {
+        return GuiTheme.current().popup();
+    }
+
     /** The floating card in the HUD position editor. */
     public static int cardFloat() {
         return alpha(GuiTheme.current().surface(), 0xF4);

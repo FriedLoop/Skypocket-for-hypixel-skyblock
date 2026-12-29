@@ -163,7 +163,7 @@ final class TopBarControls implements PaneLayer.Pane {
         Rect overlay = overlayBounds();
         graphics.nextStratum();
         painter.shadow(overlay, ClickGuiStyle.cardRadius());
-        painter.surface(overlay, ClickGuiStyle.cardRadius(), ClickGuiStyle.card(), 0);
+        painter.surface(overlay, ClickGuiStyle.cardRadius(), ClickGuiStyle.popup(), 0);
         float x = overlay.x() + 14f;
         float y = overlay.y() + PAD;
         if (hits.isEmpty()) {
