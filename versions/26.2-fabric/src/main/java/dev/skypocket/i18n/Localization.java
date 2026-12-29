@@ -457,6 +457,25 @@ public final class Localization {
             "Adjust held item name scale and screen offset");
 
     // Theme studio.
+    EN.put("时间调整", "Time Changer");
+    EN.put("天气调整", "Weather Changer");
+    EN.put("固定时间", "Fixed Time");
+    EN.put("固定客户端时钟，关闭后跟随世界时间", "Fix the client clock. Disable to follow world time.");
+    EN.put("时段", "Time of Day");
+    EN.put("日出", "Sunrise");
+    EN.put("白天", "Day");
+    EN.put("正午", "Noon");
+    EN.put("日落", "Sunset");
+    EN.put("夜晚", "Night");
+    EN.put("午夜", "Midnight");
+    EN.put("自定义", "Custom");
+    EN.put("自定义时间（刻）", "Custom Time (Ticks)");
+    EN.put("固定天气", "Fixed Weather");
+    EN.put("本地雨声和水花同步变化，雨雪由群系决定", "Local rain sounds and splashes follow this setting. The biome determines rain or snow.");
+    EN.put("天气", "Weather");
+    EN.put("晴天", "Clear");
+    EN.put("降雨", "Rain");
+    EN.put("雷暴", "Thunderstorm");
     EN.put("主题工作室", "Theme Studio");
     EN.put("内置主题", "Built-in");
     EN.put("自定义主题", "Custom");

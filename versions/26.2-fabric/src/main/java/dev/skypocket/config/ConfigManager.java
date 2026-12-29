@@ -20,7 +20,7 @@ public final class ConfigManager {
     }
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 26;
+    public static final int CURRENT_VERSION = 27;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -133,7 +133,12 @@ public final class ConfigManager {
             cfg -> {
             },
             // v25 -> v26: opt in explicitly, including when an older file contains stray keys.
-            cfg -> cfg.clickGuiSounds = new ClickGuiSoundConfig());
+            cfg -> cfg.clickGuiSounds = new ClickGuiSoundConfig(),
+            // v26 -> v27: both visual overrides require explicit opt-in.
+            cfg -> {
+                cfg.timeChangerBlock = new dev.skypocket.config.feature.TimeChangerConfig();
+                cfg.weatherChangerBlock = new dev.skypocket.config.feature.WeatherChangerConfig();
+            });
 
     /**
      * Re-lays an {@code oldN x oldN} crosshair bitmap into a {@code newN x newN} one.

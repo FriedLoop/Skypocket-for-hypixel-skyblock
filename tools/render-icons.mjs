@@ -93,7 +93,7 @@ const BLUR = 1.0;
  * cell. Failing the render is louder and happens once, at the change.
  */
 const SMALL_EXPECTED = '480x480';
-const LARGE_EXPECTED = '1552x970';
+const LARGE_EXPECTED = '1552x1164';
 /** World-space marker atlas. Kept apart from the GUI sets - see MARKER below. */
 const MARKER_EXPECTED = '120x120';
 
@@ -181,7 +181,7 @@ const LARGE = {
   // was originally meant to fix; that trade is settled elsewhere.
   cell: 186,
   oversample: 4,
-  // 8 columns -> 64 cells. The set has 39 icons; the spare room is deliberate, because a grid atlas
+  // 8 columns -> 64 cells. The set has 42 icons; the spare room is deliberate, because a grid atlas
   // wastes whatever does not fit the grid and growing 36 -> 64 costs 4MB anyway. Going past 64 means
   // either a second atlas or a packing algorithm, which is a different order of complexity - see the
   // capacity check in build().
@@ -229,6 +229,8 @@ const LARGE = {
     // Self-drawn Enderman face rather than a Lucide glyph; source lives in tools/custom-svg/.
     { name: 'enderman_slayer_helper', file: 'enderman-slayer-helper', source: 'custom' },
     { name: 'blaze_slayer_helper', file: 'blaze-slayer-helper', source: 'custom' },
+    { name: 'time_changer', file: 'time-changer', source: 'custom' },
+    { name: 'weather_changer', file: 'weather-changer', source: 'custom' },
   ],
 };
 

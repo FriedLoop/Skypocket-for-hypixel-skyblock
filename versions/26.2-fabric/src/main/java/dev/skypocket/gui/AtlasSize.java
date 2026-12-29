@@ -44,7 +44,7 @@ final class AtlasSize {
     /** Large set: module cards. 186 = 62 x 3, for the reason above. */
     static final int LARGE_ICON = 186;
     static final int LARGE_COLUMNS = 8;
-    static final int LARGE_ROWS = 5;
+    static final int LARGE_ROWS = 6;
 
     /** Tile size in the small atlas: the icon plus its margin. */
     static int smallCell() {

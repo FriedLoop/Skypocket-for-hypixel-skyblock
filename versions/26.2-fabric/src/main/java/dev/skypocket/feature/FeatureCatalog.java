@@ -54,6 +54,8 @@ public final class FeatureCatalog {
         add(new dev.skypocket.feature.modules.MiningBreakPredictFeature());
         add(new dev.skypocket.feature.modules.CommissionsFeature());
         add(new dev.skypocket.feature.modules.PostProcessFeature());
+        add(new dev.skypocket.feature.modules.TimeChangerFeature());
+        add(new dev.skypocket.feature.modules.WeatherChangerFeature());
         add(new dev.skypocket.feature.modules.ItemModelFeature());
         add(new dev.skypocket.feature.modules.ClockFeature());
         add(new dev.skypocket.feature.modules.DayCountFeature());

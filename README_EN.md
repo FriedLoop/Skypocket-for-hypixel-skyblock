@@ -61,6 +61,7 @@ Each module groups controls, sizes, and colors by function on one page. Right-cl
 
 - Hide players near NPCs or the Hub spawn, grass, arrows and other players’ Jerry gifts.
 - Customize your crosshair, block outlines, hitboxes and post-processing effects.
+- Use Time Changer and Weather Changer under Render to set the client clock and weather independently. The sky, moon phase, rain sounds and splashes follow your settings. Server time and weather stay unchanged.
 - Merge repeated chat messages and customize the text and sound of mention alerts.
 - Toggle sprint and display FPS, TPS, ping, a clock and the world day count.
 

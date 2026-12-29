@@ -41,6 +41,8 @@ import dev.skypocket.config.feature.SlayerNametagConfig;
 import dev.skypocket.config.feature.StatsDisplayConfig;
 import dev.skypocket.config.feature.ThirdPersonConfig;
 import dev.skypocket.config.feature.ThunderBottleConfig;
+import dev.skypocket.config.feature.TimeChangerConfig;
+import dev.skypocket.config.feature.WeatherChangerConfig;
 import dev.skypocket.config.feature.WolfSlayerHelperConfig;
 
 import java.lang.reflect.Field;
@@ -590,4 +592,6 @@ public class ModConfig {
     public StatsDisplayConfig statsDisplayBlock = new StatsDisplayConfig();
     public ThirdPersonConfig thirdPersonBlock = new ThirdPersonConfig();
     public ThunderBottleConfig thunderBottleBlock = new ThunderBottleConfig();
+    public TimeChangerConfig timeChangerBlock = new TimeChangerConfig();
+    public WeatherChangerConfig weatherChangerBlock = new WeatherChangerConfig();
 }

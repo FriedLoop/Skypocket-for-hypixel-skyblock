@@ -169,5 +169,5 @@ mark exists for. The same applies to the GitHub mark above.
 
 ## What is not third-party
 
-Everything else in `assets/skypocket/textures/gui/sprites/ui/` is a raster of the SVGs above — there
-is no hand-drawn artwork in it.
+The module atlas also includes SkyPocket artwork from `tools/custom-svg/`, including the
+sunrise and rain cloud drawn for Time Changer and Weather Changer.

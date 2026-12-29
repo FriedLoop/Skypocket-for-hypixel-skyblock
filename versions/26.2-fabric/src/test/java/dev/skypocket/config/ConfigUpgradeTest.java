@@ -25,6 +25,27 @@ class ConfigUpgradeTest {
         return ConfigManager.load(file());
     }
 
+    @Test void v26OptsOutOfVisualOverridesAndV27PreservesBoth() throws IOException {
+        var cfg = load("""
+                {"configVersion":26,"clickGuiTheme":"Custom","timeChangerBlock":{"enabled":true},
+                 "weatherChangerBlock":{"enabled":true},"clickGuiSounds":{"enabled":true}}
+                """);
+        assertEquals(27, cfg.configVersion);
+        assertEquals("Custom", cfg.clickGuiTheme);
+        assertTrue(cfg.clickGuiSounds.enabled);
+        assertFalse(cfg.timeChangerBlock.enabled);
+        assertFalse(cfg.weatherChangerBlock.enabled);
+        cfg.timeChangerBlock.enabled = true;
+        cfg.timeChangerBlock.preset = 6;
+        cfg.timeChangerBlock.ticks = 23999;
+        cfg.weatherChangerBlock.enabled = true;
+        cfg.weatherChangerBlock.weather = 2;
+        var saved = load(gson.toJson(cfg));
+        assertTrue(saved.timeChangerBlock.enabled);
+        assertEquals(23999, saved.timeChangerBlock.visualTicks());
+        assertEquals(1f, saved.weatherChangerBlock.thunder(0f));
+    }
+
     @Test
     void v14PreservesPreferencesBacksUpOnceAndReloads() throws IOException {
         String original = """
@@ -188,7 +209,7 @@ class ConfigUpgradeTest {
                     "pillarSound":false,"pitSound":true,"underfoot":false,"x":312}}
                     """.formatted(version));
             var b = cfg.blazeSlayerHelperBlock;
-            assertEquals(26, cfg.configVersion);
+            assertEquals(ConfigManager.CURRENT_VERSION, cfg.configVersion);
             assertTrue(b.enabled && b.switchSound && b.pitSound);
             assertFalse(b.pillarSound || b.underfoot);
             assertEquals(312, b.x);
@@ -249,7 +270,7 @@ class ConfigUpgradeTest {
                     "legendaryWarningDurationMs":6500,"legendaryWarningColor":-9}}
                     """.formatted(version));
             var warning = cfg.legendarySeaCreatureWarningBlock;
-            assertEquals(26, cfg.configVersion);
+            assertEquals(ConfigManager.CURRENT_VERSION, cfg.configVersion);
             assertTrue(warning.legendarySeaCreatureWarning);
             assertEquals(6500, warning.legendaryWarningDurationMs);
             assertEquals(-9, warning.legendaryWarningColor);
@@ -315,7 +336,7 @@ class ConfigUpgradeTest {
                  "miningBreakPredictBlock":{"miningBreakSound":"mine.mp3"}}
                 """;
         var cfg = load(source);
-        assertEquals(26, cfg.configVersion);
+        assertEquals(ConfigManager.CURRENT_VERSION, cfg.configVersion);
         assertFalse(cfg.clickGuiSounds.enabled);
         assertEquals(.25f, cfg.clickGuiSounds.volume);
         assertTrue(cfg.clickGuiSounds.open.enabled);
