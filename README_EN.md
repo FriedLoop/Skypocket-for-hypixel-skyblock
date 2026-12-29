@@ -12,6 +12,8 @@ SkyPocket is a client-side Fabric mod for **Hypixel SkyBlock**. Track commission
 
 Search for features in the settings panel, drag HUD elements into place, and customize the theme and colors. The interface supports English and Simplified Chinese.
 
+Choose a theme under Settings → Appearance → Theme. The built-in Dark (default) and Light themes are read-only. To customize one, select it and click + in Settings → Debug → Theme Studio. Existing JSON files, including Dark.json and Light.json, remain under Custom.
+
 [Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) · [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [Features](#features) · [Report an issue](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
 
 ## Getting started

@@ -136,7 +136,7 @@ public final class SettingDefaults {
                     ? String.format("#%06X", (int) value & 0xFFFFFF) : String.format("#%08X", value);
             case ChoiceSetting c -> Localization.tr(c.options().get((int) value));
             case SoundSetting s -> (String) value;
-            case DropdownSetting d -> Localization.tr((String) value);
+            case DropdownSetting d -> d.caption((String) value);
             case TextFieldSetting t -> value.toString().isEmpty() ? Localization.tr("空文本") : value.toString();
             default -> null;
         };

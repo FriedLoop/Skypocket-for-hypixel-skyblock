@@ -15,6 +15,8 @@ SkyPocket 是为 **Hypixel SkyBlock** 玩家开发的 Fabric 客户端模组。�
 
 你可以在同一个设置面板里搜索并开关各项功能，用 HUD 编辑器调整信息在屏幕上的位置。界面支持中文和英文，可自定义主题与配色。
 
+在「设置 → 外观 → 主题」中选择内置或自定义主题。默认使用内置 Dark。内置 Dark 和 Light 只读，想改配色时，在「设置 → 调试 → 主题工作室」点 ＋ 创建副本。已有的同名 JSON 仍列在自定义主题中。
+
 [CurseForge 下载](https://www.curseforge.com/minecraft/mc-mods/skypocket-for-hypixel-skyblock) · [GitHub Releases](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/releases) · [功能一览](#功能一览) · [反馈问题](https://github.com/FriedLoop/Skypocket-for-hypixel-skyblock/issues)
 
 ## 安装与首次使用

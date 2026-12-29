@@ -458,6 +458,10 @@ public final class Localization {
 
     // Theme studio.
     EN.put("主题工作室", "Theme Studio");
+    EN.put("内置主题", "Built-in");
+    EN.put("自定义主题", "Custom");
+    EN.put("内置主题只读，点 + 创建可编辑副本", "Read-only. Use + to create an editable copy.");
+    EN.put("主题名称已存在", "Theme name already exists");
     EN.put("玩家数值", "Player stats");
     EN.put("重载", "Reload");
     EN.put("保存", "Save");

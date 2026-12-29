@@ -2,6 +2,7 @@ package dev.skypocket.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.theme.GuiTheme;
 import dev.skypocket.gui.theme.ThemeStore;
 import dev.skypocket.i18n.Localization;
@@ -51,7 +52,7 @@ import java.util.List;
  * the drawer is the result.
  *
  * <p>Because edits are live, closing the drawer without saving restores the snapshot taken when it
- * opened. Only "save" writes a theme file, so the old draft behaviour survives as revert-on-exit.
+ * opened. Built-ins are read-only and can be copied into new user files.
  *
  * <h2>Built on the v2 kernel</h2>
  *
@@ -138,7 +139,12 @@ final class DevDrawer {
     }
 
     void open() {
+        open(ThemeStore.names());
+    }
+
+    void open(List<String> available) {
         if (!open) {
+            modal = MODAL_NONE;
             snapshotColors = GuiTheme.current();
             snapshotMetrics = GuiMetrics.current();
             snapshotName = ConfigManager.get().clickGuiTheme;
@@ -147,7 +153,7 @@ final class DevDrawer {
             // while drawing the metric editor.
             selected = null;
             themes.clear();
-            themes.addAll(ThemeStore.names());
+            themes.addAll(available);
             themeIndex = Math.max(0, themes.indexOf(target));
         }
         open = true;
@@ -395,6 +401,11 @@ final class DevDrawer {
     }
 
     Box ensureLayout(int height) {
+        // The settings dropdown can also change the theme while the drawer is visible.
+        if (open && !target.equals(ConfigManager.get().clickGuiTheme)) {
+            open = false;
+            open();
+        }
         boolean changed = palette == null || colorGeneration != GuiTheme.generation()
                 || metricGeneration != GuiMetrics.generation();
         if (changed) {
@@ -456,7 +467,10 @@ final class DevDrawer {
                 .padding(new Insets(PAD, PAD, 0f, PAD))
                 .direction(Style.Direction.COLUMN)
                 .build());
-        if (selected != null) {
+        if (ThemeStore.builtIn(target)) {
+            editor.add(new Text(Localization.tr("内置主题只读，点 + 创建可编辑副本"),
+                    Style.builder().height(22f).build(), 0.78f, TextWeight.REGULAR));
+        } else if (selected != null) {
             Box slot = new Box(Style.builder()
                     .width(Dimension.percent(100f))
                     .height(Dimension.points(isColorToken(selected)
@@ -581,11 +595,11 @@ final class DevDrawer {
                 .padding(new Insets(0f, PAD, 0f, PAD))
                 .gap(6f)
                 .build());
-        bar.add(new Text(Localization.tr("主题") + " · " + target,
+        bar.add(new Text(PanelSettings.themeGroup(target),
                 Style.builder().width(Dimension.points(120f)).build(),
                 0.75f, TextWeight.SEMIBOLD));
         bar.add(new Box(Style.builder().width(Dimension.points(0f)).flexGrow(1f).build()));
-        bar.add(menuButton(Localization.tr("保存"), 52f, this::save));
+        bar.add(menuButton(ThemeStore.builtIn(target) ? Localization.tr("应用") : Localization.tr("保存"), 52f, this::save));
         bar.add(menuButton(Localization.tr("还原"), 52f, this::restore));
         bar.add(menuButton("×", 24f, this::close));
         return bar;
@@ -602,12 +616,16 @@ final class DevDrawer {
                 .gap(6f)
                 .build());
         row.add(menuButton("‹", 22f, () -> cycleTheme(-1)));
-        row.add(new Text(target,
-                Style.builder().width(Dimension.points(150f)).build(),
+        String label = ThemeStore.label(target);
+        String display = dev.skypocket.ui.TextWrap.wrap(label, 240f,
+                text -> (int) Math.ceil(UiPlatform.textWidthRaw(text) * 0.75f), 1)
+                .stream().findFirst().orElse("");
+        row.add(new Text(display,
+                Style.builder().width(Dimension.points(240f)).build(),
                 0.75f, TextWeight.MEDIUM));
         row.add(menuButton("›", 22f, () -> cycleTheme(1)));
         row.add(menuButton("+", 22f, this::createTheme));
-        row.add(menuButton("−", 22f, this::deleteTheme));
+        if (deletable()) row.add(menuButton("−", 22f, this::deleteTheme));
         return row;
     }
 
@@ -662,6 +680,7 @@ final class DevDrawer {
     // ---- behaviour ----------------------------------------------------------------------
 
     private void select(String token) {
+        if (ThemeStore.builtIn(target)) return;
         selected = token;
         invalidate();
     }
@@ -684,9 +703,10 @@ final class DevDrawer {
         ThemeStore.apply(name);
         invalidate();
         target = name;
+        selected = null;
         ConfigManager.get().clickGuiTheme = name;
         ConfigManager.touch();
-        hint(Localization.tr("已切换到 ") + name);
+        hint(Localization.tr("已切换到 ") + ThemeStore.label(name));
     }
 
     private void createTheme() {
@@ -699,13 +719,17 @@ final class DevDrawer {
 
     /** A free name based on the current one, so confirming without editing still does something. */
     private String suggestThemeName() {
-        String base = target == null ? "Theme" : target;
+        String base = ThemeStore.label(target);
         String name = base + "-copy";
         int suffix = 2;
-        while (themes.contains(name)) {
+        while (containsName(name)) {
             name = base + "-copy" + suffix++;
         }
         return name;
+    }
+
+    private boolean containsName(String name) {
+        return themes.stream().anyMatch(id -> id.equalsIgnoreCase(name));
     }
 
     private void confirmCreate() {
@@ -720,15 +744,17 @@ final class DevDrawer {
             hint(Localization.tr("名称包含非法字符"));
             return;
         }
-        if (ThemeStore.save(name, GuiTheme.current(), GuiMetrics.current())) {
+        if (containsName(name)) {
+            hint(Localization.tr("主题名称已存在"));
+            return;
+        }
+        if (ThemeStore.create(name)) {
             themes.clear();
             themes.addAll(ThemeStore.names());
-            target = name;
+            // Even an identical copy needs a new dropdown snapshot containing its filename.
+            switchTo(name);
             themeIndex = Math.max(0, themes.indexOf(name));
-            // Saving makes this the new baseline, so closing must not undo it.
-            snapshotColors = GuiTheme.current();
-            snapshotMetrics = GuiMetrics.current();
-            snapshotName = name;
+            commitSelection();
             hint(Localization.tr("已另存为 ") + name);
         } else {
             hint(Localization.tr("另存失败，见日志"));
@@ -750,9 +776,9 @@ final class DevDrawer {
         if (ThemeStore.delete(target)) {
             themes.clear();
             themes.addAll(ThemeStore.names());
-            target = themes.isEmpty() ? "Dark" : themes.get(0);
             themeIndex = 0;
-            switchTo(target);
+            switchTo(ModConfig.DARK_THEME);
+            commitSelection();
             hint(Localization.tr("已删除"));
         } else {
             hint(Localization.tr("删除失败，见日志"));
@@ -766,25 +792,36 @@ final class DevDrawer {
 
     /** Built-in themes are the fallback when everything else is gone, so they stay. */
     private boolean deletable() {
-        return target != null
-                && !target.equalsIgnoreCase("Dark") && !target.equalsIgnoreCase("Light");
+        return !ThemeStore.builtIn(target) && FileName.usable(target);
     }
 
     private void restore() {
         if (snapshotColors != null && snapshotMetrics != null) {
             ThemeStore.apply(snapshotColors, snapshotMetrics);
+            target = snapshotName;
+            selected = null;
+            themeIndex = Math.max(0, themes.indexOf(target));
             ConfigManager.get().clickGuiTheme = snapshotName;
             ConfigManager.touch();
         }
         invalidate();
     }
 
+    private void commitSelection() {
+        snapshotColors = GuiTheme.current();
+        snapshotMetrics = GuiMetrics.current();
+        snapshotName = target;
+        ConfigManager.get().clickGuiTheme = target;
+        ConfigManager.touch();
+    }
+
     private void save() {
-        if (ThemeStore.save(target, GuiTheme.current(), GuiMetrics.current())) {
-            snapshotColors = GuiTheme.current();
-            snapshotMetrics = GuiMetrics.current();
-            snapshotName = target;
-            ConfigManager.get().clickGuiTheme = target;
+        if (ThemeStore.builtIn(target)) {
+            ThemeStore.apply(target);
+            commitSelection();
+            hint(Localization.tr("已切换到 ") + ThemeStore.label(target));
+        } else if (ThemeStore.save(target)) {
+            commitSelection();
             hint(Localization.tr("已保存到 ") + target + ".json");
         } else {
             hint(Localization.tr("保存失败，见日志"));

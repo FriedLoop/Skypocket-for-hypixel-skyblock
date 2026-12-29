@@ -5,6 +5,7 @@ import java.util.Locale;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
 import dev.skypocket.ui.LayoutEngine;
+import dev.skypocket.ui.Painted;
 import dev.skypocket.ui.Style;
 import dev.skypocket.ui.TextMeasurer;
 import dev.skypocket.ui.UiElement;
@@ -39,7 +40,9 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     private final WidgetPalette popupPalette;
     private final TextField search;
     private final OptionsList optionList;
-    private final List<Integer> matches = new ArrayList<>();
+    private final List<String> groups;
+    private record Row(int index, String heading, int count) {}
+    private final List<Row> matches = new ArrayList<>();
     private float maxOptionWidth = -1f;
     private int scrollRow;
     private boolean open;
@@ -65,13 +68,21 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
      */
     public Dropdown(String label, List<String> options, IntSupplier selected, IntConsumer onChange,
                     Style style, WidgetPalette palette, String searchPlaceholder) {
+        this(label, options, selected, onChange, style, palette, searchPlaceholder,
+                java.util.Collections.nCopies(options.size(), ""));
+    }
+
+    public Dropdown(String label, List<String> options, IntSupplier selected, IntConsumer onChange,
+                    Style style, WidgetPalette palette, String searchPlaceholder, List<String> groups) {
         super(style, palette);
+        if (groups.size() != options.size()) throw new IllegalArgumentException("Missing option group");
+        this.groups = List.copyOf(groups);
         this.label = Objects.requireNonNull(label);
         this.options = List.copyOf(options);
         this.selected = Objects.requireNonNull(selected);
         this.onChange = Objects.requireNonNull(onChange);
         popupPalette = palette.menuRows();
-        boolean hasSearch = this.options.size() > MAX_VISIBLE_ROWS;
+        boolean hasSearch = this.options.size() > MAX_VISIBLE_ROWS || groups.stream().anyMatch(g -> !g.isEmpty());
         float initialRows = Math.min(MAX_VISIBLE_ROWS, Math.max(1, this.options.size()));
         float initialHeight = PAD * 2 + (hasSearch ? SEARCH_H + GAP : 0) + initialRows * ROW_H;
         popup = new Card(Style.builder()
@@ -144,10 +155,21 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
     private void filter(String value) {
         String query = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
         matches.clear();
-        for (int i = 0; i < options.size(); i++) {
-            if (query.isEmpty() || options.get(i).toLowerCase(Locale.ROOT).contains(query)) {
-                matches.add(i);
+        for (int start = 0; start < options.size();) {
+            String group = groups.get(start);
+            int before = matches.size();
+            int i = start;
+            while (i < options.size() && group.equals(groups.get(i))) {
+                if (query.isEmpty() || options.get(i).toLowerCase(Locale.ROOT).contains(query)
+                        || group.toLowerCase(Locale.ROOT).contains(query)) {
+                    matches.add(new Row(i, null, 0));
+                }
+                i++;
             }
+            if (!group.isEmpty() && matches.size() > before) {
+                matches.add(before, new Row(-1, group, matches.size() - before));
+            }
+            start = i;
         }
         scrollRow = 0;
         rebuildWindow();
@@ -159,14 +181,37 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         }
         int end = Math.min(matches.size(), scrollRow + MAX_VISIBLE_ROWS);
         for (int row = scrollRow; row < end; row++) {
-            int index = matches.get(row);
+            Row item = matches.get(row);
+            if (item.heading() != null) {
+                optionList.add(new GroupHeading(item));
+                continue;
+            }
+            int index = item.index();
             Button.SurfaceMode mode = matches.size() == 1 ? Button.SurfaceMode.MENU_ONLY
                     : row == 0 ? Button.SurfaceMode.MENU_TOP
                     : row == matches.size() - 1 ? Button.SurfaceMode.MENU_BOTTOM
                     : Button.SurfaceMode.MENU_MIDDLE;
-            optionList.add(new Button(options.get(index), () -> select(index),
+            Button button = new Button(options.get(index), () -> select(index),
                     Style.builder().width(Dimension.percent(100f)).height(ROW_H).build(),
-                    popupPalette, mode));
+                    popupPalette, mode);
+            optionList.add(groups.get(index).isEmpty() ? button : button.literalLabel());
+        }
+    }
+
+    /** A heading occupies one scroll row but cannot take focus or trigger a selection. */
+    private final class GroupHeading extends Box implements Painted {
+        private final Row row;
+
+        GroupHeading(Row row) {
+            super(Style.builder().width(Dimension.percent(100f)).height(ROW_H).build());
+            this.row = row;
+        }
+
+        @Override public void paint(UiPainter painter) {
+            float y = bounds().y() + (ROW_H - painter.lineHeight()) / 2;
+            String count = Integer.toString(row.count());
+            painter.text(row.heading(), bounds().x() + 10, y, palette.accent());
+            painter.text(count, bounds().right() - 10 - painter.textWidth(count), y, palette.muted());
         }
     }
 
@@ -236,6 +281,10 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         int index = selected.getAsInt();
         String value = index >= 0 && index < options.size() ? options.get(index)
                 : placeholder == null ? label : placeholder;
+        boolean grouped = index >= 0 && index < groups.size() && !groups.get(index).isEmpty();
+        if (grouped) {
+            value = groups.get(index) + " · " + value;
+        }
         String caption = label == null ? "" : label;
         String arrow = open ? "▲" : "▼";
 
@@ -244,7 +293,7 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         if (maxOptionWidth < 0f) {
             maxOptionWidth = 0f;
             for (String option : options) {
-                maxOptionWidth = Math.max(maxOptionWidth, painter.textWidth(option));
+                maxOptionWidth = Math.max(maxOptionWidth, grouped ? painter.textWidthRaw(option) : painter.textWidth(option));
             }
         }
         float fieldH = Math.max(24f, bounds().height() - 8f);
@@ -252,7 +301,8 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         // (or the widest option while open) does not fit.
         float minFieldW = bounds().width() / 5f;
         float available = Math.max(minFieldW, bounds().width() - labelW - 28f);
-        float valueW = painter.textWidth(value);
+        if (grouped) value = painter.fitRaw(value, available - arrowW - 24f);
+        float valueW = grouped ? painter.textWidthRaw(value) : painter.textWidth(value);
         float contentW = Math.max(maxOptionWidth, valueW) + arrowW + 24f;
         float fieldW = Math.min(available, Math.max(minFieldW, contentW));
         float fieldX = bounds().right() - 10f - fieldW;
@@ -269,8 +319,9 @@ public final class Dropdown extends Control implements dev.skypocket.ui.PopupOwn
         float valueLeft = fieldX + 8f;
         float valueRight = fieldX + fieldW - 8f - arrowW;
         float valueX = valueLeft + Math.max(0f, (valueRight - valueLeft - valueW) / 2f);
-        painter.text(value, valueX,
-                fieldY + (fieldH - painter.lineHeight()) / 2f, palette.text());
+        float valueY = fieldY + (fieldH - painter.lineHeight()) / 2f;
+        if (grouped) painter.textRaw(value, valueX, valueY, palette.text());
+        else painter.text(value, valueX, valueY, palette.text());
         painter.text(arrow, fieldX + fieldW - 8f - arrowW,
                 fieldY + (fieldH - painter.lineHeight()) / 2f, palette.muted());
     }

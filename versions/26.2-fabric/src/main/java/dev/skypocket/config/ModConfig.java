@@ -344,11 +344,10 @@ public class ModConfig {
     public boolean clickGuiBlur = true;
     /** Blur strength in percent [0, 100]. */
     public int clickGuiBlurIntensity = 50;
-    /**
-     * Interface palette id: {@code "Dark"} or {@code "Light"} (see {@code GuiTheme}). Not a colour the
-     * player edits - it selects which table the interface reads its colours from.
-     */
-    public String clickGuiTheme = "Dark";
+    /** Built-in IDs cannot collide with a valid user filename. Bare names still select JSON files. */
+    public static final String DARK_THEME = "builtin:dark";
+    public static final String LIGHT_THEME = "builtin:light";
+    public String clickGuiTheme = DARK_THEME;
     /** ClickGUI's own scale (real-pixel based, independent of the game GUI Scale). */
     public static final float CLICK_GUI_SCALE_MIN = 0.5f;
     public static final float CLICK_GUI_SCALE_MAX = 1.5f;

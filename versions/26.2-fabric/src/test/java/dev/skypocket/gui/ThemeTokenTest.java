@@ -1,5 +1,9 @@
 package dev.skypocket.gui;
 
+import dev.skypocket.config.ConfigManager;
+import dev.skypocket.config.ModConfig;
+import dev.skypocket.ui.input.TextInputEvent;
+import dev.skypocket.ui.input.WheelEvent;
 import dev.skypocket.gui.theme.ClickGuiStyle;
 import dev.skypocket.gui.theme.GuiTheme;
 import dev.skypocket.gui.theme.ThemeStore;
@@ -51,6 +55,86 @@ class ThemeTokenTest {
         public float lineHeight() { return 18; }
         public void pushClip(Rect rect) {}
         public void popClip() {}
+    }
+
+    @Test void groupedOptionsKeepOriginalIndexAfterFilteringAndScrolling() {
+        var ids = List.of(ModConfig.DARK_THEME, ModConfig.LIGHT_THEME, "Dark", "Light",
+                "One", "Two", "Three", "Four", "Five", "Six");
+        int[] selected = {0};
+        var menu = new Dropdown("Theme", ids.stream().map(ThemeStore::label).toList(),
+                () -> selected[0], i -> selected[0] = i, ROW, Ui2Theme.palette(), "Search",
+                ids.stream().map(PanelSettings::themeGroup).toList());
+        menu.open();
+        var list = menu.popup().children().getLast();
+        assertEquals(8, list.children().size());
+        assertFalse(list.children().getFirst().focusable());
+        assertTrue(list.onWheel(new WheelEvent(0, 0, -1, 0)));
+        var click = new PointerEvent(10, 10, 0, 0);
+        var option = list.children().getLast();
+        option.onPointerDown(click);
+        option.onPointerUp(click);
+        assertEquals("Three", ids.get(selected[0]));
+        menu.open();
+        first(menu.popup(), TextField.class).onTextInput(new TextInputEvent("dark"));
+        assertEquals(4, list.children().size());
+        assertEquals(2, list.children().stream().filter(Button.class::isInstance).count());
+        option = list.children().getLast();
+        option.onPointerDown(click);
+        option.onPointerUp(click);
+        assertEquals("Dark", ids.get(selected[0]));
+        assertFalse(menu.isOpen());
+    }
+
+    @Test void studioRestoreReinstatesReadOnlyTargetAsWellAsColors() {
+        var cfg = ConfigManager.get();
+        var previous = cfg.clickGuiTheme;
+        try {
+            cfg.clickGuiTheme = ModConfig.DARK_THEME;
+            ThemeStore.apply(cfg.clickGuiTheme);
+            var drawer = new DevDrawer();
+            drawer.open(List.of(ModConfig.DARK_THEME, ModConfig.LIGHT_THEME));
+            var root = drawer.ensureLayout(490);
+            var buttons = tree(root).filter(Button.class::isInstance).toList();
+            var click = new PointerEvent(10, 10, 0, 0);
+            // Apply, Restore, Close, Previous, Next, Copy. Delete is unavailable.
+            assertEquals(6, buttons.size());
+            buttons.get(4).onPointerDown(click);
+            buttons.get(4).onPointerUp(click);
+            assertEquals(ModConfig.LIGHT_THEME, cfg.clickGuiTheme);
+            var restore = tree(drawer.ensureLayout(490)).filter(Button.class::isInstance).skip(1).findFirst().orElseThrow();
+            restore.onPointerDown(click);
+            restore.onPointerUp(click);
+            assertSame(GuiTheme.DARK, GuiTheme.current());
+            assertEquals(ModConfig.DARK_THEME, cfg.clickGuiTheme);
+            drawer.close();
+        } finally {
+            cfg.clickGuiTheme = previous;
+        }
+    }
+
+    @Test void studioShowsBuiltInTokensWithoutColorOrMetricEditors() {
+        var cfg = ConfigManager.get();
+        var previous = cfg.clickGuiTheme;
+        try {
+            for (String id : List.of(ModConfig.DARK_THEME, ModConfig.LIGHT_THEME)) {
+                cfg.clickGuiTheme = id;
+                ThemeStore.apply(id);
+                var drawer = new DevDrawer();
+                drawer.open(List.of(ModConfig.DARK_THEME, ModConfig.LIGHT_THEME, "Dark"));
+                var root = drawer.ensureLayout(490);
+                var tokens = tree(root).filter(TokenRow.class::isInstance).toList();
+                var click = new PointerEvent(12, 12, 0, 0);
+                for (var token : List.of(tokens.getFirst(), tokens.getLast())) {
+                    token.onPointerDown(click);
+                    token.onPointerUp(click);
+                    assertFalse(tree(drawer.ensureLayout(490)).anyMatch(e -> e instanceof ColorEditor || e instanceof Slider));
+                }
+                drawer.close();
+                assertEquals(id, cfg.clickGuiTheme);
+            }
+        } finally {
+            cfg.clickGuiTheme = previous;
+        }
     }
 
     @Test void dropdownInheritsPopupInputSelectionAndScrollColors() {

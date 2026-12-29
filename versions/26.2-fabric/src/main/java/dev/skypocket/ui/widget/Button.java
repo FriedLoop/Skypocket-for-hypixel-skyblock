@@ -20,6 +20,13 @@ public final class Button extends Control {
     private final Runnable action;
     private final SurfaceMode surfaceMode;
     private boolean releaseInside;
+    private boolean literal;
+
+    /** Menu entries supplied by the user must not be translated as UI commands. */
+    Button literalLabel() {
+        literal = true;
+        return this;
+    }
 
     /** For destructive actions, dragging away before release cancels the click. */
     public Button requireReleaseInside() {
@@ -87,8 +94,11 @@ public final class Button extends Control {
             paintFocus(painter);
         }
         String text = label.get();
-        float x = bounds().x() + (bounds().width() - painter.textWidth(text)) / 2f;
+        if (literal) text = painter.fitRaw(text, bounds().width() - 16f);
+        float width = literal ? painter.textWidthRaw(text) : painter.textWidth(text);
+        float x = bounds().x() + (bounds().width() - width) / 2f;
         float y = bounds().y() + (bounds().height() - painter.lineHeight()) / 2f;
-        painter.text(text, x, y, palette.text());
+        if (literal) painter.textRaw(text, x, y, palette.text());
+        else painter.text(text, x, y, palette.text());
     }
 }

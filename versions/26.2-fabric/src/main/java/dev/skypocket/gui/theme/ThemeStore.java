@@ -1,6 +1,8 @@
 package dev.skypocket.gui.theme;
 
 import dev.skypocket.util.GuiMetrics;
+import dev.skypocket.config.ModConfig;
+import java.nio.file.StandardOpenOption;
 import com.google.gson.Gson;
 import dev.skypocket.util.FileName;
 import com.google.gson.GsonBuilder;
@@ -41,9 +43,29 @@ public final class ThemeStore {
         return FabricLoader.getInstance().getConfigDir().resolve("skypocket/themes");
     }
 
-    /** Themes that always exist, without a file. */
-    private static final String DARK = "Dark";
-    private static final String LIGHT = "Light";
+    public static boolean builtIn(String id) {
+        return ModConfig.DARK_THEME.equals(id) || ModConfig.LIGHT_THEME.equals(id);
+    }
+
+    public static String label(String id) {
+        if (ModConfig.DARK_THEME.equals(id)) return "Dark";
+        if (ModConfig.LIGHT_THEME.equals(id)) return "Light";
+        return id;
+    }
+
+    /** Keep old bare names bound to their files, including previously seeded Dark and Light. */
+    public static String resolve(String id) {
+        if (builtIn(id)) return id;
+        return resolve(id, names());
+    }
+
+    static String resolve(String id, List<String> available) {
+        if (id != null && available.contains(id)) return id;
+        if (id != null) {
+            for (String name : available) if (name.equalsIgnoreCase(id)) return name;
+        }
+        return "Light".equalsIgnoreCase(id) ? ModConfig.LIGHT_THEME : ModConfig.DARK_THEME;
+    }
 
     /**
      * Old theme keys, tried in order when a canonical key is absent. This keeps hand-edited
@@ -91,41 +113,42 @@ public final class ThemeStore {
     private ThemeStore() {
     }
 
-    /** Applies a theme by name; unknown names fall back to the built-in dark palette. */
-    public static void apply(String name) {
-        GuiTheme colors = readColors(name);
-        GuiMetrics metrics = readMetrics(name);
-        GuiTheme.use(colors);
-        GuiMetrics.use(metrics);
-        JsonObject root = read(name);
-        LOGGER.info("theme {} ({}): {} colors, cardRadius={} controlRadius={}",
-                name, root == null ? "built-in" : "file",
-                GuiTheme.class.getRecordComponents().length,
-                metrics.cardRadius(), metrics.controlRadius());
+    /** Built-ins never consult the theme directory, even when a namesake file exists. */
+    public static void apply(String id) {
+        JsonObject root = builtIn(id) ? null : read(directory(), id);
+        GuiTheme colors = palette(id, root);
+        GuiMetrics metrics = metrics(root, GuiMetrics.DEFAULT);
+        apply(colors, metrics);
+        LOGGER.info("theme {}: {} colors, cardRadius={} controlRadius={}", id,
+                GuiTheme.class.getRecordComponents().length, metrics.cardRadius(), metrics.controlRadius());
     }
 
-    /** Built-in names followed by the files found on disk (sorted). */
+    static GuiTheme palette(String id, JsonObject root) {
+        if (builtIn(id)) return ModConfig.LIGHT_THEME.equals(id) ? GuiTheme.LIGHT : GuiTheme.DARK;
+        boolean light = "Light".equalsIgnoreCase(id);
+        return colors(root, light ? GuiTheme.LIGHT : GuiTheme.DARK, light || "Dark".equalsIgnoreCase(id));
+    }
+
     public static List<String> names() {
-        List<String> names = new ArrayList<>();
-        names.add(DARK);
-        names.add(LIGHT);
-        if (Files.isDirectory(directory())) {
-            try (var stream = Files.list(directory())) {
-                stream.filter(p -> p.getFileName().toString().endsWith(".json"))
-                        .map(p -> p.getFileName().toString().replace(".json", ""))
-                        .filter(n -> !n.equalsIgnoreCase(DARK) && !n.equalsIgnoreCase(LIGHT))
+        return names(directory());
+    }
+
+    static List<String> names(Path directory) {
+        List<String> names = new ArrayList<>(List.of(ModConfig.DARK_THEME, ModConfig.LIGHT_THEME));
+        if (Files.isDirectory(directory)) {
+            try (var stream = Files.list(directory)) {
+                stream.filter(Files::isRegularFile)
+                        .map(p -> p.getFileName().toString())
+                        .filter(n -> n.endsWith(".json"))
+                        .map(n -> n.substring(0, n.length() - 5))
+                        .filter(FileName::usable)
                         .sorted()
                         .forEach(names::add);
-            } catch (IOException ignored) {
-                // A theme list that cannot be read is not worth failing over: the built-ins still work.
+            } catch (IOException e) {
+                LOGGER.warn("could not list themes: {}", e.toString());
             }
         }
-        return names;
-    }
-
-    /** Writes the current palette and measurements as {@code <name>.json}. */
-    public static void save(String name) {
-        save(name, GuiTheme.current(), GuiMetrics.current());
+        return List.copyOf(names);
     }
 
     /**
@@ -135,8 +158,7 @@ public final class ThemeStore {
      * caller say why instead of failing silently.
      */
     public static boolean delete(String name) {
-        if (name == null || name.equalsIgnoreCase(DARK) || name.equalsIgnoreCase(LIGHT)
-                || !FileName.usable(name)) {
+        if (builtIn(name) || !FileName.usable(name)) {
             return false;
         }
         Path file = FileName.resolve(directory(), name, ".json");
@@ -151,15 +173,16 @@ public final class ThemeStore {
         }
     }
 
-    private static boolean write(String name, JsonObject root) {
-        Path file = FileName.resolve(directory(), name, ".json");
+    static boolean write(Path directory, String name, JsonObject root, boolean create) {
+        Path file = FileName.resolve(directory, name, ".json");
         if (file == null) {
             LOGGER.warn("refusing theme with invalid name: {}", name);
             return false;
         }
         try {
-            Files.createDirectories(directory());
-            try (Writer writer = Files.newBufferedWriter(file)) {
+            Files.createDirectories(directory);
+            try (Writer writer = create ? Files.newBufferedWriter(file, StandardOpenOption.CREATE_NEW)
+                    : Files.newBufferedWriter(file)) {
                 GSON.toJson(root, writer);
             }
             return true;
@@ -170,48 +193,22 @@ public final class ThemeStore {
         }
     }
 
-    /**
-     * Writes {@code Dark.json} and {@code Light.json} once, the first time the mod runs with a theme
-     * folder that does not exist yet, so they can be edited by hand instead of only living in code.
-     */
-    public static void seedDefaults() {
-        if (Files.exists(directory())) {
-            return;
-        }
-        GuiTheme previousTheme = GuiTheme.current();
-        GuiMetrics previousMetrics = GuiMetrics.current();
-        try {
-            GuiTheme.use(GuiTheme.DARK);
-            GuiMetrics.use(GuiMetrics.DEFAULT);
-            save(DARK);
-            GuiTheme.use(GuiTheme.LIGHT);
-            save(LIGHT);
-        } finally {
-            GuiTheme.use(previousTheme);
-            GuiMetrics.use(previousMetrics);
-        }
+    /** Save As is exclusive so a namesake file can never be replaced by creating a copy. */
+    public static boolean create(String name) {
+        return save(name, true);
     }
 
-    // ---- reading without applying (the studio edits a draft) ------------------------------
-
-    /** The colours a theme resolves to, without touching the live palette. */
-    public static GuiTheme readColors(String name) {
-        JsonObject root = read(name);
-        return colors(root, builtinColors(name), DARK.equalsIgnoreCase(name) || LIGHT.equalsIgnoreCase(name));
+    public static boolean save(String name) {
+        return save(name, false);
     }
 
-    /** The measurements a theme resolves to, without touching the live layout. */
-    public static GuiMetrics readMetrics(String name) {
-        return metrics(read(name), GuiMetrics.DEFAULT);
-    }
-
-    /** Writes the given values as {@code <name>.json}; false when the file could not be written. */
-    public static boolean save(String name, GuiTheme colors, GuiMetrics metrics) {
+    private static boolean save(String name, boolean create) {
+        if (builtIn(name) || !FileName.usable(name)) return false;
         JsonObject root = new JsonObject();
         root.addProperty("name", name);
-        root.add("colors", toJson(colors));
-        root.add("metrics", toJson(metrics));
-        return write(name, root);
+        root.add("colors", toJson(GuiTheme.current()));
+        root.add("metrics", toJson(GuiMetrics.current()));
+        return write(directory(), name, root, create);
     }
 
     /** Makes the given values the live palette (used when the studio commits a draft). */
@@ -338,8 +335,8 @@ public final class ThemeStore {
 
     // ---- reading --------------------------------------------------------------------------
 
-    private static JsonObject read(String name) {
-        Path file = FileName.resolve(directory(), name, ".json");
+    static JsonObject read(Path directory, String name) {
+        Path file = FileName.resolve(directory, name, ".json");
         if (file == null) {
             return null;
         }
@@ -354,17 +351,14 @@ public final class ThemeStore {
         }
     }
 
-    private static GuiTheme builtinColors(String name) {
-        return LIGHT.equalsIgnoreCase(name) ? GuiTheme.LIGHT : GuiTheme.DARK;
-    }
-
     /** Reads the colour map, keeping the fallback for every entry the file does not mention. */
     static GuiTheme colors(JsonObject root, GuiTheme fallback) {
         return colors(root, fallback, false);
     }
 
-    static GuiTheme colors(JsonObject root, GuiTheme fallback, boolean builtIn) {
-        JsonObject colors = root == null ? null : root.getAsJsonObject("colors");
+    static GuiTheme colors(JsonObject root, GuiTheme fallback, boolean legacyDefaultName) {
+        JsonObject colors = root != null && root.has("colors") && root.get("colors").isJsonObject()
+                ? root.getAsJsonObject("colors") : null;
         if (colors == null) {
             return fallback;
         }
@@ -392,7 +386,7 @@ public final class ThemeStore {
             }
             GuiTheme resolved = (GuiTheme) GuiTheme.class.getDeclaredConstructors()[0].newInstance(args);
             // seedDefaults wrote Dark/Light to disk. Unedited copies should get the new defaults.
-            if (!colors.has("popup") && !(builtIn && resolved.equals(fallback))) {
+            if (!colors.has("popup") && !(legacyDefaultName && resolved.equals(fallback))) {
                 return withColor(resolved, "popup", resolved.surface());
             }
             return resolved;
@@ -405,7 +399,8 @@ public final class ThemeStore {
     }
 
     static GuiMetrics metrics(JsonObject root, GuiMetrics fallback) {
-        JsonObject metrics = root == null ? null : root.getAsJsonObject("metrics");
+        JsonObject metrics = root != null && root.has("metrics") && root.get("metrics").isJsonObject()
+                ? root.getAsJsonObject("metrics") : null;
         if (metrics == null) {
             return fallback;
         }

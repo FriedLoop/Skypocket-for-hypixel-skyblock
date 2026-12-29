@@ -92,6 +92,18 @@ public interface UiPainter {
         return textWidth(text);
     }
 
+    /** Fit a literal filename or ID without splitting a Unicode code point. */
+    default String fitRaw(String text, float width) {
+        if (textWidthRaw(text) <= width) return text;
+        int lo = 0, hi = text.codePointCount(0, text.length());
+        while (hi - lo > 1) {
+            int mid = (lo + hi) / 2;
+            if (textWidthRaw(text.substring(0, text.offsetByCodePoints(0, mid)) + "…") <= width) lo = mid;
+            else hi = mid;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, lo)) + "…";
+    }
+
     float lineHeight();
 
     void pushClip(Rect rect);

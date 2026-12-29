@@ -1,6 +1,7 @@
 package dev.skypocket.gui;
 
 import dev.skypocket.gui.setting.SettingDefaults;
+import dev.skypocket.gui.theme.ThemeStore;
 import dev.skypocket.config.ConfigManager;
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.gui.setting.ActionSetting;
@@ -23,6 +24,10 @@ final class PanelSettings {
     private PanelSettings() {
     }
 
+    static String themeGroup(String id) {
+        return ThemeStore.builtIn(id) ? Localization.tr("内置主题") : Localization.tr("自定义主题");
+    }
+
     static List<Setting> build(Runnable toggleDevDrawer, PanelAudio audio) {
         return SettingDefaults.build(ConfigManager.get(), cfg -> rows(cfg, toggleDevDrawer, audio));
     }
@@ -33,11 +38,11 @@ final class PanelSettings {
                 // Palette. The setter applies it immediately; Setting already wraps it with touch(), so
                 // the panel cache drops its baked texture and the very next frame is drawn with the new
                 // colours (see GuiTheme).
-                new DropdownSetting("主题", dev.skypocket.gui.theme.ThemeStore::names,
+                new DropdownSetting("主题", ThemeStore::names,
                         () -> cfg.clickGuiTheme, v -> {
                             cfg.clickGuiTheme = v;
-                            dev.skypocket.gui.theme.ThemeStore.apply(v);
-                        }),
+                            ThemeStore.apply(v);
+                        }).grouped(ThemeStore::label, PanelSettings::themeGroup),
                 new BooleanSetting("毛玻璃效果", () -> cfg.clickGuiBlur, v -> {
                     cfg.clickGuiBlur = v;
                     ClickGuiBlur.apply();

@@ -596,14 +596,7 @@ public final class SoundBrowser {
     }
 
     static String fit(UiPainter p, String text, float width) {
-        if (p.textWidthRaw(text) <= width) return text;
-        int lo = 0, hi = text.codePointCount(0, text.length());
-        while (hi - lo > 1) {
-            int mid = (lo + hi) / 2;
-            if (p.textWidthRaw(text.substring(0, text.offsetByCodePoints(0, mid)) + "…") <= width) lo = mid;
-            else hi = mid;
-        }
-        return text.substring(0, text.offsetByCodePoints(0, lo)) + "…";
+        return p.fitRaw(text, width);
     }
 
     void paintPreview(UiPainter p, Entry entry, float x, float y, boolean hover, boolean focus,

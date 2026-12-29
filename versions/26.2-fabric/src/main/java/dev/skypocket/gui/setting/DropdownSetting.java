@@ -7,6 +7,8 @@ import dev.skypocket.config.ConfigManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import dev.skypocket.i18n.Localization;
 import java.util.function.Supplier;
 
 /**
@@ -21,6 +23,24 @@ public final class DropdownSetting extends Setting {
     private final Supplier<String> getter;
     private final Consumer<String> setter;
     private Consumer<String> restoreSetter;
+    private Function<String, String> labelFor = Localization::tr;
+    private Function<String, String> groupFor = id -> "";
+
+    /** Options stay keyed by their stored value even when two groups share a display name. */
+    public DropdownSetting grouped(Function<String, String> label, Function<String, String> group) {
+        labelFor = label;
+        groupFor = group;
+        return this;
+    }
+
+    public String optionLabel(String id) { return labelFor.apply(id); }
+    public String groupLabel(String id) { return groupFor.apply(id); }
+
+    public String caption(String id) {
+        String group = groupLabel(id);
+        return group.isEmpty() ? optionLabel(id) : group + " · " + optionLabel(id);
+    }
+
     /** Search text; kept on the setting so panel scrolling doesn't lose it. */
     private String filter = "";
 

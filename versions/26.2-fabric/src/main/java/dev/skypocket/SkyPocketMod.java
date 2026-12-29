@@ -57,9 +57,8 @@ public final class SkyPocketMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ConfigManager.load();
-        // Pick up the stored theme before anything is drawn. The defaults are written to disk once, so
-        // from then on the palette lives in config/skypocket/themes/*.json and can be edited by hand.
-        dev.skypocket.gui.theme.ThemeStore.seedDefaults();
+        // Resolve legacy file names before drawing. Built-ins never seed or replace user files.
+        ConfigManager.get().clickGuiTheme = dev.skypocket.gui.theme.ThemeStore.resolve(ConfigManager.get().clickGuiTheme);
         dev.skypocket.gui.theme.ThemeStore.apply(ConfigManager.get().clickGuiTheme);
         // The UI kernel measures text without knowing which font service is in use; the host installs
         // one at startup. Widgets that draw their own text - a text field's caret, a label offset -

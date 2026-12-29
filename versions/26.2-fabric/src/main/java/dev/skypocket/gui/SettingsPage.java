@@ -815,7 +815,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             List<String> raw = dropdownSetting.options();
             List<String> shown = new ArrayList<>();
             for (String option : raw) {
-                shown.add(Localization.tr(option));
+                shown.add(dropdownSetting.optionLabel(option));
             }
             int initial = Math.max(0, raw.indexOf(dropdownSetting.value()));
             Dropdown dropdown = new Dropdown(Localization.tr(setting.label()), shown,
@@ -830,7 +830,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                         }
                     },
                     Style.builder().width(Dimension.percent(100f)).height(40f).build(), palette,
-                    Localization.tr("搜索..."));
+                    Localization.tr("搜索..."), raw.stream().map(dropdownSetting::groupLabel).toList());
             parent.add(dropdown);
             dropdowns.add(dropdown);
         } else if (setting instanceof ColorSetting color) {
