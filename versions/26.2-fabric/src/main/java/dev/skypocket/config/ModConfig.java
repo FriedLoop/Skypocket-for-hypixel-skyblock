@@ -564,6 +564,8 @@ public class ModConfig {
     public DragonGlowConfig dragonGlowBlock = new DragonGlowConfig();
     public DrillFuelBarConfig drillFuelBarBlock = new DrillFuelBarConfig();
     public SlayerNametagConfig slayerNametagBlock = new SlayerNametagConfig();
+    public dev.skypocket.config.feature.SpiderSlayerHelperConfig spiderSlayerHelperBlock =
+            new dev.skypocket.config.feature.SpiderSlayerHelperConfig();
     public WolfSlayerHelperConfig wolfSlayerHelperBlock = new WolfSlayerHelperConfig();
     public EndermanSlayerHelperConfig endermanSlayerHelperBlock =
             new EndermanSlayerHelperConfig();

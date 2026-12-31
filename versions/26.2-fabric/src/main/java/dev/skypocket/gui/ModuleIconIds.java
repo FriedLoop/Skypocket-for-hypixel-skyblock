@@ -53,6 +53,7 @@ final class ModuleIconIds {
             "blaze_slayer_helper",                      // 39
             "time_changer",                             // 40
             "weather_changer",                          // 41
+            "spider_slayer_helper",                     // 42
     };
 
     /** Cells in the atlas; larger than CELLS.length, which only covers what is used. */

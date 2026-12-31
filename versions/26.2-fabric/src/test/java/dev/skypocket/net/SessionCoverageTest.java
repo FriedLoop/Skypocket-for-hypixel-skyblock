@@ -32,6 +32,7 @@ class SessionCoverageTest {
             "tooltip/TooltipScroller.java",
             "chat/ChatCompactor.java",
             "skyblock/slayer/SlayerNametagTracker.java",
+            "skyblock/slayer/SpiderSlayerHelper.java",
             "skyblock/slayer/WolfSlayerHelper.java",
             "skyblock/slayer/EndermanSlayerHelper.java");
 

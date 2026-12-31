@@ -179,7 +179,7 @@ class HudSettingsFilterTest {
         blaze.center = false;
         blaze.markerColor = 123;
         blaze.radar = true;
-        for (FeatureModule module : List.of(new WolfSlayerHelperFeature(),
+        for (FeatureModule module : List.of(new WolfSlayerHelperFeature(), new SpiderSlayerHelperFeature(),
                 new EndermanSlayerHelperFeature(), new BlazeSlayerHelperFeature())) {
             var settings = HudSettingsFilter.forTarget(rows(module), "ENDERMAN_SLAYER_RADAR");
             assertEquals(1, settings.size());

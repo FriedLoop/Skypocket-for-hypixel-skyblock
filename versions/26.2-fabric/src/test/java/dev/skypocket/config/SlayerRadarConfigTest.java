@@ -21,6 +21,25 @@ class SlayerRadarConfigTest {
     }
 
     @Test
+    void spiderOptionsRoundTripWithoutChangingSharedPosition() {
+        var cfg = read("{\"configVersion\":27}");
+        var s = cfg.spiderSlayerHelperBlock;
+        assertFalse(s.enabled);
+        assertTrue(s.highlight && s.radar && s.bossRadar);
+        assertFalse(s.eggRadar || s.fill || s.throughWalls);
+        cfg.slayerRadarBlock.x = 217;
+        s.enabled = s.eggRadar = s.fill = s.throughWalls = true;
+        s.highlight = s.bossRadar = false;
+        s.color = 0xff12abcd;
+        var restored = read(gson.toJson(cfg));
+        var saved = restored.spiderSlayerHelperBlock;
+        assertTrue(saved.enabled && saved.eggRadar && saved.fill && saved.throughWalls);
+        assertFalse(saved.highlight || saved.bossRadar);
+        assertEquals(0xff12abcd, saved.color);
+        assertEquals(217, restored.slayerRadarBlock.x);
+    }
+
+    @Test
     void screenshotDefaultsDoNotOverwriteSavedRadarSettings() {
         var radar = new ModConfig().slayerRadarBlock;
         assertTrue(radar.autoCenter);

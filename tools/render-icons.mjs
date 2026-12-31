@@ -181,7 +181,7 @@ const LARGE = {
   // was originally meant to fix; that trade is settled elsewhere.
   cell: 186,
   oversample: 4,
-  // 8 columns -> 64 cells. The set has 42 icons; the spare room is deliberate, because a grid atlas
+  // 8 columns -> 64 cells. The set has 43 icons; the spare room is deliberate, because a grid atlas
   // wastes whatever does not fit the grid and growing 36 -> 64 costs 4MB anyway. Going past 64 means
   // either a second atlas or a packing algorithm, which is a different order of complexity - see the
   // capacity check in build().
@@ -231,6 +231,7 @@ const LARGE = {
     { name: 'blaze_slayer_helper', file: 'blaze-slayer-helper', source: 'custom' },
     { name: 'time_changer', file: 'time-changer', source: 'custom' },
     { name: 'weather_changer', file: 'weather-changer', source: 'custom' },
+    { name: 'spider_slayer_helper', file: 'spider', source: 'custom' },
   ],
 };
 
@@ -442,6 +443,9 @@ async function main() {
   await build(sharp, SMALL, 'icons.png');
   await build(sharp, LARGE, 'icons-large.png');
   await build(sharp, MARKER, 'marker.png');
+  // Solid texel for full-bright, vertex-coloured world geometry.
+  await sharp({ create: { width: 1, height: 1, channels: 4, background: '#ffffff' } })
+    .png().toFile(join(TEX_DIR, 'solid.png'));
   writeJavaTable(LARGE);
   console.log(`\nwrote atlases to ${TEX_DIR}`);
 }

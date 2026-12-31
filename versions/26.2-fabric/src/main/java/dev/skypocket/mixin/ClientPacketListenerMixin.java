@@ -198,7 +198,10 @@ public abstract class ClientPacketListenerMixin {
 
     @Inject(method = "handleAddEntity", at = @At("TAIL"))
     private void sky$onStandSpawn(ClientboundAddEntityPacket packet, CallbackInfo ci) {
-        if (packet.getType() == EntityTypes.ARMOR_STAND) EndermanSlayerHelper.onStandSpawn(packet);
+        if (packet.getType() == EntityTypes.ARMOR_STAND) {
+            EndermanSlayerHelper.onStandSpawn(packet);
+            dev.skypocket.skyblock.slayer.SpiderSlayerHelper.onStandSpawn(packet);
+        }
     }
 
     @Inject(method = "handleSetEquipment", at = @At("TAIL"))

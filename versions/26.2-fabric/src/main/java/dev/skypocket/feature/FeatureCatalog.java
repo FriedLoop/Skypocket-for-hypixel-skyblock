@@ -47,6 +47,7 @@ public final class FeatureCatalog {
         add(new dev.skypocket.feature.modules.LegendarySeaCreatureWarningFeature());
         add(new dev.skypocket.feature.modules.DrillFuelFeature());
         add(new dev.skypocket.feature.modules.SlayerNametagFeature());
+        add(new dev.skypocket.feature.modules.SpiderSlayerHelperFeature());
         add(new dev.skypocket.feature.modules.WolfSlayerHelperFeature());
         add(new dev.skypocket.feature.modules.EndermanSlayerHelperFeature());
         add(new dev.skypocket.feature.modules.BlazeSlayerHelperFeature());

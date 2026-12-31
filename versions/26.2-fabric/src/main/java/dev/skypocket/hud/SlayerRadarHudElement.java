@@ -57,7 +57,8 @@ public final class SlayerRadarHudElement {
     public static HudSpec spec() {
         return HudSpec.builder()
                 .label("Boss 雷达")
-                .moduleId(() -> SlayerRadar.preferBlaze(ConfigManager.get()) ? "blaze_slayer_helper"
+                .moduleId(() -> SlayerRadar.preferSpider(ConfigManager.get()) ? "spider_slayer_helper"
+                        : SlayerRadar.preferBlaze(ConfigManager.get()) ? "blaze_slayer_helper"
                         : SlayerRadar.preferWolf(ConfigManager.get())
                         ? "wolf_slayer_helper" : "enderman_slayer_helper")
                 .target("ENDERMAN_SLAYER_RADAR")
@@ -166,7 +167,8 @@ public final class SlayerRadarHudElement {
                 cfg.farDistance,
                 cfg.nearColor, cfg.midColor,
                 cfg.farColor);
-        String icon = SlayerRadar.preferBlaze(config) ? "blaze:blaze"
+        String icon = SlayerRadar.preferSpider(config) ? "minecraft:spider"
+                : SlayerRadar.preferBlaze(config) ? "blaze:blaze"
                 : SlayerRadar.preferWolf(config) ? "minecraft:wolf" : "minecraft:enderman";
         drawMarker(graphics, cfg, extent, angle, icon, null, color);
     }
@@ -342,6 +344,7 @@ public final class SlayerRadarHudElement {
         if ("blaze:blaze".equals(iconKey)) return new int[]{192, 0};
         if ("blaze:wither_skeleton".equals(iconKey)) return new int[]{48, 32};
         if ("blaze:zombified_piglin".equals(iconKey)) return new int[]{0, 0};
+        if ("minecraft:spider".equals(iconKey)) return new int[]{6 * CELL_SIZE, 3 * CELL_SIZE};
         // Entity-Icons row 1, column 4 (pale wolf).
         if ("minecraft:wolf".equals(iconKey)) return new int[]{3 * CELL_SIZE, 0};
         if ("minecraft:enderman".equals(iconKey)) {

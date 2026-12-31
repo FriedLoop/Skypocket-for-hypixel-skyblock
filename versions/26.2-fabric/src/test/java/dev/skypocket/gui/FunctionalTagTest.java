@@ -35,13 +35,14 @@ class FunctionalTagTest {
         try {
             for (String language : List.of("zh_cn", "en_us")) {
                 ConfigManager.get().language = language;
-                assertEquals(List.of("dragon_glow", "hitbox", "item_glow", "player_glow"), ids(features, "esp"));
+                assertEquals(List.of("dragon_glow", "hitbox", "item_glow", "player_glow", "spider_slayer_helper"), ids(features, "esp"));
                 assertEquals(List.of("toggle_sprint"), ids(features, "MOV"));
                 assertEquals(List.of("legendary_sea_creature_warning", "mention_alert", "mining_ability_reminder"),
                         ids(features, "NtF"));
                 assertEquals(List.of("mention_alert"), ids(features, "NTF UTL"));
                 assertEquals(List.of("mining_ability_reminder"), ids(features, "min ntf"));
-                assertEquals(List.of("dragon_glow", "item_glow"), ids(features, "ESP SKB"));
+                assertEquals(List.of("dragon_glow", "item_glow", "spider_slayer_helper"), ids(features, "ESP SKB"));
+                assertEquals(1, PanelGeometry.countFeatures(Category.COMBAT, "ESP", features));
                 assertEquals(4, PanelGeometry.countFeatures(Category.VISIBILITY, "ESP", features));
                 assertEquals(1, PanelGeometry.countFeatures(Category.FISHING, "ntf", features));
                 assertTrue(ids(features, "vis esp mov").isEmpty());

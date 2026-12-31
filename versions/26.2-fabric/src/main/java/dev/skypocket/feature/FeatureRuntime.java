@@ -24,11 +24,11 @@ public final class FeatureRuntime {
     /** Runs every feature's registration hook once, in catalog order. */
     public static void start(List<FeatureModule> features) {
         FeatureRuntime runtime = new FeatureRuntime();
-        // Publish a single binding snapshot before the nametag and both helpers consume it.
+        // Publish a single binding snapshot before the nametag and Slayer helpers consume it.
         runtime.onInit(SlayerBossTracker::init);
         runtime.onTick(SlayerBossTracker::scan);
         runtime.onInit(dev.skypocket.render.world.VoidgloomLaserPredictionRenderer::init);
-        // One editor target and renderer serve both helpers, regardless of which one is enabled.
+        // One editor target and renderer serve all Slayer helpers, regardless of which one is enabled.
         runtime.onInit(SlayerRadarHudElement::register);
         runtime.onTick(SlayerRadarHudElement::prepareTextures);
         for (FeatureModule feature : features) {

@@ -49,6 +49,7 @@ Each module groups controls, sizes, and colors by function on one page. Right-cl
 - Show boss health and timers on name tags, including remaining shield hits for Voidgloom Seraph.
 - Track your T1–T5 Sven Packmaster on the shared boss radar. In T5 fights, mark the boss with an arrow and hide unpossessed summons.
 - Track Yang Glyphs and Nukekubi heads on the Enderman Slayer radar. A separate HUD alert can warn you when your Voidgloom throws a beacon.
+- Spider Slayer Helper outlines your T5 egg sacs. Track the boss and eggs independently on the shared radar. An uncertain group of four that may be yours initially uses your color. Groups spawned up to 15 ticks apart can pair even with gaps in entity IDs. After pairing, your chosen color marks the likely local group and its complement marks the other if ownership is uncertain. Identical boss positions can leave the colors arbitrary. Only confirmed local targets appear on radar.
 - Use Blaze Slayer Helper to see which dagger and attunement to use. Follow the overhead arrow and radar to the vulnerable target, watch pillar timers and avoid highlighted fire pits.
 - Enable Quazii laser prediction to see the beam’s estimated direction after latency compensation, even while Quazii is immune. You can keep the original beam visible for comparison.
 - Merge damage numbers, highlight players and Ender Dragons, and disable camera shake when hit.

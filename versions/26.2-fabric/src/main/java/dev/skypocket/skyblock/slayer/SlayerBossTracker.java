@@ -22,6 +22,7 @@ import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -63,7 +64,7 @@ public final class SlayerBossTracker {
         }
     }
 
-    static Iterable<Boss> bosses() {
+    static Collection<Boss> bosses() {
         return BY_BODY.values();
     }
 
@@ -82,8 +83,19 @@ public final class SlayerBossTracker {
                 || enderman.yangGlyphAlert);
     }
 
+    // Keep an unpaired T5 label as a competitor until its body and owner resolve.
+    private static final List<Entity> SPIDER_LABELS = new ArrayList<>();
+
+    static List<Entity> spiderLabels() { return SPIDER_LABELS; }
+    static Boss binding(Entity label) { return BY_STAND.get(label); }
+
+    static boolean isSpider(String name) {
+        return "Tarantula Broodfather".equals(name) || "Conjoined Brood".equals(name);
+    }
+
     static boolean needsBoss(ModConfig cfg, String name) {
         return cfg.slayerNametagBlock.slayerNametagEnabled
+                || (isSpider(name) && cfg.spiderSlayerHelperBlock.active())
                 || ("Inferno Demonlord".equals(name) && (infernoObserver != null || cfg.blazeSlayerHelperBlock.enabled))
                 || (isWolf(name) && cfg.wolfSlayerHelperBlock.wolfHelperEnabled)
                 || ("Voidgloom Seraph".equals(name) && needsVoidgloom(cfg));
@@ -93,13 +105,14 @@ public final class SlayerBossTracker {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         ModConfig cfg = ConfigManager.get();
-        boolean active = infernoObserver != null || cfg.blazeSlayerHelperBlock.enabled || cfg.slayerNametagBlock.slayerNametagEnabled
+        boolean active = cfg.spiderSlayerHelperBlock.active() || infernoObserver != null || cfg.blazeSlayerHelperBlock.enabled || cfg.slayerNametagBlock.slayerNametagEnabled
                 || cfg.wolfSlayerHelperBlock.wolfHelperEnabled || needsVoidgloom(cfg);
         if (!active || level == null || mc.player == null || !SkyBlockDetector.isActive()) {
             reset();
             return;
         }
 
+        SPIDER_LABELS.clear();
         // Keep live bindings outside discovery range. Drop both indexes before admitting replacements.
         BY_STAND.values().removeIf(b -> b.stand.isRemoved() || gone(b.boss) || !needsBoss(cfg, b.name));
         BY_BODY.clear();
@@ -119,7 +132,11 @@ public final class SlayerBossTracker {
                         e -> matchesBody(e, name));
                 if (nearby.size() == 1) body = nearby.getFirst();
             }
-            if (body == null || BY_BODY.containsKey(body)) continue;
+            if (body == null || BY_BODY.containsKey(body)) {
+                if (cfg.spiderSlayerHelperBlock.needsEggs() && isSpider(name) && tierOf(name, text) == 5)
+                    SPIDER_LABELS.add(stand);
+                continue;
+            }
             Boss bound = new Boss(body, stand, name, text, null);
             BY_STAND.put(stand, bound);
             BY_BODY.put(body, bound);
@@ -149,6 +166,8 @@ public final class SlayerBossTracker {
                 entry.setValue(bound);
                 BY_BODY.put(bound.boss, bound);
             }
+            if (cfg.spiderSlayerHelperBlock.needsEggs() && isSpider(name) && tierOf(name, text) == 5)
+                SPIDER_LABELS.add(bound.stand);
             if ("Voidgloom Seraph".equals(name)) VOIDGLOOMS.add(bound);
             if (infernoObserver != null && "Inferno Demonlord".equals(name)
                     && bound.local(mc.player.getName().getString())) {
@@ -165,6 +184,7 @@ public final class SlayerBossTracker {
     }
 
     static void reset() {
+        SPIDER_LABELS.clear();
         BY_BODY.clear();
         BY_STAND.clear();
         T5_LAST_SEEN.clear();

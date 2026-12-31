@@ -29,8 +29,18 @@ public final class SlayerRadar {
                 || !BlazeSlayerHelper.radarTargets().isEmpty());
     }
 
+    public static boolean spiderEnabled(ModConfig config) {
+        var s = config.spiderSlayerHelperBlock;
+        return s.enabled && s.radar && (s.bossRadar || s.eggRadar);
+    }
+
+    public static boolean preferSpider(ModConfig config) {
+        return spiderEnabled(config) && ((!wolfEnabled(config) && !endermanEnabled(config) && !blazeEnabled(config))
+                || !SpiderSlayerHelper.radarTargets().isEmpty());
+    }
+
     public static boolean enabled(ModConfig config) {
-        return endermanEnabled(config) || wolfEnabled(config) || blazeEnabled(config);
+        return endermanEnabled(config) || wolfEnabled(config) || blazeEnabled(config) || spiderEnabled(config);
     }
 
     /** Prefer the active fight for editor navigation. Keep the historical default when idle. */
@@ -41,10 +51,15 @@ public final class SlayerRadar {
 
     public static List<SlayerRadarTarget> targets(ModConfig config) {
         var others = combine(config, EndermanSlayerHelper.radarTargets(), WolfSlayerHelper.radarTargets());
-        if (!blazeEnabled(config) || BlazeSlayerHelper.radarTargets().isEmpty()) return others;
-        if (others.isEmpty()) return BlazeSlayerHelper.radarTargets();
+        if (blazeEnabled(config)) others = append(others, BlazeSlayerHelper.radarTargets());
+        return spiderEnabled(config) ? append(others, SpiderSlayerHelper.radarTargets()) : others;
+    }
+
+    private static List<SlayerRadarTarget> append(List<SlayerRadarTarget> others, List<SlayerRadarTarget> extra) {
+        if (extra.isEmpty()) return others;
+        if (others.isEmpty()) return extra;
         var all = new ArrayList<>(others);
-        all.addAll(BlazeSlayerHelper.radarTargets());
+        all.addAll(extra);
         return List.copyOf(all);
     }
 

@@ -128,6 +128,15 @@ final class SlayerLabelBinding {
         return ChatText.formatted(name).replaceAll("\u00A7.", "");
     }
 
+    // Overlapping nameplates can prove participation without identifying which body is ours.
+    static boolean localLineNear(Entity label, String player) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || label.isRemoved()) return false;
+        for (var line : ownerLinesNear(level, label))
+            if (isOwnedBy(ownerInLine(textOf(line)), player)) return true;
+        return false;
+    }
+
     private static List<Entity> ownerLinesNear(ClientLevel level, Entity stand) {
         List<Entity> lines = new ArrayList<>();
         if (ownerInLine(textOf(stand)) != null) {

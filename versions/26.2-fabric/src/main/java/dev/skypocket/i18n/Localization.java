@@ -642,6 +642,14 @@ public final class Localization {
         // Wolf slayer helper
         EN.put("关闭后只重绘已确认属于你的 Boss，归属未知时保留原版名牌",
                 "When off, redraw only your confirmed bosses. Unknown owners keep vanilla labels.");
+        EN.put("蜘蛛猎手帮手", "Spider Slayer Helper");
+        EN.put("蜘蛛卵高亮", "Highlight Egg Sacs");
+        EN.put("蜘蛛卵颜色", "Egg sac color");
+        EN.put("半透明填充", "Translucent fill");
+        EN.put("追踪蜘蛛本体", "Track spider boss");
+        EN.put("追踪蜘蛛卵", "Track egg sacs");
+        EN.put("归属不明时先用主色标出，配对后用互补色区分另一组", "Uncertain eggs use your color initially. After pairing, the other group uses its complement.");
+        EN.put("追踪自己的蜘蛛猎手 Boss 和卵，外观与位置由所有猎手雷达共享", "Track your own spider boss and eggs. All Slayer radars share appearance and position.");
         EN.put("狼猎手帮手", "Wolf Slayer Helper");
         EN.put("召唤物", "Summons");
         EN.put("只对 Packmaster T5 生效；T1-T4 的召唤物结构不同",

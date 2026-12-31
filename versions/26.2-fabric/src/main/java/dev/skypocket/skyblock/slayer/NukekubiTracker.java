@@ -1,15 +1,11 @@
 package dev.skypocket.skyblock.slayer;
 
 import dev.skypocket.skyblock.slayer.EndermanSlayerHelper.BossSnapshot;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,19 +39,11 @@ final class NukekubiTracker {
     }
 
     static boolean isHead(ItemStack stack) {
-        if (!stack.is(Items.PLAYER_HEAD)) return false;
-        var profile = stack.get(DataComponents.PROFILE);
-        return profile != null && profile.partialProfile().properties().get("textures").stream()
-                .anyMatch(p -> matchesTexture(p.value()));
+        return SlayerHead.hasSkin(stack, SKIN);
     }
 
     static boolean matchesTexture(String encoded) {
-        try {
-            String json = new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8);
-            return json.contains("/texture/" + SKIN);
-        } catch (IllegalArgumentException invalid) {
-            return false;
-        }
+        return SlayerHead.matchesTexture(encoded, SKIN);
     }
 
     void watch(ArmorStand stand) {
