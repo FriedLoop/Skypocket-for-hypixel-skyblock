@@ -25,12 +25,28 @@ class ConfigUpgradeTest {
         return ConfigManager.load(file());
     }
 
+    @Test void v27KeepsCrosshairAppearanceAndGlobalTintsUntilLibraryOpens() throws IOException {
+        var cfg = load("""
+                {"configVersion":27,"crosshairBlock":{"crosshairScale":2.25,"crosshairRed":20,
+                 "crosshairEntityColorEnabled":true,"crosshairHostileColor":1234}}
+                """);
+        assertEquals(28, cfg.configVersion);
+        assertEquals("legacy", cfg.crosshairBlock.crosshairPresetKey);
+        assertEquals(2.25, cfg.crosshairBlock.crosshairScale);
+        assertEquals(20, cfg.crosshairBlock.crosshairRed);
+        assertTrue(cfg.crosshairBlock.crosshairEntityColorEnabled);
+        assertEquals(1234, cfg.crosshairBlock.crosshairHostileColor);
+        cfg.crosshairBlock.crosshairPresetKey = "user:my design";
+        ConfigManager.save(file(), cfg);
+        assertEquals("user:my design", ConfigManager.load(file()).crosshairBlock.crosshairPresetKey);
+    }
+
     @Test void v26OptsOutOfVisualOverridesAndV27PreservesBoth() throws IOException {
         var cfg = load("""
                 {"configVersion":26,"clickGuiTheme":"Custom","timeChangerBlock":{"enabled":true},
                  "weatherChangerBlock":{"enabled":true},"clickGuiSounds":{"enabled":true}}
                 """);
-        assertEquals(27, cfg.configVersion);
+        assertEquals(ConfigManager.CURRENT_VERSION, cfg.configVersion);
         assertEquals("Custom", cfg.clickGuiTheme);
         assertTrue(cfg.clickGuiSounds.enabled);
         assertFalse(cfg.timeChangerBlock.enabled);

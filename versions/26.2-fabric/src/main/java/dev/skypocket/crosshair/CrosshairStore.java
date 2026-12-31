@@ -32,113 +32,118 @@ import java.util.List;
 public final class CrosshairStore {
     private static final SkyPocketLog LOGGER = SkyPocketLog.of("crosshair");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path DIR =
-            FabricLoader.getInstance().getConfigDir().resolve("skypocket/crosshairs");
-
-    /** File format version, so a future shape change can migrate rather than guess. */
     private static final int FORMAT_VERSION = 1;
+    private final Path dir;
 
-    private CrosshairStore() {
+    public CrosshairStore() {
+        this(FabricLoader.getInstance().getConfigDir().resolve("skypocket/crosshairs"));
     }
 
-    /**
-     * Every available name: built-ins first, then files on disk, sorted.
-     *
-     * <p>Built-ins come first because they are what a new player wants; user presets follow in a
-     * stable order so the picker does not reshuffle between openings.
-     */
-    public static List<String> names() {
-        List<String> names = new ArrayList<>(BuiltinCrosshairs.names());
-        if (Files.isDirectory(DIR)) {
-            try (var stream = Files.list(DIR)) {
-                stream.filter(p -> p.getFileName().toString().endsWith(".json"))
-                        .map(p -> p.getFileName().toString().replace(".json", ""))
-                        .filter(n -> !BuiltinCrosshairs.isBuiltin(n))
-                        .sorted()
-                        .forEach(names::add);
+    public CrosshairStore(Path dir) {
+        this.dir = dir;
+    }
+
+    public record Entry(String name, boolean builtin, CrosshairPreset preset) {
+        public String key() { return (builtin ? "builtin:" : "user:") + name; }
+    }
+
+    public enum Result { OK, INVALID, EXISTS, FAILED }
+
+    /** Load once per library refresh. A legacy file can share a title with a new built-in. */
+    public List<Entry> entries() {
+        List<Entry> entries = new ArrayList<>();
+        for (String name : BuiltinCrosshairs.names())
+            entries.add(new Entry(name, true, BuiltinCrosshairs.byName(name)));
+        if (Files.isDirectory(dir)) {
+            try (var files = Files.list(dir)) {
+                files.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+                        .filter(n -> n.endsWith(".json"))
+                        .map(n -> n.substring(0, n.length() - 5)).filter(FileName::usable)
+                        .sorted().forEach(n -> entries.add(new Entry(n, false, read(n))));
             } catch (IOException e) {
-                // A preset list that cannot be read is not worth failing over: the built-ins remain.
-                LOGGER.warn("could not list crosshair presets: {}", e.toString());
+                LOGGER.warn("cannot list crosshair presets: {}", e.toString());
             }
         }
-        return names;
+        return List.copyOf(entries);
     }
 
-    /**
-     * Loads a preset by name, built-in or file.
-     *
-     * @return the preset, or {@code null} when the name is unknown or the file is unusable
-     */
-    public static CrosshairPreset load(String name) {
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        CrosshairPreset builtin = BuiltinCrosshairs.byName(name);
-        if (builtin != null) {
-            return builtin;
-        }
-        if (!FileName.usable(name)) {
-            return null;
-        }
-        Path file = FileName.resolve(DIR, name, ".json");
-        if (file == null || !Files.exists(file)) {
-            return null;
-        }
-        try (Reader reader = Files.newBufferedReader(file)) {
-            JsonObject root = GSON.fromJson(reader, JsonObject.class);
-            return fromJson(name, root);
+    private CrosshairPreset read(String name) {
+        try (Reader reader = Files.newBufferedReader(file(name))) {
+            return fromJson(name, GSON.fromJson(reader, JsonObject.class));
         } catch (IOException | RuntimeException e) {
-            // A malformed preset must not take the settings page down with it.
             LOGGER.warn("could not read crosshair preset {}: {}", name, e.toString());
             return null;
         }
     }
 
-    /**
-     * Saves a preset under its name.
-     *
-     * <p>Built-in names are refused: writing {@code 经典十字.json} would shadow a built-in and then
-     * never be deletable, which is a state with no way out from the UI.
-     *
-     * @return whether the file was written
-     */
-    public static boolean save(CrosshairPreset preset) {
-        if (preset == null || !preset.hasUsableName()) {
-            return false;
-        }
-        if (BuiltinCrosshairs.isBuiltin(preset.name())) {
-            LOGGER.warn("refusing to overwrite built-in crosshair preset {}", preset.name());
-            return false;
-        }
-        return write(preset.name(), toJson(preset));
+    private Path file(String name) {
+        return FileName.resolve(dir, name, ".json");
     }
 
-    /**
-     * Deletes a user preset.
-     *
-     * <p>Built-ins are code, not files, so there is nothing to delete; returning false lets the
-     * caller explain why instead of appearing to succeed.
-     */
-    public static boolean delete(String name) {
-        if (name == null || name.isBlank() || BuiltinCrosshairs.isBuiltin(name)
-                || !FileName.usable(name)) {
-            return false;
-        }
-        Path file = FileName.resolve(DIR, name, ".json");
-        if (file == null) {
-            return false;
-        }
+    private boolean writable(Entry entry) {
+        return entry != null && !entry.builtin() && FileName.usable(entry.name())
+                && Files.isRegularFile(file(entry.name()), java.nio.file.LinkOption.NOFOLLOW_LINKS);
+    }
+
+    /** A null target means create. Only a specific existing user entry permits replacement. */
+    public Result save(CrosshairPreset value, Entry target) {
+        if (!value.hasUsableName()) return Result.INVALID;
+        if (target == null && BuiltinCrosshairs.isBuiltin(value.name())) return Result.EXISTS;
+        if (target != null && (!writable(target) || !target.name().equals(value.name()))) return Result.FAILED;
+        Path temp = null;
         try {
-            return Files.deleteIfExists(file);
-        } catch (IOException e) {
-            LOGGER.warn("could not delete crosshair preset {}: {}", name, e.toString());
-            return false;
+            Files.createDirectories(dir);
+            Path output = file(value.name());
+            temp = Files.createTempFile(dir, ".crosshair-", ".tmp");
+            try (Writer writer = Files.newBufferedWriter(temp)) {
+                GSON.toJson(toJson(value), writer);
+            }
+            if (target == null) Files.move(temp, output);
+            else {
+                try {
+                    Files.move(temp, output, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                    Files.move(temp, output, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            return Result.OK;
+        } catch (java.nio.file.FileAlreadyExistsException e) {
+            return Result.EXISTS;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("cannot save crosshair {}: {}", value.name(), e.toString());
+            return Result.FAILED;
+        } finally {
+            if (temp != null) {
+                try { Files.deleteIfExists(temp); }
+                catch (IOException e) { LOGGER.warn("cannot clean up preset: {}", e.toString()); }
+            }
         }
     }
 
-    /** Whether the name is a built-in, which the UI greys out in its delete button. */
-    public static boolean isBuiltin(String name) {
-        return BuiltinCrosshairs.isBuiltin(name);
+    public Result rename(Entry entry, String name) {
+        if (!writable(entry)) return Result.FAILED;
+        if (!FileName.usable(name)) return Result.INVALID;
+        if (entry.name().equals(name)) return Result.OK;
+        if (BuiltinCrosshairs.isBuiltin(name) || Files.exists(file(name))) return Result.EXISTS;
+        try {
+            // Filename is authoritative, preserve unknown fields in older user files.
+            Files.move(file(entry.name()), file(name));
+            return Result.OK;
+        } catch (IOException e) {
+            LOGGER.warn("cannot rename crosshair: {}", e.toString());
+            return Result.FAILED;
+        }
+    }
+
+    public boolean delete(Entry entry) {
+        if (!writable(entry)) return false;
+        try {
+            return Files.deleteIfExists(file(entry.name()));
+        } catch (IOException e) {
+            LOGGER.warn("cannot delete crosshair: {}", e.toString());
+            return false;
+        }
     }
 
     // ---- serialisation --------------------------------------------------------------------
@@ -184,21 +189,20 @@ public final class CrosshairStore {
 
         boolean[] grid = new boolean[ModConfig.GRID * ModConfig.GRID];
         JsonArray rows = root.has("rows") ? root.getAsJsonArray("rows") : null;
-        if (rows != null) {
-            int n = ModConfig.GRID;
-            for (int y = 0; y < Math.min(n, rows.size()); y++) {
-                String row = rows.get(y).getAsString();
-                for (int x = 0; x < Math.min(n, row.length()); x++) {
-                    grid[y * n + x] = row.charAt(x) == '#';
-                }
+        if (rows == null || rows.isEmpty()) return null;
+        int n = ModConfig.GRID;
+        for (int y = 0; y < Math.min(n, rows.size()); y++) {
+            String row = rows.get(y).getAsString();
+            for (int x = 0; x < Math.min(n, row.length()); x++) {
+                grid[y * n + x] = row.charAt(x) == '#';
             }
         }
-
-        return new CrosshairPreset(name, grid,
-                getFloat(root, "pixelSize", 1f),
-                getFloat(root, "scale", 1f),
-                root.has("stroke") && root.get("stroke").getAsBoolean(),
-                getFloat(root, "strokeWidth", 1f),
+        float pixel = getFloat(root, "pixelSize", 1f);
+        float scale = getFloat(root, "scale", 1f);
+        float stroke = getFloat(root, "strokeWidth", 1f);
+        if (!Float.isFinite(pixel) || !Float.isFinite(scale) || !Float.isFinite(stroke)) return null;
+        return new CrosshairPreset(name, grid, Math.clamp(pixel, 1f, 3f), Math.clamp(scale, .25f, 4f),
+                root.has("stroke") && root.get("stroke").getAsBoolean(), Math.clamp(stroke, .5f, 4f),
                 parseColor(root.has("color") ? root.get("color").getAsString() : "#FFFFFFFF"));
     }
 
@@ -223,22 +227,4 @@ public final class CrosshairStore {
         }
     }
 
-    private static boolean write(String name, JsonObject root) {
-        Path file = FileName.resolve(DIR, name, ".json");
-        if (file == null) {
-            LOGGER.warn("refusing crosshair preset with invalid name: {}", name);
-            return false;
-        }
-        try {
-            Files.createDirectories(DIR);
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(root, writer);
-            }
-            return true;
-        } catch (IOException e) {
-            // A preset that cannot be written must not take the game down; the caller reports it.
-            LOGGER.warn("could not write crosshair preset {}: {}", name, e.toString());
-            return false;
-        }
-    }
 }

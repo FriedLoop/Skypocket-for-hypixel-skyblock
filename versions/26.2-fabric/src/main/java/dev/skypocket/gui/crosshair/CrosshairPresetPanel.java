@@ -1,230 +1,219 @@
 package dev.skypocket.gui.crosshair;
 
-import dev.skypocket.gui.setting.V2CustomSetting;
-
-import dev.skypocket.config.ConfigManager;
-import dev.skypocket.crosshair.BuiltinCrosshairs;
-import dev.skypocket.crosshair.CrosshairPreset;
-import dev.skypocket.crosshair.CrosshairStore;
 import dev.skypocket.config.ModConfig;
-import dev.skypocket.gui.setting.Setting;
-import dev.skypocket.i18n.Localization;
+import dev.skypocket.crosshair.CrosshairEditor;
+import dev.skypocket.crosshair.CrosshairStore;
+import dev.skypocket.crosshair.CrosshairStore.Entry;
+import dev.skypocket.gui.setting.V2CustomSetting.Host;
 import dev.skypocket.ui.Box;
 import dev.skypocket.ui.Dimension;
+import dev.skypocket.ui.Painted;
 import dev.skypocket.ui.Style;
+import dev.skypocket.ui.UiPainter;
 import dev.skypocket.ui.widget.Button;
-import dev.skypocket.ui.widget.Dropdown;
-import dev.skypocket.ui.widget.TextField;
+import dev.skypocket.ui.widget.Segmented;
 import dev.skypocket.ui.widget.WidgetPalette;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.function.Supplier;
 
-/**
- * The preset panel that sits to the right of the crosshair editor: name a preset, save the current
- * crosshair, load one back, or delete the selected user preset.
- *
- * <p>State lives here rather than in the {@code Setting} list for two reasons: the page builds its
- * widgets once and a name field is a live string, and the load dropdown owns a popup that has to be
- * registered as a layer - see {@link V2CustomSetting.Host}.
- *
- * <p>Every action reports through {@link #status}, which the panel draws under its buttons. A silent
- * failure would be indistinguishable from a click that missed.
- */
+import static dev.skypocket.i18n.Localization.tr;
+
+/** Keep history across page rebuilds, without retaining the widget tree or its palette. */
 public final class CrosshairPresetPanel {
-    private final ModConfig cfg;
+    private final Supplier<CrosshairStore> store;
+    public CrosshairPresetPanel() { this(CrosshairStore::new); }
+    CrosshairPresetPanel(Supplier<CrosshairStore> store) { this.store = store; }
 
-    /** What the name field currently holds, kept across rebuilds. */
-    private String draftName = "";
-    /** Name of the preset most recently loaded or saved, for the delete button. */
-    private String selected;
+    private ModConfig config;
+    private CrosshairEditor editor;
+    private WeakReference<Host> previous = new WeakReference<>(null);
+    private int filter, page, backdrop;
+    private String notice = "";
+    private long noticeRevision;
 
-    /** One-line feedback under the buttons; empty when there is nothing to say. */
-    private String status = "";
-
-    private TextField nameField;
-    private Dropdown loadDropdown;
-
-    /**
-     * Set by the host so the panel can ask for a rebuild without importing the page.
-     *
-     * <p>Deferred by the host through {@code Minecraft.schedule}, because rebuilding replaces the
-     * widget whose handler is still running.
-     */
-    private Runnable feedback = () -> {};
-    private Runnable rebuildHook = () -> {
-    };
-
-    public CrosshairPresetPanel(ModConfig cfg) {
-        this.cfg = cfg;
-        // Start on a real name so Save does something sensible without typing first.
-        this.selected = BuiltinCrosshairs.names().get(0);
-        this.draftName = "";
+    public void beforeEdit(ModConfig cfg, String control) {
+        if (cfg == config && editor != null) editor.beforeEdit(control);
     }
 
-    /** Wires the rebuild hook; called once per build. */
-    public void rebuildVia(Runnable hook) {
-        this.rebuildHook = hook == null ? () -> {
-        } : hook;
+    public void build(ModConfig cfg, Box root, WidgetPalette palette, Host host) {
+        if (cfg != config) {
+            config = cfg;
+            editor = new CrosshairEditor(cfg, store.get());
+        } else if (previous.get() != host) editor.refresh();
+        if (previous.get() != host) {
+            previous = new WeakReference<>(host);
+            filter = 0;
+            page = -1;
+            notice = "";
+        }
+        new View(host, palette).build(root);
     }
 
-    /**
-     * Builds the panel into {@code parent}.
-     *
-     * <p>Called from the settings page's custom-row layout, so anything that floats must be handed to
-     * {@code host}.
-     */
-    public void build(Box parent, V2CustomSetting.Host host, WidgetPalette palette) {
-        rebuildVia(host::rebuild);
-        feedback = host::feedback;
+    static Style full(float height) {
+        return Style.builder().width(Dimension.percent(100)).height(height).build();
+    }
 
-        // Row 1: the name to save under.
-        nameField = new TextField(Localization.tr("预设名"), Style.builder()
-                .width(Dimension.percent(100f)).height(32f).build(), palette);
-        nameField.text(draftName);
-        nameField.onChange(text -> {
-            // Remembered here, not read back from the widget: the page rebuilds its rows, and a
-            // half-typed name would otherwise be lost on every unrelated change.
-            draftName = text;
-        });
-        parent.add(nameField);
+    static Style share(float height) {
+        return Style.builder().flexBasis(Dimension.points(0)).flexGrow(1).height(height).build();
+    }
 
-        // Row 2: save.
-        parent.add(new Button(Localization.tr("保存预设"), this::save, Style.builder()
-                .width(Dimension.percent(100f)).height(32f).build(), palette));
+    static Box row(float height) {
+        return new Box(Style.builder().from(full(height)).direction(Style.Direction.ROW).gap(6).build());
+    }
 
-        // Row 3: load. The dropdown's list is its own floating layer, hence the host.
-        List<String> names = CrosshairStore.names();
-        loadDropdown = new Dropdown(Localization.tr("载入预设"), names,
-                () -> Math.max(0, names.indexOf(selected)),
-                index -> {
-                    if (index >= 0 && index < names.size()) {
-                        load(names.get(index));
+    static Button button(String label, Runnable run, Style style, WidgetPalette p) {
+        return new Button(tr(label), run, style, p).literalLabel().requireReleaseInside();
+    }
+
+    static final class Caption extends Box implements Painted {
+        private final Supplier<String> value;
+        private final int color;
+        Caption(Supplier<String> value, int color, Style style) {
+            super(style);
+            this.value = value;
+            this.color = color;
+        }
+        @Override public void paint(UiPainter p) {
+            String text = p.fitRaw(value.get(), Math.max(0, bounds().width() - 4));
+            p.textRaw(text, bounds().x() + 2, bounds().y() + (bounds().height() - p.lineHeight()) / 2, color);
+        }
+    }
+
+    static String title(Entry e) { return e.builtin() ? tr(e.name()) : e.name(); }
+
+    private final class View {
+        final Host host;
+        final WidgetPalette palette;
+        final PresetDialog dialog;
+
+        View(Host host, WidgetPalette palette) {
+            this.host = host;
+            this.palette = palette;
+            dialog = new PresetDialog(host, palette.forPopup(), editor, this::saved);
+            host.dialog(dialog);
+        }
+
+        private void saved(String message, String reveal) {
+            notice = "已保存".equals(message) ? "" : tr(message);
+            noticeRevision = dev.skypocket.config.ConfigManager.revision();
+            if (reveal != null) {
+                filter = 2;
+                var mine = filtered();
+                for (int i = 0; i < mine.size(); i++)
+                    if (mine.get(i).name().equals(reveal)) page = i / capacity;
+            }
+            host.rebuild();
+        }
+
+        private void change(Runnable action) {
+            notice = "";
+            action.run();
+            host.rebuild();
+        }
+
+        private String status() {
+            Entry e = editor.current();
+            String state = e == null ? tr("自定义") + " · " + tr("未保存")
+                    : tr(editor.modified() ? "已修改" : e.builtin() ? "内置" : "已保存") + " · " + title(e);
+            return !notice.isEmpty() && noticeRevision == dev.skypocket.config.ConfigManager.revision()
+                    ? notice + "   " + state : state;
+        }
+
+        private List<Entry> filtered() {
+            return editor.entries().stream().filter(e -> filter == 0 || e.builtin() == (filter == 1)).toList();
+        }
+
+        private int capacity;
+        private CrosshairPreview canvas;
+
+        void build(Box root) {
+            float width = host.contentWidth();
+            boolean stacked = width < 730;
+            int cell = Math.clamp((int) ((width - (stacked ? 14 : 336)) / 32) - 1, 8, 18);
+            int side = CrosshairGrid.size(cell);
+            int libraryHeight = stacked ? 266 : side + 40;
+            int height = side + 40 + (stacked ? libraryHeight + 12 : 0) + (width < 560 ? 80 : 44);
+            root.style(Style.builder().from(full(height)).direction(Style.Direction.COLUMN).gap(12).build());
+            Box top = row(side + 40);
+            root.add(top);
+            Style square = Style.builder().width(side).height(side).flexShrink(0).build();
+            Style column = Style.builder().width(side).height(side + 40).flexShrink(0)
+                    .direction(Style.Direction.COLUMN).gap(8).build();
+            Box drawing = new Box(column);
+            drawing.add(new CrosshairGrid(config.crosshairBlock.crosshairGrid, config::getCrosshairColorARGB,
+                    cell, () -> editor.beforeEdit(null), square, palette));
+            Box tools = row(32);
+            tools.add(button("撤销", () -> { if (editor.canUndo()) change(editor::undo); }, share(32), palette));
+            tools.add(button("重做", () -> { if (editor.canRedo()) change(editor::redo); }, share(32), palette));
+            tools.add(button("清空", () -> change(editor::clear), share(32), palette));
+            drawing.add(tools);
+            top.add(drawing);
+
+            Box preview = new Box(column);
+            canvas = new CrosshairPreview(config, backdrop, square, palette);
+            preview.add(canvas);
+            preview.add(new Segmented(List.of(tr("棋盘"), tr("深色"), tr("浅色")), () -> backdrop,
+                    i -> change(() -> backdrop = i), full(32), palette));
+            top.add(preview);
+            Box library = new Box(Style.builder().from(stacked ? full(libraryHeight) : share(libraryHeight))
+                    .direction(Style.Direction.COLUMN).gap(6).build());
+            (stacked ? root : top).add(library);
+            gallery(library, libraryHeight, stacked ? width : width - side * 2 - 12);
+
+            Box footer = row(32);
+            if (width < 560) root.add(new Caption(this::status, palette.text(), full(24)));
+            else footer.add(new Caption(this::status, palette.text(), share(32)));
+            var current = editor.current();
+            Style action = width < 560 ? share(32) : Style.builder().width(150).height(32).build();
+            if (current != null && !current.builtin() && current.preset() != null)
+                footer.add(button("保存更改", () -> dialog.update(current), action, palette));
+            footer.add(button("另存为", dialog::create, action, palette));
+            root.add(footer);
+        }
+
+        private void gallery(Box panel, int height, float width) {
+            int cols = Math.clamp((int) (width / 108), 2, 4);
+            int rows = height >= 310 ? 3 : 2;
+            capacity = cols * rows;
+            var entries = filtered();
+            int pages = Math.max(1, (entries.size() + capacity - 1) / capacity);
+            if (page < 0 && editor.current() != null) page = entries.indexOf(editor.current()) / capacity;
+            page = Math.clamp(page, 0, pages - 1);
+            Box tabs = row(32);
+            tabs.add(new Segmented(List.of(tr("全部"), tr("内置"), tr("我的")), () -> filter,
+                    i -> change(() -> { filter = i; page = 0; }), share(32), palette));
+            tabs.add(button("+", dialog::create, Style.builder().width(32).height(32).build(), palette));
+            panel.add(tabs);
+            float h = (height - 62 - (rows + 1) * 6f) / rows;
+            for (int y = 0; y < rows; y++) {
+                Box line = row(h);
+                panel.add(line);
+                if (entries.isEmpty() && y == 0) {
+                    line.add(new Caption(() -> tr("另存为即可创建预设"), palette.muted(), share(h)));
+                    continue;
+                }
+                for (int x = 0; x < cols; x++) {
+                    int index = page * capacity + y * cols + x;
+                    if (index >= entries.size()) line.add(new Box(share(h)));
+                    else {
+                        Entry e = entries.get(index);
+                        line.add(new PresetTile(e, editor, () -> change(() -> editor.apply(e)),
+                                () -> dialog.menu(e), candidate -> {
+                                    canvas.preview(candidate);
+                                    host.invalidate();
+                                }, share(h), palette));
                     }
-                }, Style.builder().width(Dimension.percent(100f)).height(32f).build(), palette,
-                Localization.tr("搜索..."));
-        parent.add(loadDropdown);
-        // Handed to the page, which positions it during layout() and keeps it on the layer stack only
-        // while it is open. Registering the popup here instead would place it against bounds that the
-        // layout pass has not computed yet.
-        host.registerDropdown(loadDropdown);
-
-        // Row 4: delete. Built-ins cannot be deleted, so the label says which state it is in.
-        boolean deletable = selected != null && !BuiltinCrosshairs.isBuiltin(selected);
-        parent.add(new Button(() -> Localization.tr(deletable ? "删除预设" : "内置预设不可删除"),
-                this::delete, Style.builder()
-                .width(Dimension.percent(100f)).height(32f).build(), palette));
-
-        // Row 5: feedback. A silent failure would look like a click that missed.
-        if (!status.isEmpty()) {
-            parent.add(new dev.skypocket.ui.Text(status, Style.builder()
-                    .width(Dimension.percent(100f)).height(16f).build(), 0.85f,
-                    dev.skypocket.ui.TextWeight.REGULAR));
+                }
+            }
+            Box nav = row(30);
+            Style arrow = Style.builder().width(38).height(30).build();
+            if (pages > 1) nav.add(button("<", () -> change(() -> page = (page + pages - 1) % pages), arrow, palette));
+            nav.add(new Caption(() -> (pages > 1 ? (page + 1) + "/" + pages + "   " : "") +
+                    tr("右键管理预设"), palette.muted(), share(30)));
+            if (pages > 1) nav.add(button(">", () -> change(() -> page = (page + 1) % pages), arrow, palette));
+            panel.add(nav);
         }
-    }
-
-    // ---- actions ------------------------------------------------------------------------------
-
-    /**
-     * Saves the live crosshair under the typed name.
-     *
-     * <p>The name falls back to the selected preset when the field is empty, so "overwrite what I just
-     * loaded" needs no typing. That fallback is skipped for built-ins - their identifiers are Chinese
-     * display literals, so falling back to one would either be refused by the guard below or, worse,
-     * create a file named after a translated string.
-     */
-    private void save() {
-        String name = draftName == null ? "" : draftName.trim();
-        if (name.isEmpty() && selected != null && !BuiltinCrosshairs.isBuiltin(selected)) {
-            name = selected;
-        }
-        if (name.isEmpty()) {
-            status = Localization.tr("请输入预设名");
-            rebuild();
-            return;
-        }
-        if (BuiltinCrosshairs.isBuiltin(name)) {
-            status = Localization.tr("内置预设不可覆盖");
-            rebuild();
-            return;
-        }
-        CrosshairPreset preset = CrosshairPreset.fromConfig(name, cfg);
-        if (CrosshairStore.save(preset)) {
-            selected = name;
-            draftName = name;
-            status = Localization.tr("已保存");
-            feedback.run();
-        } else {
-            status = Localization.tr("保存失败，见日志");
-        }
-        ConfigManager.touch();
-        rebuild();
-    }
-
-    /**
-     * Loads a preset into the live config.
-     *
-     * <p>No confirmation: this is a preview surface, and the player can re-select the previous preset
-     * to get back. Deleting is the irreversible one, and that one is guarded.
-     */
-    private void load(String name) {
-        CrosshairPreset preset = CrosshairStore.load(name);
-        if (preset == null) {
-            status = Localization.tr("读取失败，见日志");
-            rebuild();
-            return;
-        }
-        if (!preset.applyTo(cfg)) {
-            // Length mismatch means the file was written for a different grid size.
-            status = Localization.tr("预设与当前网格不兼容");
-            rebuild();
-            return;
-        }
-        selected = name;
-        // The name field is only filled for user presets. A built-in's identifier is its display
-        // name, and that one is a Chinese literal translated at draw time by the dropdown; putting it
-        // in the field would show the untranslated literal instead, because the field deliberately
-        // draws raw text (it must not translate what the player types). Leaving the field alone also
-        // matches what the button does: built-ins cannot be saved over, so there is nothing useful to
-        // pre-fill.
-        if (!BuiltinCrosshairs.isBuiltin(name)) {
-            draftName = name;
-        }
-        status = Localization.tr("已载入");
-        ConfigManager.touch();
-        rebuild();
-    }
-
-    /** Deletes the selected preset, refusing built-ins. */
-    private void delete() {
-        if (selected == null || selected.isEmpty()) {
-            status = Localization.tr("请先选择预设");
-            rebuild();
-            return;
-        }
-        if (BuiltinCrosshairs.isBuiltin(selected)) {
-            status = Localization.tr("内置预设不可删除");
-            rebuild();
-            return;
-        }
-        if (CrosshairStore.delete(selected)) {
-            status = Localization.tr("已删除");
-            feedback.run();
-            selected = BuiltinCrosshairs.names().get(0);
-            draftName = "";
-        } else {
-            status = Localization.tr("删除失败，见日志");
-        }
-        ConfigManager.touch();
-        rebuild();
-    }
-
-    /**
-     * Rebuilds the settings page.
-     *
-     * <p>Deferred through {@code Minecraft.schedule} by the host so the rebuild does not replace the
-     * widget being clicked while it is still handling the event.
-     */
-    private void rebuild() {
-        rebuildHook.run();
     }
 }

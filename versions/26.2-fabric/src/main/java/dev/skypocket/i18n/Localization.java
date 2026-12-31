@@ -940,6 +940,38 @@ public final class Localization {
         EN.put("控制伤害飘字的显示时长、淡出与排版", "Control damage popup lifetime, fade and layout");
 
         // ---- crosshair presets ----
+        EN.put("中心点", "Dot");
+        EN.put("空心圆环", "Ring");
+        EN.put("断开十字", "Split cross");
+        EN.put("菱形", "Diamond");
+        EN.put("T 形", "T shape");
+        EN.put("四角框", "Corners");
+        EN.put("撤销", "Undo");
+        EN.put("重做", "Redo");
+        EN.put("清空", "Clear");
+        EN.put("深色", "Dark");
+        EN.put("浅色", "Light");
+        EN.put("棋盘", "Grid");
+        EN.put("我的", "Mine");
+        EN.put("内置", "Built-in");
+        EN.put("保存更改", "Save changes");
+        EN.put("另存为", "Save as");
+        EN.put("未保存", "Unsaved");
+        EN.put("已修改", "Modified");
+        EN.put("另存为即可创建预设", "Use Save as to create a preset");
+        EN.put("右键管理预设", "Right-click to manage");
+        EN.put("应用预设", "Apply preset");
+        EN.put("另存为副本", "Duplicate");
+        EN.put("创建副本", "Create copy");
+        EN.put("已复制", "Copied");
+        EN.put("预设无法读取", "Cannot read this preset");
+        EN.put("重命名", "Rename");
+        EN.put("已重命名", "Renamed");
+        EN.put("确认删除", "Delete");
+        EN.put("确认覆盖", "Overwrite");
+        EN.put("名称无效，请检查字符和长度", "Invalid name or length");
+        EN.put("已有同名预设，请换一个名称", "Name taken. Choose another.");
+        EN.put("操作失败，请检查文件和权限", "Check files and permissions");
         EN.put("预设名", "Preset name");
         EN.put("保存预设", "Save preset");
         EN.put("载入预设", "Load preset");

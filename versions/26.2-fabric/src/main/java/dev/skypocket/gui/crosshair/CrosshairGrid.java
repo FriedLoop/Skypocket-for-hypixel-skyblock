@@ -12,37 +12,31 @@ import dev.skypocket.ui.input.PointerEvent;
 import java.util.function.IntSupplier;
 
 /**
- * Click-to-paint 15x15 crosshair grid for the v2 settings page.
+ * Click-to-paint 16x16 crosshair grid for the v2 settings page.
  *
  * <p>Cell edits write into the config array and then call {@link ConfigManager#touch()}, which is
  * what makes the cached panel re-bake. The widget deliberately does <b>not</b> override
- * {@code dynamicOverlay()}: doing that bypasses the panel cache entirely and repaints all 225 cells
+ * {@code dynamicOverlay()}: doing that bypasses the panel cache entirely and repaints all 256 cells
  * every frame, which is what made this page the most expensive one in the panel.
  */
 public final class CrosshairGrid extends Control {
     private static final int GAP = 1;
-    /**
-     * Cell edge in design units.
-     *
-     * <p>Sized so the grid is readable at the row height the settings page now gives it: 15 cells of
-     * 18 plus 14 gaps of 1 is 284, and {@link #preferredSize()} adds the 1-unit border on both sides
-     * for 286. It is not a round 300 because a cell must stay an integer for the 1:1 pixel grid to
-     * line up; the row centres the widget vertically instead of stretching it.
-     */
-    private static final int CELL = 18;
-
+    private final int cell;
+    private final Runnable beforeStroke;
     private final boolean[] grid;
     private final IntSupplier color;
     private boolean paintValue = true;
 
-    public CrosshairGrid(boolean[] grid, IntSupplier color, Style style, WidgetPalette palette) {
+    public CrosshairGrid(boolean[] grid, IntSupplier color, int cell, Runnable beforeStroke, Style style, WidgetPalette palette) {
         super(style, palette);
+        this.cell = cell;
+        this.beforeStroke = beforeStroke;
         this.grid = grid;
         this.color = color;
     }
 
-    public static int preferredSize() {
-        return ModConfig.GRID * (CELL + GAP) + 1;
+    public static int size(int cell) {
+        return ModConfig.GRID * (cell + GAP) + 1;
     }
 
     @Override
@@ -57,14 +51,16 @@ public final class CrosshairGrid extends Control {
 
     @Override
     public boolean onPointerDown(PointerEvent event) {
-        pressed = true;
+        if (!event.isLeft()) return false;
         int index = cellAt(event.x() - ancestorOffsetX(), event.y() - ancestorOffsetY());
         if (index >= 0) {
+            pressed = true;
+            beforeStroke.run();
             paintValue = !grid[index];
             grid[index] = paintValue;
             // The panel is cached, so a cell edit only becomes visible if the cache key changes.
             // This used to be handled by overriding dynamicOverlay() and repainting the whole widget
-            // every frame, which cost roughly 450 draws per frame for the 15x15 grid alone and took
+            // every frame, which cost roughly 450 draws per frame for the 16x16 grid alone and took
             // the settings page from triple-digit to double-digit FPS. Telling the cache instead
             // costs one re-bake per edit.
             ConfigManager.touch();
@@ -78,7 +74,7 @@ public final class CrosshairGrid extends Control {
             return false;
         }
         int index = cellAt(event.x() - ancestorOffsetX(), event.y() - ancestorOffsetY());
-        if (index >= 0) {
+        if (index >= 0 && grid[index] != paintValue) {
             grid[index] = paintValue;
             ConfigManager.touch();
         }
@@ -99,9 +95,9 @@ public final class CrosshairGrid extends Control {
         int originY = Math.round(bounds().y()) + 1;
         for (int cy = 0; cy < ModConfig.GRID; cy++) {
             for (int cx = 0; cx < ModConfig.GRID; cx++) {
-                int px = originX + cx * (CELL + GAP);
-                int py = originY + cy * (CELL + GAP);
-                painter.fill(new Rect(px, py, CELL, CELL),
+                int px = originX + cx * (cell + GAP);
+                int py = originY + cy * (cell + GAP);
+                painter.fill(new Rect(px, py, cell, cell),
                         grid[cy * ModConfig.GRID + cx] ? tint : palette.outline());
             }
         }
@@ -112,12 +108,12 @@ public final class CrosshairGrid extends Control {
         int originY = Math.round(bounds().y()) + 1;
         int relX = (int) Math.floor(mouseX - originX);
         int relY = (int) Math.floor(mouseY - originY);
-        int cx = relX / (CELL + GAP);
-        int cy = relY / (CELL + GAP);
-        if (cx < 0 || cx >= ModConfig.GRID || cy < 0 || cy >= ModConfig.GRID) {
+        int cx = relX / (cell + GAP);
+        int cy = relY / (cell + GAP);
+        if (relX < 0 || relY < 0 || cx >= ModConfig.GRID || cy < 0 || cy >= ModConfig.GRID) {
             return -1;
         }
-        if (relX - cx * (CELL + GAP) >= CELL || relY - cy * (CELL + GAP) >= CELL) {
+        if (relX - cx * (cell + GAP) >= cell || relY - cy * (cell + GAP) >= cell) {
             return -1;
         }
         return cy * ModConfig.GRID + cx;

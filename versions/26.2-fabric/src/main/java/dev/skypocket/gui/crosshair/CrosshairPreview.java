@@ -1,6 +1,7 @@
 package dev.skypocket.gui.crosshair;
 
 import dev.skypocket.config.ModConfig;
+import dev.skypocket.crosshair.CrosshairStore.Entry;
 import dev.skypocket.render.gui.ClickGuiMetrics;
 import dev.skypocket.render.world.CrosshairRenderer;
 import dev.skypocket.ui.widget.Control;
@@ -20,10 +21,16 @@ import dev.skypocket.ui.mc.McUiPainter;
  */
 public final class CrosshairPreview extends Control {
     private final ModConfig cfg;
+    private final int backdrop;
+    private Entry hoveredEntry;
 
-    public CrosshairPreview(ModConfig cfg, Style style, WidgetPalette palette) {
+    void preview(Entry entry) { hoveredEntry = entry; }
+    Entry preview() { return hoveredEntry; }
+
+    public CrosshairPreview(ModConfig cfg, int backdrop, Style style, WidgetPalette palette) {
         super(style, palette);
         this.cfg = cfg;
+        this.backdrop = backdrop;
     }
 
     @Override
@@ -46,7 +53,8 @@ public final class CrosshairPreview extends Control {
         // produces a 36x36 mosaic in the square preview; 16 keeps the same visual density (about
         // 18 cells across) and quarters the number of fills.
         int cell = 16;
-        for (int cy = 0; y + cy * cell < y + h; cy++) {
+        if (backdrop != 0) painter.fill(bounds(), backdrop == 1 ? 0xFF23262C : 0xFFE3E6EB);
+        else for (int cy = 0; y + cy * cell < y + h; cy++) {
             for (int cx = 0; x + cx * cell < x + w; cx++) {
                 int bg = ((cx + cy) & 1) == 0 ? palette.background() : palette.hover();
                 painter.fill(new Rect(x + cx * cell, y + cy * cell,
@@ -72,8 +80,10 @@ public final class CrosshairPreview extends Control {
             // thing by roughly the panel scale (about 0.5 to 0.7 depending on resolution). Dividing
             // by the panel scale makes the previewed crosshair cover the same fraction of the screen
             // as the real one.
-            int pixel = Math.max(1, Math.round(cfg.crosshairBlock.crosshairPixelSize));
-            float scale = Math.max(0.25f, cfg.crosshairBlock.crosshairScale);
+            var design = hoveredEntry == null ? null : hoveredEntry.preset();
+            var live = cfg.crosshairBlock;
+            int pixel = Math.max(1, Math.round(design == null ? live.crosshairPixelSize : design.pixelSize()));
+            float scale = Math.max(0.25f, design == null ? live.crosshairScale : design.scale());
             float panelScale = Math.max(0.05f, ClickGuiMetrics.effectiveScale());
 
             // Leave a 2-unit inset so the outer ring of cells is not flush against the border.
@@ -83,8 +93,17 @@ public final class CrosshairPreview extends Control {
 
             CrosshairRenderer.render(mc.graphics(), x + w / 2, y + h / 2, pixel,
                     (scale / panelScale) * fit,
-                    cfg.crosshairBlock.crosshairGrid, cfg.getCrosshairColorARGB(), cfg.crosshairBlock.crosshairStroke,
-                    cfg.crosshairBlock.crosshairStrokeWidth);
+                    design == null ? live.crosshairGrid : design.grid(),
+                    design == null ? cfg.getCrosshairColorARGB() : design.color(),
+                    design == null ? live.crosshairStroke : design.stroke(),
+                    design == null ? live.crosshairStrokeWidth : design.strokeWidth());
+            if (design != null) {
+                String name = CrosshairPresetPanel.title(hoveredEntry);
+                String label = painter.fitRaw(name, w - 32);
+                painter.fillRounded(new Rect(x + 6, y + 6, painter.textWidthRaw(label) + 16,
+                        painter.lineHeight() + 6), palette.controlRadius(), palette.surface());
+                painter.textRaw(label, x + 14, y + 9, palette.text());
+            }
         }
     }
 }

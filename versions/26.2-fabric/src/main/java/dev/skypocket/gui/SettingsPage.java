@@ -102,37 +102,23 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     private final List<SoundPopup> soundPickers = new ArrayList<>();
     private final List<Dropdown> dropdowns = new ArrayList<>();
-    /**
-     * Dropdowns owned by custom rows.
-     *
-     * <p>Kept apart from {@link #dropdowns} because they are registered while a row is being built
-     * rather than by {@code addSetting}, and because the list is rebuilt with the page: a row that is
-     * no longer shown must not keep its popup on the layer stack.
-     */
-    private final List<Dropdown> customDropdowns = new ArrayList<>();
+    private V2CustomSetting.Dialog customDialog;
+    private boolean customRebuild;
 
-    /**
-     * The context handed to custom rows that own a popup.
-     *
-     * <p>Bound to this page's router so a row's floating layer is drawn and hit-tested with the same
-     * stack as the page's own dropdowns and colour pickers.
-     */
     private final V2CustomSetting.Host customHost = new V2CustomSetting.Host() {
-        @Override
-        public void feedback() { clicked(); }
-
-        @Override
-        public void registerDropdown(Dropdown dropdown) {
-            if (dropdown != null && !customDropdowns.contains(dropdown)) {
-                customDropdowns.add(dropdown);
-            }
+        @Override public void feedback() { clicked(); }
+        @Override public float contentWidth() {
+            return columnWidth - 2 * (CARD_PAD + SCROLL_PAD) - (columnWidth >= 600f ? 10f : 0f);
         }
-
-        @Override
-        public void rebuild() {
-            SettingsPage.this.rebuild();
-        }
+        @Override public void dialog(V2CustomSetting.Dialog dialog) { customDialog = dialog; }
+        @Override public void focus(dev.skypocket.ui.UiElement field) { input().focus(field); }
+        @Override public void invalidate() { feedbackRevision++; }
+        // Segmented delivers its selection at the end of the paint animation.
+        @Override public void rebuild() { customRebuild = true; }
     };
+
+    private boolean dialogOpen() { return customDialog != null && customDialog.isOpen(); }
+
     /** The scrolling column; kept because the page still styles its scrollbar after building. */
     private ScrollView scroll;
     /**
@@ -263,9 +249,9 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         dropdowns.clear();
         for (var picker : soundPickers) picker.dispose();
         soundPickers.clear();
-        // Custom-row dropdowns are re-registered by the rows that are built again below, so the old
-        // list has to go: keeping it would keep closed popups on the layer stack.
-        customDropdowns.clear();
+        // The custom row registers a fresh dialog with its new palette.
+        customDialog = null;
+        customRebuild = false;
         Box page = new Box(Style.builder()
                 .width(width())
                 .height(height())
@@ -331,6 +317,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     /** Keep popup placement live even when the underlying layout is unchanged. */
     @Override
     public void layout(TextMeasurer measurer) {
+        if (customRebuild) rebuild();
         if (!targets.isEmpty() && targetRevision != ConfigManager.revision()) {
             targetRevision = ConfigManager.revision();
             if (!targets.equals(HudEditorLauncher.targets(feature))) rebuild();
@@ -367,9 +354,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             trackPopup(dropdown);
         }
         // Custom rows own their popups, so the page only learns about them through the host.
-        for (Dropdown dropdown : customDropdowns) {
-            trackPopup(dropdown);
-        }
+        if (customDialog != null) trackPopup(customDialog);
     }
 
     private final java.util.Map<Setting, UiElement> anchors = new java.util.IdentityHashMap<>();
@@ -489,6 +474,12 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     @Override
     public boolean pointerDown(float x, float y, int button, int modifiers) {
         SoundPopup picker = openSoundPicker();
+        if (dialogOpen()) {
+            var dialog = customDialog.popup();
+            if (!dialog.contains(x - dialog.offsetX(), y - dialog.offsetY())) customDialog.close();
+            else super.pointerDown(x, y, button, modifiers);
+            return true;
+        }
         if (dismissSoundOutside(x, y)) return true;
         if (button == dev.skypocket.ui.input.PointerEvent.RIGHT
                 && dev.skypocket.ui.input.Modifiers.shift(modifiers)) {
@@ -542,6 +533,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     @Override
     public boolean wheel(float x, float y, float amount, int modifiers) {
         var picker = openSoundPicker();
+        if (dialogOpen()) return true;
         if (picker != null && !picker.inside(x, y)) return true;
         return super.wheel(x, y, amount, modifiers);
     }
@@ -549,6 +541,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
     @Override
     public boolean keyDown(KeyEvent event) {
         var picker = openSoundPicker();
+        if (dialogOpen() && customDialog.keyDown(event)) return true;
         if (picker != null && picker.popupKey(event)) return true;
         // A popup takes ESC before the host sees it. The host closes the screen on ESC when no layer
         // claims it, so without this the first ESC over an open colour picker would discard the whole
@@ -565,6 +558,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
 
     @Override
     public void clearFocus() {
+        if (dialogOpen()) customDialog.close();
         for (var picker : soundPickers) picker.close();
         input().focus(null);
     }
@@ -585,11 +579,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
                 return true;
             }
         }
-        for (Dropdown dropdown : customDropdowns) {
-            if (dropdown.isOpen()) {
-                return true;
-            }
-        }
+        if (dialogOpen()) return true;
         return false;
     }
 
@@ -601,9 +591,7 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
         for (Dropdown dropdown : dropdowns) {
             dropdown.close();
         }
-        for (Dropdown dropdown : customDropdowns) {
-            dropdown.close();
-        }
+        if (dialogOpen()) customDialog.close();
         input().focus(null);
     }
 
@@ -612,9 +600,6 @@ public final class SettingsPage extends dev.skypocket.ui.mc.host.UiPage {
             field.closeIfFocusOutside(input().focused());
         }
         for (Dropdown dropdown : dropdowns) {
-            dropdown.closeIfFocusOutside(input().focused());
-        }
-        for (Dropdown dropdown : customDropdowns) {
             dropdown.closeIfFocusOutside(input().focused());
         }
     }

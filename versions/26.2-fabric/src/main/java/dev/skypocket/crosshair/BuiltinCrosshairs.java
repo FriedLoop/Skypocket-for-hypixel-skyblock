@@ -26,7 +26,7 @@ public final class BuiltinCrosshairs {
 
     /** Names of every built-in, in the order the picker should show them. */
     public static List<String> names() {
-        return List.of(CROSS, SQUARE);
+        return List.of(CROSS, SQUARE, "中心点", "空心圆环", "断开十字", "菱形", "T 形", "四角框");
     }
 
     /** Whether {@code name} is a built-in (case-insensitive, like the theme store). */
@@ -59,7 +59,27 @@ public final class BuiltinCrosshairs {
         if (name.equalsIgnoreCase(SQUARE)) {
             return new CrosshairPreset(SQUARE, hollowSquare(4), 1f, 1f, false, 1f, WHITE);
         }
-        return null;
+        if (!isBuiltin(name)) return null;
+        int n = ModConfig.GRID;
+        boolean[] grid = new boolean[n * n];
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                // Distances from the central 2x2 pixels keep even-sized designs symmetric.
+                int dx = Math.abs(2 * x + 1 - n) / 2;
+                int dy = Math.abs(2 * y + 1 - n) / 2;
+                int radius = dx * dx + dy * dy;
+                grid[y * n + x] = switch (name) {
+                    case "中心点" -> dx == 0 && dy == 0;
+                    case "空心圆环" -> radius >= 8 && radius <= 12;
+                    case "断开十字" -> (dx == 0 || dy == 0) && dx + dy >= 2 && dx + dy <= 4;
+                    case "菱形" -> dx + dy == 4;
+                    case "T 形", "t 形" -> (dx <= 4 && dy == 0) || (dx == 0 && y >= n / 2 && dy <= 4);
+                    case "四角框" -> Math.max(dx, dy) == 4 && Math.min(dx, dy) >= 2;
+                    default -> false;
+                };
+            }
+        }
+        return new CrosshairPreset(name, grid, 1f, 1f, false, 1f, WHITE);
     }
 
     /** Opaque white, the colour every built-in starts from. */

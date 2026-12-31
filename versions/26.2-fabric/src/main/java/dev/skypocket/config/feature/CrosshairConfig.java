@@ -1,9 +1,6 @@
 package dev.skypocket.config.feature;
 
 import dev.skypocket.config.ConfigSection;
-
-
-
 import dev.skypocket.config.ModConfig;
 import dev.skypocket.util.ColorUtil;
 
@@ -14,6 +11,8 @@ import dev.skypocket.util.ColorUtil;
  * insertion rather than a rename. Defaults are the ones the flat fields carried.
  */
 public final class CrosshairConfig implements ConfigSection {
+    /** Origin only. The live grid and appearance remain independent of the saved file. */
+    public String crosshairPresetKey = "";
     public int crosshairAlpha = 255;
     public int crosshairBlue = 255;
     public int crosshairContainerColor = -16711681;
@@ -30,7 +29,6 @@ public final class CrosshairConfig implements ConfigSection {
     public boolean crosshairStroke = true;
     public float crosshairStrokeWidth = 1.0f;
     /**
-
      * Clamps and repairs this block's fields after load.
      *
      * <p>Moved out of ModConfig.sanitize() when the fields moved here: a range belongs with the
@@ -38,15 +36,16 @@ public final class CrosshairConfig implements ConfigSection {
      * ModConfig.sanitize(), which stays the single entry point.
      */
     public void sanitize() {
-        if (crosshairGrid == null || crosshairGrid.length != ModConfig.GRID * ModConfig.GRID) {
-            crosshairGrid = ModConfig.defaultCrosshair();
-        }
-        crosshairRed = ColorUtil.clamp(crosshairRed, 0, 255);
-        crosshairGreen = ColorUtil.clamp(crosshairGreen, 0, 255);
-        crosshairBlue = ColorUtil.clamp(crosshairBlue, 0, 255);
-        crosshairAlpha = ColorUtil.clamp(crosshairAlpha, 0, 255);
-        crosshairPixelSize = ColorUtil.clamp(crosshairPixelSize, 1f, 3f);
-        crosshairScale = ColorUtil.clamp(crosshairScale, 0.25f, 4f);
+        if (crosshairPresetKey == null) crosshairPresetKey = "";
+        if (crosshairGrid == null || crosshairGrid.length != ModConfig.GRID * ModConfig.GRID) {
+            crosshairGrid = ModConfig.defaultCrosshair();
+        }
+        crosshairRed = ColorUtil.clamp(crosshairRed, 0, 255);
+        crosshairGreen = ColorUtil.clamp(crosshairGreen, 0, 255);
+        crosshairBlue = ColorUtil.clamp(crosshairBlue, 0, 255);
+        crosshairAlpha = ColorUtil.clamp(crosshairAlpha, 0, 255);
+        crosshairPixelSize = ColorUtil.clamp(crosshairPixelSize, 1f, 3f);
+        crosshairScale = ColorUtil.clamp(crosshairScale, 0.25f, 4f);
         crosshairStrokeWidth = ColorUtil.clamp(crosshairStrokeWidth, 0.5f, 4f);
     }
 }

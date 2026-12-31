@@ -20,7 +20,7 @@ public final class ConfigManager {
     }
 
     /** Shape version this build writes. Bump it together with a new entry in {@link #MIGRATIONS}. */
-    public static final int CURRENT_VERSION = 27;
+    public static final int CURRENT_VERSION = 28;
 
     /**
      * Ordered upgrade steps: entry {@code i} turns a v{i} file into v{i+1}.
@@ -138,7 +138,9 @@ public final class ConfigManager {
             cfg -> {
                 cfg.timeChangerBlock = new dev.skypocket.config.feature.TimeChangerConfig();
                 cfg.weatherChangerBlock = new dev.skypocket.config.feature.WeatherChangerConfig();
-            });
+            },
+            // v27 -> v28: no origin was persisted. Match the design when the library first opens.
+            cfg -> cfg.crosshairBlock.crosshairPresetKey = "legacy");
 
     /**
      * Re-lays an {@code oldN x oldN} crosshair bitmap into a {@code newN x newN} one.

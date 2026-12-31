@@ -37,14 +37,13 @@ public record CrosshairPreset(String name, boolean[] grid, float pixelSize, floa
                 cfg.getCrosshairColorARGB());
     }
 
-    /**
-     * Writes this preset into the live config.
-     *
-     * <p>Grid length is checked before copying: a preset file written by a different grid size (or a
-     * hand-edited one) must not leave the config with an array the renderer cannot index.
-     *
-     * @return whether the grid was compatible and got applied
-     */
+    public boolean matches(ModConfig cfg) {
+        var block = cfg.crosshairBlock;
+        return java.util.Arrays.equals(grid, block.crosshairGrid) && pixelSize == block.crosshairPixelSize
+                && scale == block.crosshairScale && stroke == block.crosshairStroke
+                && strokeWidth == block.crosshairStrokeWidth && color == cfg.getCrosshairColorARGB();
+    }
+
     /**
      * Writes this preset into the live config.
      *
@@ -70,7 +69,7 @@ public record CrosshairPreset(String name, boolean[] grid, float pixelSize, floa
         return true;
     }
 
-    /** True when the name would be rejected as a file name or collides with a built-in. */
+    /** Validate the file name independently from the built-in namespace. */
     public boolean hasUsableName() {
         return FileName.usable(name);
     }

@@ -5,33 +5,18 @@ import net.minecraft.client.Minecraft;
 
 /** Custom layout expressed with UI v2 elements instead of legacy Minecraft widgets. */
 public final class V2CustomSetting extends Setting {
-    /**
-     * What a custom row is given besides its container.
-     *
-     * <p>Rows that only lay out widgets ({@code parent}, {@code palette}) need nothing else, but a
-     * row with a popup - a dropdown whose option list has to float above the page - cannot work
-     * with those two alone: the popup has to join the page's input router and its layer stack, and
-     * a row that changes the settings page's structure has to ask for a rebuild. This is that
-     * channel, so the row does not have to reach back into {@code SettingsPage} by itself.
-     */
+    /** Floating editor owned by a custom row, drawn in the same layer as standard popups. */
+    public interface Dialog extends dev.skypocket.ui.PopupOwner {
+        void close();
+        boolean keyDown(dev.skypocket.ui.input.KeyEvent event);
+    }
+
     public interface Host {
         default void feedback() {}
-
-        /**
-         * Hands a dropdown to the page so it takes part in the layout/cache cycle.
-         *
-         * <p>Registering the popup directly would be wrong: the page positions and toggles every
-         * popup during {@code layout()}, after the row has been laid out and its bounds are
-         * known. A popup added any earlier would be positioned against stale bounds.
-         */
-        void registerDropdown(dev.skypocket.ui.widget.Dropdown dropdown);
-
-        /**
-         * Rebuilds the settings page on the next tick.
-         *
-         * <p>Needed when a row changes what other rows show - the page builds its widgets once,
-         * so a structural change has to be re-laid out rather than mutated.
-         */
+        float contentWidth();
+        void dialog(Dialog dialog);
+        default void invalidate() {}
+        void focus(dev.skypocket.ui.UiElement field);
         void rebuild();
     }
 

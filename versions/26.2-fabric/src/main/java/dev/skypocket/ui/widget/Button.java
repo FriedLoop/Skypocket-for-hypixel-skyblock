@@ -23,7 +23,7 @@ public final class Button extends Control {
     private boolean literal;
 
     /** Menu entries supplied by the user must not be translated as UI commands. */
-    Button literalLabel() {
+    public Button literalLabel() {
         literal = true;
         return this;
     }

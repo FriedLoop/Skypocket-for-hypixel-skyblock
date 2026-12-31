@@ -64,6 +64,8 @@ Each module groups controls, sizes, and colors by function on one page. Right-cl
 
 - Hide players near NPCs or the Hub spawn, grass, arrows and other players’ Jerry gifts.
 - Customize your crosshair, block outlines, hitboxes and post-processing effects.
+  - Draw on a 16×16 grid or choose from eight built-ins and your saved designs. Hover to preview, click to apply and right-click to duplicate, rename or delete. Undo a stroke, a clear or a preset switch.
+  - Use Save as for a new design or confirm Save changes to update your own preset. Target tint settings apply across all designs.
 - Use Time Changer and Weather Changer under Render to set the client clock and weather independently. The sky, moon phase, rain sounds and splashes follow your settings. Server time and weather stay unchanged.
 - Merge repeated chat messages and customize the text and sound of mention alerts.
 - Toggle sprint and display FPS, TPS, ping, a clock and the world day count.
